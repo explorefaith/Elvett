@@ -26,9 +26,9 @@ export const FALLBACK_RELEASE: ReleaseInfo = {
   apkName: FALLBACK_APK_NAME,
   apkUrl: `${GITHUB_REPO_URL}/releases/download/${FALLBACK_TAG}/${FALLBACK_APK_NAME}`,
   htmlUrl: `${GITHUB_REPO_URL}/releases`,
-  size: null,
-  publishedAt: null,
-  sha256: null,
+  size: 2598069,
+  publishedAt: '2026-12-25T20:32:27Z',
+  sha256: '25381dcdf8f8d9f97c2c5fcd2f80c1bcfd87de8ad04e8edd560a0dfe1d13edfc',
   source: 'fallback',
 };
 
@@ -109,7 +109,7 @@ export function usePreviewRelease(): ReleaseInfo {
 export function formatFileSize(bytes: number | null): string {
   if (!bytes) return 'see GitHub';
   const megabytes = bytes / (1024 * 1024);
-  return `${megabytes.toFixed(megabytes >= 10 ? 1 : 1)} MB`;
+  return `${megabytes.toFixed(1)} MB`;
 }
 
 export function formatReleaseDate(iso: string | null): string {
