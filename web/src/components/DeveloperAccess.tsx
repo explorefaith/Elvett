@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { backendConfigured, supabase } from '../lib/supabase';
 import { Mark } from './Mark';
+import { DeveloperPortal } from './DeveloperPortal';
 
 type Profile = {
   id: string;
@@ -75,7 +76,7 @@ function developerErrorText(error: { message?: string; code?: string | null }): 
   return `Could not save your developer account. ${message || 'Try again in a moment.'}`;
 }
 
-export function DeveloperAccess() {
+export function DeveloperAccess({ portal = false }: { portal?: boolean }) {
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(backendConfigured);
   const [accountLoading, setAccountLoading] = useState(false);
@@ -345,21 +346,50 @@ export function DeveloperAccess() {
 
   const hasDeveloper = Boolean(developer);
 
+  if (portal && developer) {
+    return (
+      <DeveloperPortal
+        developer={developer}
+        email={session?.user.email ?? ''}
+        onDeveloperUpdate={(next) => setDeveloper(next)}
+        onSignOut={handleSignOut}
+      />
+    );
+  }
+
   return (
-    <section className="developer" id="developers">
-      <div className="shell developer__grid">
-        <div className="developer__intro">
-          <p className="kicker">Developer access</p>
-          <h2>Turn your Elvett account into a developer account.</h2>
-          <p>
-            Use the account you already made in the Android app, or create one here. Add your studio details and your
-            GitHub username. That is enough to open the developer side of Elvett.
-          </p>
-          <ul className="developer__facts">
-            <li>One Elvett account works on the site and in the app.</li>
-            <li>Your developer profile is public. Your email address is not.</li>
-            <li>Your GitHub username stays tied to your developer account.</li>
-          </ul>
+    <section className={portal ? 'studio-gate' : 'developer'} id={portal ? undefined : 'developers'}>
+      <div className={portal ? 'studio-gate__grid' : 'shell developer__grid'}>
+        <div className={portal ? 'studio-gate__intro' : 'developer__intro'}>
+          {portal ? (
+            <>
+              <p className="kicker">Developer studio</p>
+              <h2>Give your releases a proper shelf.</h2>
+              <p>
+                Sign in with your Elvett account. Publish from a public GitHub release, manage every listing, reply to
+                reviews and follow installs in one quiet place.
+              </p>
+              <ul className="developer__facts">
+                <li>One Elvett account works on the site and in the Android app.</li>
+                <li>Releases are verified from public GitHub repositories owned by your GitHub username.</li>
+                <li>The APK is checked and its SHA-256 checksum is stored before a listing goes live.</li>
+              </ul>
+            </>
+          ) : (
+            <>
+              <p className="kicker">Developer access</p>
+              <h2>Turn your Elvett account into a developer account.</h2>
+              <p>
+                Use the account you already made in the Android app, or create one here. Add your studio details, then
+                open the web developer studio to publish GitHub releases, edit listings and answer reviews.
+              </p>
+              <ul className="developer__facts">
+                <li>One Elvett account works on the site and in the app.</li>
+                <li>Your developer profile is public. Your email address is not.</li>
+                <li>Publishing and app management live in the web developer studio.</li>
+              </ul>
+            </>
+          )}
         </div>
 
         <div className="access-panel" id="developer-access">
@@ -626,9 +656,12 @@ export function DeveloperAccess() {
                       </dd>
                     </div>
                   </dl>
+                  <a className="button button--primary dev-card__cta" href="/portal">
+                    Open developer studio
+                  </a>
                   <p className="dev-card__note">
-                    Your developer account is ready. Publishing GitHub releases from inside the Android app arrives with a
-                    later preview build.
+                    Publish GitHub releases, edit listings and reply to reviews in the web studio. Publishing from inside
+                    the Android app arrives in a later build.
                   </p>
                 </div>
               ) : (

@@ -1,9 +1,16 @@
 import { ArrowUpRight, DownloadIcon, Mark } from './components/Mark';
 import { ReleasePlate } from './components/ReleasePlate';
 import { DeveloperAccess } from './components/DeveloperAccess';
+import { PortalPage } from './components/PortalPage';
 import { formatFileSize, GITHUB_REPO_URL, usePreviewRelease } from './lib/release';
 
 function App() {
+  const isPortal = typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/portal';
+  if (isPortal) return <PortalPage />;
+  return <Landing />;
+}
+
+function Landing() {
   const release = usePreviewRelease();
 
   return (
@@ -20,7 +27,7 @@ function App() {
             <a href="#developers">Developers</a>
           </nav>
           <div className="header__actions">
-            <a className="header__text-link" href="#developers">Developer sign in</a>
+            <a className="header__text-link" href="/portal">Developer sign in</a>
             <a className="header__download" href={release.apkUrl} download={release.apkName}>
               Download APK
             </a>
@@ -141,7 +148,7 @@ function App() {
                 <span className="steps__num">02</span>
                 <div>
                   <h3>Submit a release link</h3>
-                  <p>Publishing starts from a GitHub Release URL, not a manual APK upload into a private bucket.</p>
+                  <p>Open the web developer studio and paste a GitHub Release URL. There is no manual APK upload into a private bucket.</p>
                 </div>
               </li>
               <li>
@@ -163,9 +170,9 @@ function App() {
             <div className="model__note">
               <Mark className="model__note-mark" />
               <p>
-                <strong>Where this preview stands.</strong> Developer accounts created here are live. Publishing a
-                release from inside the Android app is not wired into this preview APK yet; it comes with the developer
-                portal.
+                <strong>Where this preview stands.</strong> Developer accounts and the web developer studio are live.
+                Sign in to publish GitHub releases, manage listings and answer reviews. Publishing from inside the
+                Android app arrives in a later build.
               </p>
             </div>
           </div>
