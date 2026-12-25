@@ -201,7 +201,7 @@ class ReviewsViewModel @Inject constructor(
                     _state.value.currentUserId?.let { reviewRepository.getMyReviews().getOrDefault(emptyList()).firstOrNull { it.applicationId == appId } }
                 }
                 val app = async { catalog.getApplication(appId).getOrNull() }
-                val loaded = list.getOrNull()
+                val loaded = list.await().getOrNull()
                 _state.update { s ->
                     s.copy(
                         reviews = loaded ?: s.reviews,

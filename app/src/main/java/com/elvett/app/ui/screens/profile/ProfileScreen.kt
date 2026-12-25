@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -196,7 +197,7 @@ fun ProfileScreen(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         ElvettMark(modifier = Modifier.size(34.dp), tint = MaterialTheme.colorScheme.onPrimary, accent = ThemeBronze())
                                         Spacer(Modifier.width(10.dp))
-                                        Text("MAKE ELVETT YOURS", style = MaterialTheme.typography.labelSmall, letterSpacing = 1.4.dp.value.sp, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f))
+                                        Text("MAKE ELVETT YOURS", style = MaterialTheme.typography.labelSmall, letterSpacing = 1.4.sp, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f))
                                     }
                                     Spacer(Modifier.height(14.dp))
                                     Text("Keep the good ones close.", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimary)

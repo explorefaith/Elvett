@@ -1,0 +1,659 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { backendConfigured, supabase } from '../lib/supabase';
+import { Mark } from './Mark';
+
+type Profile = {
+  id: string;
+  display_name: string;
+  username: string | null;
+};
+
+type Developer = {
+  id: string;
+  user_id: string;
+  name: string;
+  slug: string;
+  avatar_url: string | null;
+  description: string;
+  website: string | null;
+  github_username: string;
+  github_profile_url: string;
+  verified: boolean;
+  created_at: string;
+};
+
+type Notice = { kind: 'error' | 'info' | 'success'; text: string };
+type Mode = 'login' | 'signup';
+
+const GITHUB_USERNAME = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48)
+    .replace(/-+$/g, '');
+}
+
+function isHttpsUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname.includes('.');
+  } catch {
+    return false;
+  }
+}
+
+function authErrorText(message: string): string {
+  const lower = message.toLowerCase();
+  if (lower.includes('invalid login credentials')) return 'That email and password do not match. Check them and try again.';
+  if (lower.includes('email not confirmed')) return 'Confirm your email first. Open the link in your inbox, then sign in here.';
+  if (lower.includes('already registered') || lower.includes('already been registered')) {
+    return 'An account already uses this email. Sign in instead.';
+  }
+  if (lower.includes('password')) return 'Use a password with at least 8 characters.';
+  if (lower.includes('rate limit') || lower.includes('too many')) return 'Too many attempts. Wait a minute and try again.';
+  return `Could not complete that request. ${message}`;
+}
+
+function developerErrorText(error: { message?: string; code?: string | null }): string {
+  const message = error.message ?? '';
+  if (error.code === '23505' && message.includes('slug')) return 'That storefront address is already taken. Choose another.';
+  if (error.code === '23505' && message.includes('github')) return 'That GitHub username is already connected to another developer account.';
+  if (error.code === '23505') return 'That developer account already exists. Refresh the page to load it.';
+  if (error.code === '42501') return 'Your session does not allow that change. Sign out and sign in again.';
+  if (error.code === '23514') return 'One of the details is not accepted. Check each field and try again.';
+  return `Could not save your developer account. ${message || 'Try again in a moment.'}`;
+}
+
+export function DeveloperAccess() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [checking, setChecking] = useState(backendConfigured);
+  const [accountLoading, setAccountLoading] = useState(false);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [developer, setDeveloper] = useState<Developer | null>(null);
+
+  const [mode, setMode] = useState<Mode>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [signupName, setSignupName] = useState('');
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const [devName, setDevName] = useState('');
+  const [slug, setSlug] = useState('');
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [description, setDescription] = useState('');
+  const [githubUsername, setGithubUsername] = useState('');
+  const [website, setWebsite] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [savingDeveloper, setSavingDeveloper] = useState(false);
+
+  useEffect(() => {
+    if (!backendConfigured) return;
+    let alive = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!alive) return;
+      setSession(data.session);
+      setChecking(false);
+    });
+
+    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!alive) return;
+      setSession(nextSession);
+      setChecking(false);
+    });
+
+    return () => {
+      alive = false;
+      data.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    const userId = session?.user.id;
+    if (!userId) {
+      setProfile(null);
+      setDeveloper(null);
+      setAccountLoading(false);
+      return;
+    }
+
+    let alive = true;
+    setAccountLoading(true);
+
+    Promise.all([
+      supabase.from('profiles').select('id, display_name, username').eq('id', userId).maybeSingle(),
+      supabase
+        .from('developers')
+        .select('id, user_id, name, slug, avatar_url, description, website, github_username, github_profile_url, verified, created_at')
+        .eq('user_id', userId)
+        .maybeSingle(),
+    ]).then(([profileResult, developerResult]) => {
+      if (!alive) return;
+      if (profileResult.error) {
+        console.warn('Elvett profile lookup failed:', profileResult.error.message);
+      }
+      setProfile((profileResult.data as Profile | null) ?? null);
+      if (developerResult.error) {
+        console.warn('Elvett developer lookup failed:', developerResult.error.message);
+        setNotice({ kind: 'error', text: 'Signed in, but your developer profile could not be loaded. Refresh the page to try again.' });
+        setDeveloper(null);
+      } else {
+        setDeveloper((developerResult.data as Developer | null) ?? null);
+      }
+      setAccountLoading(false);
+    });
+
+    return () => {
+      alive = false;
+    };
+  }, [session?.user.id]);
+
+  async function handleSignIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting) return;
+    setNotice(null);
+    if (!email.trim() || !password) {
+      setNotice({ kind: 'error', text: 'Enter your email and password.' });
+      return;
+    }
+    setSubmitting(true);
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    setSubmitting(false);
+    if (error) {
+      setNotice({ kind: 'error', text: authErrorText(error.message) });
+      return;
+    }
+    setPassword('');
+    setNotice({ kind: 'success', text: 'Signed in. Your Elvett account is connected.' });
+  }
+
+  async function handleSignUp(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting) return;
+    setNotice(null);
+    const cleanName = signupName.trim();
+    const cleanEmail = email.trim().toLowerCase();
+    if (cleanName.length < 2) {
+      setNotice({ kind: 'error', text: 'Enter the name you want shown on Elvett. Use at least 2 characters.' });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setNotice({ kind: 'error', text: 'Enter a valid email address.' });
+      return;
+    }
+    if (password.length < 8) {
+      setNotice({ kind: 'error', text: 'Use a password with at least 8 characters.' });
+      return;
+    }
+    setSubmitting(true);
+    const { data, error } = await supabase.auth.signUp({
+      email: cleanEmail,
+      password,
+      options: {
+        data: { display_name: cleanName },
+        emailRedirectTo: `${window.location.origin}/`,
+      },
+    });
+    setSubmitting(false);
+    if (error) {
+      setNotice({ kind: 'error', text: authErrorText(error.message) });
+      return;
+    }
+    setPassword('');
+    if (data.session) {
+      setNotice({ kind: 'success', text: 'Account created. You are signed in.' });
+    } else {
+      setMode('login');
+      setNotice({
+        kind: 'info',
+        text: 'Account created. Open the confirmation email from Elvett, confirm your address, then sign in here.',
+      });
+    }
+  }
+
+  async function handleSignOut() {
+    setNotice(null);
+    setProfile(null);
+    setDeveloper(null);
+    await supabase.auth.signOut();
+  }
+
+  async function handleConvert(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (savingDeveloper || !session) return;
+    setNotice(null);
+
+    const cleanName = devName.trim();
+    const cleanSlug = slugify(slug || devName);
+    const cleanDescription = description.trim();
+    const cleanGithub = githubUsername.trim();
+    const cleanWebsite = website.trim();
+    const cleanAvatar = avatarUrl.trim();
+
+    if (cleanName.length < 2 || cleanName.length > 60) {
+      setNotice({ kind: 'error', text: 'Enter a developer name between 2 and 60 characters.' });
+      return;
+    }
+    if (!SLUG.test(cleanSlug) || cleanSlug.length < 2 || cleanSlug.length > 48) {
+      setNotice({ kind: 'error', text: 'Storefront address must use 2–48 lowercase letters, numbers or single hyphens.' });
+      return;
+    }
+    if (cleanDescription.length < 20 || cleanDescription.length > 1200) {
+      setNotice({ kind: 'error', text: 'Describe your work in 20–1200 characters.' });
+      return;
+    }
+    if (!GITHUB_USERNAME.test(cleanGithub)) {
+      setNotice({ kind: 'error', text: 'Enter a valid GitHub username. Letters, numbers and single hyphens only.' });
+      return;
+    }
+    if (cleanWebsite && !isHttpsUrl(cleanWebsite)) {
+      setNotice({ kind: 'error', text: 'Website must be a full https:// link.' });
+      return;
+    }
+    if (cleanAvatar && !isHttpsUrl(cleanAvatar)) {
+      setNotice({ kind: 'error', text: 'Avatar link must be a full https:// link.' });
+      return;
+    }
+
+    setSavingDeveloper(true);
+    const { data, error } = await supabase
+      .from('developers')
+      .insert({
+        user_id: session.user.id,
+        name: cleanName,
+        slug: cleanSlug,
+        description: cleanDescription,
+        github_username: cleanGithub,
+        github_profile_url: `https://github.com/${cleanGithub}`,
+        website: cleanWebsite || null,
+        avatar_url: cleanAvatar || null,
+      })
+      .select('id, user_id, name, slug, avatar_url, description, website, github_username, github_profile_url, verified, created_at')
+      .single();
+    setSavingDeveloper(false);
+
+    if (error) {
+      setNotice({ kind: 'error', text: developerErrorText(error) });
+      return;
+    }
+
+    setDeveloper(data as Developer);
+    setNotice({ kind: 'success', text: 'Developer account created. Your public developer profile is ready.' });
+  }
+
+  function switchMode(next: Mode) {
+    setMode(next);
+    setNotice(null);
+  }
+
+  const hasDeveloper = Boolean(developer);
+
+  return (
+    <section className="developer" id="developers">
+      <div className="shell developer__grid">
+        <div className="developer__intro">
+          <p className="kicker">Developer access</p>
+          <h2>Turn your Elvett account into a developer account.</h2>
+          <p>
+            Use the account you already made in the Android app, or create one here. Add your studio details and your
+            GitHub username. That is enough to open the developer side of Elvett.
+          </p>
+          <ul className="developer__facts">
+            <li>One Elvett account works on the site and in the app.</li>
+            <li>Your developer profile is public. Your email address is not.</li>
+            <li>Your GitHub username stays tied to your developer account.</li>
+          </ul>
+        </div>
+
+        <div className="access-panel" id="developer-access">
+          <div className="panel__head">
+            <div className="panel__brand">
+              <Mark className="panel__mark" />
+              <span>Elvett account</span>
+            </div>
+            <span className="panel__state">
+              <i className={`dot ${session ? 'dot--bronze' : ''}`} aria-hidden="true" />
+              {checking ? 'Checking session' : session ? 'Signed in' : 'Not signed in'}
+            </span>
+          </div>
+
+          {!backendConfigured ? (
+            <div className="notice notice--error" role="alert">
+              Account service is not configured for this build. Add the Supabase URL and anon key, then rebuild the site.
+            </div>
+          ) : checking ? (
+            <p className="panel__loading" aria-live="polite">Checking your session…</p>
+          ) : !session ? (
+            <>
+              <div className="tabs" role="tablist" aria-label="Account access">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-login"
+                  aria-selected={mode === 'login'}
+                  aria-controls="account-form"
+                  className="tab"
+                  onClick={() => switchMode('login')}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-signup"
+                  aria-selected={mode === 'signup'}
+                  aria-controls="account-form"
+                  className="tab"
+                  onClick={() => switchMode('signup')}
+                >
+                  Create account
+                </button>
+              </div>
+
+              {notice && (
+                <div className={`notice notice--${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'} aria-live="polite">
+                  {notice.text}
+                </div>
+              )}
+
+              {mode === 'login' ? (
+                <form id="account-form" role="tabpanel" aria-labelledby="tab-login" onSubmit={handleSignIn} noValidate>
+                  <div className="field">
+                    <label htmlFor="login-email">Email</label>
+                    <input
+                      id="login-email"
+                      name="email"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      placeholder="you@example.com"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="login-password">Password</label>
+                    <input
+                      id="login-password"
+                      name="password"
+                      type="password"
+                      autoComplete="current-password"
+                      placeholder="Your password"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      required
+                    />
+                  </div>
+                  <button type="submit" className="button button--primary form__submit" disabled={submitting}>
+                    {submitting ? 'Signing in…' : 'Sign in'}
+                  </button>
+                  <p className="field__hint panel__footnote">
+                    Use the same email and password as your Elvett Android app account.
+                  </p>
+                </form>
+              ) : (
+                <form id="account-form" role="tabpanel" aria-labelledby="tab-signup" onSubmit={handleSignUp} noValidate>
+                  <div className="field">
+                    <label htmlFor="signup-name">Your name</label>
+                    <input
+                      id="signup-name"
+                      name="name"
+                      type="text"
+                      autoComplete="name"
+                      placeholder="Name shown on your Elvett profile"
+                      maxLength={60}
+                      value={signupName}
+                      onChange={(event) => setSignupName(event.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="signup-email">Email</label>
+                    <input
+                      id="signup-email"
+                      name="email"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      placeholder="you@example.com"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="signup-password">Password</label>
+                    <input
+                      id="signup-password"
+                      name="password"
+                      type="password"
+                      autoComplete="new-password"
+                      placeholder="At least 8 characters"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      required
+                    />
+                    <p className="field__hint">Use at least 8 characters. You will confirm your email before signing in.</p>
+                  </div>
+                  <button type="submit" className="button button--primary form__submit" disabled={submitting}>
+                    {submitting ? 'Creating account…' : 'Create Elvett account'}
+                  </button>
+                </form>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="signed-bar">
+                <div>
+                  <strong>{profile?.display_name || signupName || session.user.email}</strong>
+                  <span className="signed-bar__email">{session.user.email}</span>
+                </div>
+                <button type="button" className="signout" onClick={handleSignOut}>
+                  Sign out
+                </button>
+              </div>
+
+              {notice && (
+                <div className={`notice notice--${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'} aria-live="polite">
+                  {notice.text}
+                </div>
+              )}
+
+              {accountLoading ? (
+                <p className="panel__loading" aria-live="polite">Loading your developer profile…</p>
+              ) : hasDeveloper && developer ? (
+                <div className="dev-card">
+                  <p className="dev-card__status">
+                    <i className="dot dot--bronze" aria-hidden="true" />
+                    Developer account active
+                  </p>
+                  <div className="dev-card__identity">
+                    <div className="dev-card__avatar">
+                      {developer.avatar_url ? (
+                        <img src={developer.avatar_url} alt="" width="56" height="56" />
+                      ) : (
+                        <span aria-hidden="true">{developer.name.slice(0, 1).toUpperCase()}</span>
+                      )}
+                    </div>
+                    <div>
+                      <h3>{developer.name}</h3>
+                      <p className="dev-card__handle">{developer.slug}</p>
+                    </div>
+                  </div>
+                  <p className="dev-card__desc">{developer.description}</p>
+                  <dl className="dev-card__meta">
+                    <div>
+                      <dt>GitHub</dt>
+                      <dd>
+                        <a href={developer.github_profile_url} target="_blank" rel="noreferrer">
+                          @{developer.github_username}
+                        </a>
+                      </dd>
+                    </div>
+                    {developer.website && (
+                      <div>
+                        <dt>Website</dt>
+                        <dd>
+                          <a href={developer.website} target="_blank" rel="noreferrer">
+                            {developer.website.replace(/^https:\/\//, '').replace(/\/$/, '')}
+                          </a>
+                        </dd>
+                      </div>
+                    )}
+                    <div>
+                      <dt>Joined</dt>
+                      <dd>
+                        {new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(new Date(developer.created_at))}
+                      </dd>
+                    </div>
+                  </dl>
+                  <p className="dev-card__note">
+                    Your developer account is ready. Publishing GitHub releases from inside the Android app arrives with a
+                    later preview build.
+                  </p>
+                </div>
+              ) : (
+                <form onSubmit={handleConvert} noValidate>
+                  <div className="convert-head">
+                    <h3>Open your developer account</h3>
+                    <p>Signed in as {session.user.email}. Add your public details once. You can use an organization or studio name.</p>
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="dev-name">Developer or studio name</label>
+                    <input
+                      id="dev-name"
+                      name="developer-name"
+                      type="text"
+                      autoComplete="organization"
+                      placeholder="For example, North Window Studio"
+                      maxLength={60}
+                      value={devName}
+                      onChange={(event) => {
+                        const next = event.target.value;
+                        setDevName(next);
+                        if (!slugTouched) setSlug(slugify(next));
+                      }}
+                      required
+                    />
+                  </div>
+
+                  <div className="field__row">
+                    <div className="field">
+                      <label htmlFor="dev-slug">Storefront address</label>
+                      <div className="slug-input">
+                        <span>elvett /</span>
+                        <input
+                          id="dev-slug"
+                          name="developer-slug"
+                          type="text"
+                          inputMode="url"
+                          autoComplete="off"
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          placeholder="your-studio"
+                          maxLength={48}
+                          value={slug}
+                          onChange={(event) => {
+                            setSlug(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''));
+                            setSlugTouched(true);
+                          }}
+                          required
+                        />
+                      </div>
+                      <p className="field__hint">Lowercase letters, numbers and single hyphens.</p>
+                    </div>
+
+                    <div className="field">
+                      <label htmlFor="dev-github">GitHub username</label>
+                      <div className="slug-input">
+                        <span>@</span>
+                        <input
+                          id="dev-github"
+                          name="github-username"
+                          type="text"
+                          autoComplete="off"
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          placeholder="your-handle"
+                          maxLength={39}
+                          value={githubUsername}
+                          onChange={(event) => setGithubUsername(event.target.value.replace(/^@/, ''))}
+                          required
+                        />
+                      </div>
+                      <p className="field__hint">Links to your public GitHub profile.</p>
+                    </div>
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="dev-description">About your work</label>
+                    <textarea
+                      id="dev-description"
+                      name="description"
+                      placeholder="What do you make, and what should people expect from your apps or games?"
+                      maxLength={1200}
+                      value={description}
+                      onChange={(event) => setDescription(event.target.value)}
+                      required
+                    />
+                    <p className="field__hint field__hint--split">
+                      <span>Shown on your public developer profile. 20–1200 characters.</span>
+                      <span>{description.length} / 1200</span>
+                    </p>
+                  </div>
+
+                  <div className="field__row">
+                    <div className="field">
+                      <label htmlFor="dev-website">Website <span className="optional">optional</span></label>
+                      <input
+                        id="dev-website"
+                        name="website"
+                        type="url"
+                        inputMode="url"
+                        autoComplete="url"
+                        placeholder="https://your-site.com"
+                        value={website}
+                        onChange={(event) => setWebsite(event.target.value)}
+                      />
+                    </div>
+
+                    <div className="field">
+                      <label htmlFor="dev-avatar">Avatar link <span className="optional">optional</span></label>
+                      <input
+                        id="dev-avatar"
+                        name="avatar-url"
+                        type="url"
+                        inputMode="url"
+                        autoComplete="off"
+                        placeholder="https://…/avatar.png"
+                        value={avatarUrl}
+                        onChange={(event) => setAvatarUrl(event.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <button type="submit" className="button button--primary form__submit" disabled={savingDeveloper}>
+                    {savingDeveloper ? 'Creating developer account…' : 'Create developer account'}
+                  </button>
+                  <p className="field__hint panel__footnote">
+                    Your email stays private. Your developer profile becomes visible as soon as you create it.
+                  </p>
+                </form>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

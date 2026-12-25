@@ -14,6 +14,16 @@ val localProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
+// Release signing lives outside the repository. Set ELVETT_KEYSTORE_PROPERTIES to override the default path.
+val keystorePropertiesFile = file(
+    System.getenv("ELVETT_KEYSTORE_PROPERTIES")
+        ?: "${System.getProperty("user.home")}/.elvett-signing/keystore.properties",
+)
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) keystorePropertiesFile.inputStream().use { load(it) }
+}
+val hasReleaseKeystore = keystorePropertiesFile.exists() && keystoreProperties.getProperty("storeFile") != null
+
 fun configValue(name: String, fallback: String = ""): String =
     (localProperties.getProperty(name) ?: System.getenv(name) ?: fallback).trim()
 
@@ -37,7 +47,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "1.0.0"
+        versionName = "0.1.0-preview"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -47,11 +57,23 @@ android {
         buildConfigField("boolean", "BACKEND_CONFIGURED", backendConfigured.toString())
     }
 
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             isMinifyEnabled = false
         }
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

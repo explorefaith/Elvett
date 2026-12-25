@@ -91,8 +91,8 @@ class ProfileViewModel @Inject constructor(
     private suspend fun loadAccount() {
         if (authRepository.currentUserId() == null) return
         _extras.update { it.copy(loading = true) }
-        launch { catalog.refreshWishlist("wishlist") }
-        launch { catalog.refreshWishlist("saved") }
+        viewModelScope.launch { catalog.refreshWishlist("wishlist") }
+        viewModelScope.launch { catalog.refreshWishlist("saved") }
         val developer = developerRepository.getMyDeveloper().getOrNull()
         val reviews = reviewRepository.getMyReviews().getOrNull()?.size ?: _extras.value.myReviewsCount
         _extras.update { it.copy(developer = developer, myReviewsCount = reviews, loading = false) }
