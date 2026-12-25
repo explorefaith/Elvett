@@ -52,7 +52,7 @@ function isHttpsUrl(value: string): boolean {
 function authErrorText(message: string): string {
   const lower = message.toLowerCase();
   if (lower.includes('invalid login credentials')) return 'That email and password do not match. Check them and try again.';
-  if (lower.includes('email not confirmed')) return 'Verify your email first. Enter the 6-digit code from your inbox, then sign in here.';
+  if (lower.includes('email not confirmed')) return 'Verify your email first. Enter the code from your inbox, then sign in here.';
   if (lower.includes('expired') || lower.includes('invalid otp') || lower.includes('invalid token')) {
     return 'That code is wrong or has expired. Send a new code and try again.';
   }
@@ -180,7 +180,7 @@ export function DeveloperAccess() {
       if (error.message.toLowerCase().includes('email not confirmed')) {
         setPendingEmail(cleanEmail);
         setOtp('');
-        setNotice({ kind: 'info', text: `Verify ${cleanEmail} first. Enter the 6-digit code from your inbox, or send a new code.` });
+        setNotice({ kind: 'info', text: `Verify ${cleanEmail} first. Enter the code from your inbox, or send a new code.` });
         return;
       }
       setNotice({ kind: 'error', text: authErrorText(error.message) });
@@ -231,7 +231,7 @@ export function DeveloperAccess() {
     }
     setPendingEmail(cleanEmail);
     setOtp('');
-    setNotice({ kind: 'info', text: `We sent a 6-digit verification code to ${cleanEmail}. Enter it below.` });
+    setNotice({ kind: 'info', text: `We sent a verification code to ${cleanEmail}. Enter it below.` });
   }
 
   async function handleVerify(event: FormEvent<HTMLFormElement>) {
@@ -385,9 +385,9 @@ export function DeveloperAccess() {
               <>
                 <div className="convert-head">
                   <h3>Verify your email</h3>
-                  <p>
-                    We sent a 6-digit code to <strong>{pendingEmail}</strong>. Enter it below to verify this address.
-                  </p>
+                                      <p>
+                      We sent a verification code to <strong>{pendingEmail}</strong>. Enter it below to verify this address.
+                    </p>
                 </div>
 
                 {notice && (
@@ -406,7 +406,7 @@ export function DeveloperAccess() {
                       className="otp-input"
                       inputMode="numeric"
                       autoComplete="one-time-code"
-                      placeholder="123456"
+                      placeholder="Code from email"
                       maxLength={10}
                       value={otp}
                       onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))}
@@ -551,7 +551,7 @@ export function DeveloperAccess() {
                       onChange={(event) => setPassword(event.target.value)}
                       required
                     />
-                    <p className="field__hint">Use at least 8 characters. We will email you a 6-digit code to verify your address.</p>
+                    <p className="field__hint">Use at least 8 characters. We will email you a verification code to confirm your address.</p>
                   </div>
                   <button type="submit" className="button button--primary form__submit" disabled={submitting}>
                     {submitting ? 'Creating account…' : 'Create Elvett account'}
