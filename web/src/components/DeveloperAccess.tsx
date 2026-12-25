@@ -52,10 +52,14 @@ function isHttpsUrl(value: string): boolean {
 function authErrorText(message: string): string {
   const lower = message.toLowerCase();
   if (lower.includes('invalid login credentials')) return 'That email and password do not match. Check them and try again.';
-  if (lower.includes('email not confirmed')) return 'Confirm your email first. Open the link in your inbox, then sign in here.';
+  if (lower.includes('email not confirmed')) return 'Verify your email first. Enter the 6-digit code from your inbox, then sign in here.';
+  if (lower.includes('expired') || lower.includes('invalid otp') || lower.includes('invalid token')) {
+    return 'That code is wrong or has expired. Send a new code and try again.';
+  }
   if (lower.includes('already registered') || lower.includes('already been registered')) {
     return 'An account already uses this email. Sign in instead.';
   }
+  if (lower.includes('email rate limit')) return 'Too many emails sent. Wait a few minutes and try again.';
   if (lower.includes('password')) return 'Use a password with at least 8 characters.';
   if (lower.includes('rate limit') || lower.includes('too many')) return 'Too many attempts. Wait a minute and try again.';
   return `Could not complete that request. ${message}`;
@@ -84,6 +88,10 @@ export function DeveloperAccess() {
   const [signupName, setSignupName] = useState('');
   const [notice, setNotice] = useState<Notice | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [otp, setOtp] = useState('');
+  const [verifying, setVerifying] = useState(false);
+  const [resending, setResending] = useState(false);
 
   const [devName, setDevName] = useState('');
   const [slug, setSlug] = useState('');
@@ -165,9 +173,16 @@ export function DeveloperAccess() {
       return;
     }
     setSubmitting(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    const cleanEmail = email.trim().toLowerCase();
+    const { error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
     setSubmitting(false);
     if (error) {
+      if (error.message.toLowerCase().includes('email not confirmed')) {
+        setPendingEmail(cleanEmail);
+        setOtp('');
+        setNotice({ kind: 'info', text: `Verify ${cleanEmail} first. Enter the 6-digit code from your inbox, or send a new code.` });
+        return;
+      }
       setNotice({ kind: 'error', text: authErrorText(error.message) });
       return;
     }
@@ -197,10 +212,7 @@ export function DeveloperAccess() {
     const { data, error } = await supabase.auth.signUp({
       email: cleanEmail,
       password,
-      options: {
-        data: { display_name: cleanName },
-        emailRedirectTo: `${window.location.origin}/`,
-      },
+      options: { data: { display_name: cleanName } },
     });
     setSubmitting(false);
     if (error) {
@@ -210,13 +222,50 @@ export function DeveloperAccess() {
     setPassword('');
     if (data.session) {
       setNotice({ kind: 'success', text: 'Account created. You are signed in.' });
-    } else {
-      setMode('login');
-      setNotice({
-        kind: 'info',
-        text: 'Account created. Open the confirmation email from Elvett, confirm your address, then sign in here.',
-      });
+      return;
     }
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      setMode('login');
+      setNotice({ kind: 'error', text: 'An account already uses this email. Sign in instead.' });
+      return;
+    }
+    setPendingEmail(cleanEmail);
+    setOtp('');
+    setNotice({ kind: 'info', text: `We sent a 6-digit verification code to ${cleanEmail}. Enter it below.` });
+  }
+
+  async function handleVerify(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (verifying || !pendingEmail) return;
+    setNotice(null);
+    const token = otp.replace(/\D/g, '');
+    if (token.length < 6) {
+      setNotice({ kind: 'error', text: 'Enter the full code from your email.' });
+      return;
+    }
+    setVerifying(true);
+    const { error } = await supabase.auth.verifyOtp({ email: pendingEmail, token, type: 'signup' });
+    setVerifying(false);
+    if (error) {
+      setNotice({ kind: 'error', text: authErrorText(error.message) });
+      return;
+    }
+    setOtp('');
+    setPendingEmail(null);
+    setPassword('');
+    setNotice({ kind: 'success', text: 'Email verified. You are signed in.' });
+  }
+
+  async function handleResend() {
+    if (resending || !pendingEmail) return;
+    setResending(true);
+    const { error } = await supabase.auth.resend({ type: 'signup', email: pendingEmail });
+    setResending(false);
+    if (error) {
+      setNotice({ kind: 'error', text: authErrorText(error.message) });
+      return;
+    }
+    setNotice({ kind: 'info', text: `A new code was sent to ${pendingEmail}. Check your inbox and spam folder.` });
   }
 
   async function handleSignOut() {
@@ -332,6 +381,66 @@ export function DeveloperAccess() {
           ) : checking ? (
             <p className="panel__loading" aria-live="polite">Checking your session…</p>
           ) : !session ? (
+            pendingEmail ? (
+              <>
+                <div className="convert-head">
+                  <h3>Verify your email</h3>
+                  <p>
+                    We sent a 6-digit code to <strong>{pendingEmail}</strong>. Enter it below to verify this address.
+                  </p>
+                </div>
+
+                {notice && (
+                  <div className={`notice notice--${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'} aria-live="polite">
+                    {notice.text}
+                  </div>
+                )}
+
+                <form id="account-form" onSubmit={handleVerify} noValidate>
+                  <div className="field">
+                    <label htmlFor="signup-otp">Verification code</label>
+                    <input
+                      id="signup-otp"
+                      name="otp"
+                      type="text"
+                      className="otp-input"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      placeholder="123456"
+                      maxLength={10}
+                      value={otp}
+                      onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))}
+                      required
+                    />
+                    <p className="field__hint">The code expires after one hour. Check your spam folder if you do not see it.</p>
+                  </div>
+                  <button type="submit" className="button button--primary form__submit" disabled={verifying}>
+                    {verifying ? 'Verifying…' : 'Verify email'}
+                  </button>
+                </form>
+
+                <p className="field__hint panel__footnote">
+                  Did not get the code?{' '}
+                  <button type="button" className="text-button" onClick={handleResend} disabled={resending}>
+                    {resending ? 'Sending…' : 'Send a new code'}
+                  </button>{' '}
+                  or{' '}
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => {
+                      setPendingEmail(null);
+                      setOtp('');
+                      setNotice(null);
+                      setMode('login');
+                    }}
+                  >
+                    use another email
+                  </button>
+                  .
+                </p>
+              </>
+            ) : (
             <>
               <div className="tabs" role="tablist" aria-label="Account access">
                 <button
@@ -442,7 +551,7 @@ export function DeveloperAccess() {
                       onChange={(event) => setPassword(event.target.value)}
                       required
                     />
-                    <p className="field__hint">Use at least 8 characters. You will confirm your email before signing in.</p>
+                    <p className="field__hint">Use at least 8 characters. We will email you a 6-digit code to verify your address.</p>
                   </div>
                   <button type="submit" className="button button--primary form__submit" disabled={submitting}>
                     {submitting ? 'Creating account…' : 'Create Elvett account'}
@@ -450,6 +559,7 @@ export function DeveloperAccess() {
                 </form>
               )}
             </>
+            )
           ) : (
             <>
               <div className="signed-bar">

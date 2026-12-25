@@ -915,6 +915,30 @@ button {
   gap: 1rem;
 }
 
+.field input.otp-input {
+  max-width: 14rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0.38em;
+}
+
+.text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.text-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .optional {
   margin-left: 0.25rem;
   color: var(--muted);
