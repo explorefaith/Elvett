@@ -230,7 +230,7 @@ fun SearchScreen(
                         state.error != null && state.results.isEmpty() && state.fallback == null -> ErrorState(message = state.error ?: "", onRetry = viewModel::refresh)
                         state.fallback != null -> {
                             val fallback = state.fallback
-                            LazyColumn(contentPadding = PaddingValues(bottom = 28.dp)) {
+                            LazyColumn(contentPadding = PaddingValues(bottom = 108.dp)) {
                                 item(key = "fallback-notice") {
                                     FallbackNotice(
                                         query = state.query.trim(),
@@ -280,7 +280,7 @@ fun SearchScreen(
                             onEditFilters = { showFilters = true },
                             onClearFilters = viewModel::clearFilters,
                         )
-                        else -> LazyColumn(contentPadding = PaddingValues(bottom = 28.dp)) {
+                        else -> LazyColumn(contentPadding = PaddingValues(bottom = 108.dp)) {
                             item(key = "top-space") { Spacer(Modifier.height(6.dp)) }
                             items(state.results, key = { it.id }) { app ->
                                 AppListCard(
@@ -324,7 +324,7 @@ private fun SearchIdleContent(
     onSuggestion: (String) -> Unit,
     onClearRecent: () -> Unit,
 ) {
-    LazyColumn(contentPadding = PaddingValues(bottom = 30.dp)) {
+    LazyColumn(contentPadding = PaddingValues(bottom = 108.dp)) {
         if (state.recentSearches.isNotEmpty()) {
             item(key = "recent-head") {
                 SectionHeader(

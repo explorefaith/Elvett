@@ -2,15 +2,14 @@ package com.elvett.app.ui.screens.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.elvett.app.data.model.AppNotification
 import com.elvett.app.data.model.Application
-import com.elvett.app.data.model.Category
 import com.elvett.app.data.repository.InstallCoordinator
 import com.elvett.app.domain.repository.CatalogRepository
 import com.elvett.app.domain.repository.DownloadsRepository
 import com.elvett.app.ui.util.displayMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,31 +19,19 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class SectionStyle { COMPACT, RANKED, LIST }
-
-data class HomeSection(
-    val key: String,
-    val title: String,
-    val subtitle: String? = null,
-    val style: SectionStyle = SectionStyle.COMPACT,
-    val apps: List<Application> = emptyList(),
-)
-
 data class HomeUiState(
     val type: String = "game",
     val loaded: Boolean = false,
     val loading: Boolean = true,
     val refreshing: Boolean = false,
     val error: String? = null,
-    val categories: List<Category> = emptyList(),
-    val selectedCategory: Category? = null,
-    val categoryApps: List<Application> = emptyList(),
-    val categoryLoading: Boolean = false,
     val featured: List<Application> = emptyList(),
-    val sections: List<HomeSection> = emptyList(),
+    val trending: List<Application> = emptyList(),
+    val recommended: List<Application> = emptyList(),
+    val unreadNotifications: Int = 0,
     val installingIds: Set<String> = emptySet(),
 ) {
-    val isEmpty: Boolean get() = !loading && error == null && featured.isEmpty() && sections.all { it.apps.isEmpty() } && selectedCategory == null
+    val hasContent: Boolean get() = featured.isNotEmpty() || trending.isNotEmpty() || recommended.isNotEmpty()
 }
 
 @HiltViewModel
@@ -61,50 +48,54 @@ class HomeViewModel @Inject constructor(
     fun load(type: String) {
         if (_state.value.loaded && _state.value.type == type) return
         _state.value = HomeUiState(type = type, loading = true)
-        fetch(type, isRefresh = false)
+        fetch(type)
     }
 
     fun refresh() {
         val current = _state.value
         if (current.refreshing) return
         _state.value = current.copy(refreshing = true, error = null)
-        fetch(current.type, isRefresh = true)
+        fetch(current.type)
     }
 
-    private fun fetch(type: String, isRefresh: Boolean) {
+    private fun fetch(type: String) {
         viewModelScope.launch {
-            val definitions = buildDefinitions(type)
             val result = runCatching {
                 coroutineScope {
-                    val categoriesDeferred = async { catalog.getCategories(type) }
-                    val featuredDeferred = async { catalog.discover(type, "featured", limit = 6) }
-                    val sectionDefs = definitions.map { def ->
-                        async {
-                            def to (catalog.discover(
-                                type = type,
-                                section = def.key,
-                                limit = if (def.style == SectionStyle.LIST) 12 else 10,
-                            ).getOrElse { emptyList() })
-                        }
+                    val featuredDeferred = async { catalog.discover(type, "featured", limit = 4) }
+                    val trendingDeferred = async { catalog.discover(type, "trending", limit = 12) }
+                    val recommendedDeferred = async { catalog.discover(type, "recommended", limit = 12) }
+                    val notificationsDeferred = async {
+                        catalog.getNotifications().getOrElse { emptyList<AppNotification>() }
                     }
-                    val categories = categoriesDeferred.await().getOrThrow()
-                    val featured = featuredDeferred.await().getOrThrow()
-                    val sections = sectionDefs.awaitAll().map { (def, apps) ->
-                        def.copy(apps = apps.filter { it.status == "published" })
+                    val featuredResult = featuredDeferred.await()
+                    val trendingResult = trendingDeferred.await()
+                    val recommendedResult = recommendedDeferred.await()
+                    if (featuredResult.isFailure && trendingResult.isFailure && recommendedResult.isFailure) {
+                        throw featuredResult.exceptionOrNull() ?: IllegalStateException("Could not load the home feed.")
                     }
-                    Triple(categories, featured, sections)
+                    val featured = featuredResult.getOrElse { emptyList() }.filter { it.status == "published" }
+                    val trending = trendingResult.getOrElse { emptyList() }.filter { it.status == "published" }
+                    val recommended = recommendedResult.getOrElse { emptyList() }.filter { it.status == "published" }
+                    // If nothing is marked featured, the top trending entry becomes the poster so the home
+                    // layout stays complete on small catalogues. The data is still real and published.
+                    val hero = if (featured.isNotEmpty()) featured else trending.take(1)
+                    val unread = notificationsDeferred.await().count { it.readAt == null }
+                    HomeUiState(
+                        type = type,
+                        loaded = true,
+                        loading = false,
+                        refreshing = false,
+                        error = null,
+                        featured = hero,
+                        trending = trending,
+                        recommended = recommended,
+                        unreadNotifications = unread,
+                    )
                 }
             }
-            result.onSuccess { (categories, featured, sections) ->
-                _state.value = _state.value.copy(
-                    loaded = true,
-                    loading = false,
-                    refreshing = false,
-                    error = null,
-                    categories = categories,
-                    featured = featured,
-                    sections = sections,
-                )
+            result.onSuccess { next ->
+                _state.value = next.copy(installingIds = _state.value.installingIds)
             }.onFailure { error ->
                 _state.value = _state.value.copy(
                     loading = false,
@@ -112,33 +103,6 @@ class HomeViewModel @Inject constructor(
                     error = error.displayMessage(),
                 )
             }
-        }
-    }
-
-    fun selectCategory(category: Category?) {
-        val current = _state.value
-        if (category?.slug == current.selectedCategory?.slug) {
-            _state.value = current.copy(selectedCategory = null, categoryApps = emptyList(), categoryLoading = false)
-            return
-        }
-        _state.value = current.copy(
-            selectedCategory = category,
-            categoryApps = emptyList(),
-            categoryLoading = category != null,
-        )
-        if (category == null) return
-        viewModelScope.launch {
-            catalog.discover(current.type, "recommended", category.slug, limit = 40)
-                .onSuccess { apps ->
-                    if (_state.value.selectedCategory?.slug == category.slug) {
-                        _state.value = _state.value.copy(categoryApps = apps, categoryLoading = false)
-                    }
-                }
-                .onFailure { error ->
-                    if (_state.value.selectedCategory?.slug == category.slug) {
-                        _state.value = _state.value.copy(categoryApps = emptyList(), categoryLoading = false, error = error.displayMessage())
-                    }
-                }
         }
     }
 
@@ -150,27 +114,5 @@ class HomeViewModel @Inject constructor(
             _state.value = _state.value.copy(installingIds = _state.value.installingIds - app.id)
             onResult(result)
         }
-    }
-
-    private fun buildDefinitions(type: String): List<HomeSection> {
-        val gameDefinitions = listOf(
-            HomeSection("trending", "Trending now", "What players are picking up this week"),
-            HomeSection("popular", "Popular games", "The most installed games on Elvett", style = SectionStyle.RANKED),
-            HomeSection("new", "New releases", "Fresh from GitHub Releases"),
-            HomeSection("editors_pick", "Editor's picks", "Chosen for craft, not hype", style = SectionStyle.RANKED),
-            HomeSection("top_rated", "Top rated", "Loved by the people who play them"),
-            HomeSection("recently_updated", "Recently updated", "New versions, new reasons to play"),
-            HomeSection("recommended", "Recommended for you", "A considered mix across genres", style = SectionStyle.LIST),
-        )
-        val appDefinitions = listOf(
-            HomeSection("trending", "Trending apps", "What people are installing now"),
-            HomeSection("new", "New applications", "Just published and verified"),
-            HomeSection("popular", "Most downloaded", "The apps Elvett users rely on", style = SectionStyle.RANKED),
-            HomeSection("top_rated", "Highest rated", "Quietly excellent tools"),
-            HomeSection("recently_updated", "Recently updated", "Actively maintained software"),
-            HomeSection("editors_pick", "Editor's choice", "Small teams, careful work", style = SectionStyle.RANKED),
-            HomeSection("recommended", "Recommended for you", "Useful additions for your phone", style = SectionStyle.LIST),
-        )
-        return if (type == "game") gameDefinitions else appDefinitions
     }
 }

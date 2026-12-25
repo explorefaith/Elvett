@@ -1,6 +1,5 @@
 package com.elvett.app.ui.components
 
-import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -48,7 +47,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -89,10 +87,10 @@ fun LiquidGlassDock(
         exit = slideOutVertically(tween(220)) { it / 2 } + fadeOut(tween(160)) + scaleOut(tween(200), targetScale = 0.96f),
     ) {
         Box(
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 10.dp),
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
-            val shape = RoundedCornerShape(28.dp)
+            val shape = RoundedCornerShape(30.dp)
             val surface = MaterialTheme.colorScheme.surface
             val line = MaterialTheme.colorScheme.outline
             Box(
@@ -100,34 +98,48 @@ fun LiquidGlassDock(
                     .widthIn(max = 440.dp)
                     .fillMaxWidth()
                     .shadow(
-                        elevation = 18.dp,
+                        elevation = 20.dp,
                         shape = shape,
-                        ambientColor = Color.Black.copy(alpha = 0.18f),
-                        spotColor = Color.Black.copy(alpha = 0.22f),
+                        ambientColor = Color.Black.copy(alpha = 0.12f),
+                        spotColor = Color.Black.copy(alpha = 0.16f),
                     )
                     .clip(shape)
-                    .background(surface.copy(alpha = 0.80f))
-                    .border(BorderStroke(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.72f), line.copy(alpha = 0.55f), Color.White.copy(alpha = 0.18f)))), shape),
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                surface.copy(alpha = 0.88f),
+                                surface.copy(alpha = 0.72f),
+                            ),
+                        ),
+                    )
+                    .border(
+                        BorderStroke(
+                            1.dp,
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.95f),
+                                    line.copy(alpha = 0.32f),
+                                    Color.White.copy(alpha = 0.42f),
+                                ),
+                            ),
+                        ),
+                        shape,
+                    ),
             ) {
-                // Soft liquid highlights. Blurred where the platform supports it; otherwise a clean translucent sheen.
+                // Soft liquid sheen. A radial highlight gives the glass a lit top edge without hard shapes.
                 Box(
                     modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(start = 28.dp, top = 4.dp)
-                        .size(width = 96.dp, height = 14.dp)
-                        .then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(14.dp) else Modifier)
-                        .background(Color.White.copy(alpha = 0.36f), RoundedCornerShape(100)),
-                )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 26.dp, bottom = 2.dp)
-                        .size(width = 64.dp, height = 10.dp)
-                        .then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(12.dp) else Modifier)
-                        .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f), RoundedCornerShape(100)),
+                        .matchParentSize()
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0.10f), Color.Transparent),
+                                center = Offset(90f, -30f),
+                                radius = 520f,
+                            ),
+                        ),
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth().height(68.dp).padding(horizontal = 8.dp),
+                    modifier = Modifier.fillMaxWidth().height(66.dp).padding(horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
@@ -152,14 +164,14 @@ private fun DockCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pillColor = MaterialTheme.colorScheme.primary.copy(alpha = if (selected) 0.09f else 0f)
+    val pillColor = MaterialTheme.colorScheme.primary.copy(alpha = if (selected) 0.055f else 0f)
     val contentColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-    val iconScale by animateFloatAsState(if (selected) 1.06f else 1f, tween(260), label = "dockIconScale")
-    val indicatorWidth by animateDpAsState(if (selected) 18.dp else 0.dp, tween(280), label = "dockIndicator")
+    val iconScale by animateFloatAsState(if (selected) 1.07f else 1f, tween(260), label = "dockIconScale")
+    val indicatorWidth by animateDpAsState(if (selected) 22.dp else 0.dp, tween(280), label = "dockIndicator")
     Column(
         modifier = modifier
             .padding(horizontal = 2.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(22.dp))
             .background(pillColor)
             .selectable(
                 selected = selected,
@@ -168,9 +180,9 @@ private fun DockCell(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
             )
-            .padding(vertical = 7.dp),
+            .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(1.dp),
     ) {
         AnimatedContent(
             targetState = selected,
@@ -184,7 +196,7 @@ private fun DockCell(
                 imageVector = if (isSelected) item.selectedIcon else item.idleIcon,
                 contentDescription = item.label,
                 tint = contentColor,
-                modifier = Modifier.size((23f * iconScale).dp),
+                modifier = Modifier.size((22f * iconScale).dp),
             )
         }
         Text(
@@ -193,13 +205,13 @@ private fun DockCell(
             fontSize = 10.5.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             color = contentColor,
-            letterSpacing = 0.2.sp,
+            letterSpacing = 0.1.sp,
         )
-        Spacer(Modifier.height(1.dp))
+        Spacer(Modifier.height(2.dp))
         Surface(
-            modifier = Modifier.size(width = indicatorWidth, height = 2.dp),
+            modifier = Modifier.size(width = indicatorWidth, height = 2.5.dp),
             shape = RoundedCornerShape(100),
-            color = if (selected) MaterialTheme.colorScheme.secondary else Color.Transparent,
+            color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
             content = {},
         )
     }

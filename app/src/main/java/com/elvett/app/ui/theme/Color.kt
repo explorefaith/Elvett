@@ -2,7 +2,7 @@ package com.elvett.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Cream = Color(0xFFFAF9F6)
+val Cream = Color(0xFFF8F6F2)
 val Paper = Color(0xFFFFFFFF)
 val Wash = Color(0xFFF2F0EB)
 val WashStrong = Color(0xFFE9E5DD)
