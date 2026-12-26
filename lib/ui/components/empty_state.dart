@@ -1,0 +1,35 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text.dart';
+
+class EmptyState extends StatelessWidget {
+  const EmptyState({super.key, required this.title, this.subtitle, this.actionLabel, this.onAction});
+  final String title;
+  final String? subtitle;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.inbox_outlined, size: 48, color: AppColors.faint),
+          const SizedBox(height: 12),
+          Text(title, style: AppText.serif(18, weight: FontWeight.w600), textAlign: TextAlign.center),
+          if (subtitle != null) ...[
+            const SizedBox(height: 6),
+            Text(subtitle!, style: AppText.caption(13, color: AppColors.muted), textAlign: TextAlign.center),
+          ],
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: 16),
+            TextButton(onPressed: onAction, child: Text(actionLabel!)),
+          ],
+        ],
+      ),
+    );
+  }
+}

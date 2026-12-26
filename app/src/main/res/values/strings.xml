@@ -1,6 +1,0 @@
-<resources>
-    <string name="app_name">Elvett</string>
-    <string name="brand_wordmark">elvett</string>
-    <string name="brand_tagline">A considered place for Android.</string>
-    <string name="file_provider_authority">com.elvett.app.files</string>
-</resources>
