@@ -1,0 +1,15 @@
+{
+  "name": "elvett-marketplace-seed",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Applies the generated marketplace manifest to the Elvett Supabase database.",
+  "scripts": {
+    "export": "node seed.mjs export",
+    "apply": "node seed.mjs apply",
+    "verify": "node seed.mjs verify"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
+  }
+}

@@ -186,7 +186,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 for (final category in visibleCategories) ...[
                   const SizedBox(width: 8),
                   GlassChip(
-                    label: category.name,
+                    label: category.appCount > 0 ? '${category.name} · ${category.appCount}' : category.name,
                     selected: _filters.categorySlug == category.slug,
                     onTap: () => _updateFilters(
                       _filters.categorySlug == category.slug

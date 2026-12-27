@@ -44,3 +44,27 @@ String formatRelative(DateTime? date) {
   if (diff.inDays < 7) return '${diff.inDays}d ago';
   return formatDate(date);
 }
+
+/// The Android release a minimum SDK level refers to ("8.0 Oreo").
+String androidVersionName(int sdk) {
+  const names = {
+    21: '5.0 Lollipop', 22: '5.1 Lollipop', 23: '6.0 Marshmallow', 24: '7.0 Nougat', 25: '7.1 Nougat',
+    26: '8.0 Oreo', 27: '8.1 Oreo', 28: '9 Pie', 29: '10', 30: '11', 31: '12', 32: '12L', 33: '13', 34: '14',
+    35: '15', 36: '16',
+  };
+  return names[sdk] ?? 'API level $sdk';
+}
+
+/// "arm64-v8a" and friends as people write them.
+String abiLabel(String abi) {
+  const labels = {
+    'arm64-v8a': 'arm64', 'armeabi-v7a': 'armv7', 'armeabi': 'armv5', 'x86_64': 'x86-64', 'x86': 'x86',
+  };
+  return labels[abi] ?? abi;
+}
+
+/// A checksum short enough to show, with enough of both ends to compare by eye.
+String shortHash(String hash) {
+  if (hash.length <= 18) return hash;
+  return '${hash.substring(0, 10)}…${hash.substring(hash.length - 8)}';
+}

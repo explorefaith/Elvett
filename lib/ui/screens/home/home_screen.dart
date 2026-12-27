@@ -5,6 +5,7 @@ import '../../../core/app_services.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_text.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../data/models/models.dart';
 import '../../../data/repositories/catalog_repository.dart';
@@ -14,12 +15,19 @@ import '../../components/empty_state.dart';
 import '../../components/elvett_mark.dart';
 import '../../components/glass_chip.dart';
 import '../../components/glass_icon_button.dart';
+import '../../components/glass_panel.dart';
 import '../../components/glass_sheet.dart';
+import '../../components/pressable.dart';
 import '../../components/section_header.dart';
 import '../../components/skeleton.dart';
-import '../../components/stars.dart';
+import '../catalog_list/catalog_list_screen.dart';
 import '../details/details_screen.dart';
 
+/// The storefront: curated rows that each mean something different.
+///
+/// Rows are ordered by what they say about an app (chosen, current, liked,
+/// new, big) and a listing is only shown in the first row it fits, so the page
+/// does not repeat itself on the way down.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -29,11 +37,15 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final CatalogRepository _catalog = AppServices.instance.catalog;
+
+  /// Listings already placed in an earlier row during the current layout.
+  final _shown = <String>{};
   String? _type;
   bool _loading = true;
-  List<Application> _featured = [];
-  List<Application> _trending = [];
-  List<Application> _all = [];
+  Map<String, List<Application>> _sections = {};
+  Map<String, int> _rank = {};
+  List<AppCategory> _categories = [];
+  int _request = 0;
 
   @override
   void initState() {
@@ -42,25 +54,83 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _load() async {
-    if (mounted) setState(() => _loading = true);
-    final featuredFuture = _catalog.fetchFeatured(type: _type, limit: 5);
-    final trendingFuture = _catalog.fetchTrending(type: _type, limit: 12);
-    final allFuture = _catalog.fetchAllApplications(type: _type, limit: 24);
-    final featured = await featuredFuture;
-    final trending = await trendingFuture;
-    final all = await allFuture;
-    if (!mounted) return;
+    final request = ++_request;
+    setState(() => _loading = true);
+    final type = _type;
+    final categoriesFuture = _catalog.fetchCategories(appType: type);
+    final rows = await Future.wait([
+      _catalog.discover(type: type, section: 'featured', limit: 10),
+      _catalog.discover(type: type, section: 'trending', limit: 36),
+      _catalog.discover(type: type, section: 'editors_pick', limit: 36),
+      _catalog.discover(type: type, section: 'popular', limit: 36),
+      _catalog.discover(type: type, section: 'recommended', limit: 40),
+      _catalog.discover(type: type, section: 'new', limit: 36),
+      _catalog.discover(type: type, section: 'most_downloaded', limit: 12),
+      _catalog.discover(type: type, section: 'recently_updated', limit: 36),
+    ]);
+    final categories = await categoriesFuture;
+    if (!mounted || request != _request) return;
+
+    final sections = <String, List<Application>>{};
+    _shown.clear();
+    final rank = <String, int>{};
+    // Rows claim listings in the order the page shows them. The ranked row
+    // keeps its true position even when a higher one is already shown above.
+    sections['featured'] = _claim(rows[0], 8);
+    sections['most_downloaded'] = _claim(rows[6], 5);
+    for (var index = 0; index < rows[6].length; index += 1) {
+      rank[rows[6][index].id] = index + 1;
+    }
+    sections['trending'] = _claim(rows[1], 10);
+    sections['editors_pick'] = _claim(rows[2], 8);
+    sections['popular'] = _claim(rows[3], 8);
+    sections['recommended'] = _claim(rows[4], 8);
+    sections['new'] = _claim(rows[5], 10);
+    sections['recently_updated'] = _claim(rows[7], 10);
+
     setState(() {
-      _featured = featured;
-      _trending = trending;
-      _all = all;
+      _sections = sections;
+      _rank = rank;
+      _categories = categories;
       _loading = false;
     });
+  }
+
+  List<Application> _claim(List<Application> rows, int count) =>
+      rows.where((app) => _shown.add(app.id)).take(count).toList();
+
+  void _setType(String? type) {
+    if (_type == type) return;
+    setState(() => _type = type);
+    _load();
   }
 
   void _open(Application app) {
     Navigator.of(context).push(
       ElvettPageRoute(builder: (_) => DetailsScreen(applicationId: app.id)),
+    );
+  }
+
+  void _openList(String title, String section, {String subtitle = ''}) {
+    Navigator.of(context).push(
+      ElvettPageRoute(
+        builder: (_) => CatalogListScreen(title: title, subtitle: subtitle, section: section, type: _type),
+      ),
+    );
+  }
+
+  void _openCategory(AppCategory category) {
+    Navigator.of(context).push(
+      ElvettPageRoute(
+        builder: (_) => CatalogListScreen(
+          title: category.name,
+          subtitle: category.description,
+          section: 'popular',
+          categorySlug: category.slug,
+          type: category.appType,
+          sortable: true,
+        ),
+      ),
     );
   }
 
@@ -136,7 +206,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final crossAxisCount = _crossAxisCount(context);
+    final side = _sideInset(context);
+    final scale = _textScale(context);
+    final hasContent = _sections.values.any((list) => list.isNotEmpty);
     return RefreshIndicator(
       color: AppColors.ink,
       onRefresh: _load,
@@ -144,10 +216,10 @@ class _HomeScreenState extends State<HomeScreen> {
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
         slivers: [
           SliverToBoxAdapter(child: _buildHeader()),
-          SliverToBoxAdapter(child: _buildTypeChips()),
+          SliverToBoxAdapter(child: _buildIntro(side)),
           if (_loading)
-            _buildSkeletonGrid(crossAxisCount)
-          else if (_featured.isEmpty && _trending.isEmpty && _all.isEmpty)
+            ..._buildSkeleton(side)
+          else if (!hasContent)
             const SliverFillRemaining(
               hasScrollBody: false,
               child: EmptyState(
@@ -156,36 +228,133 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             )
           else ...[
-            if (_featured.isNotEmpty) ...[
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(20, 18, 20, 0),
-                  child: SectionHeader(title: 'Featured', subtitle: 'Hand-picked releases this week'),
-                ),
-              ),
-              SliverToBoxAdapter(child: _buildFeaturedRow()),
+            if (_has('featured')) ..._row('featured', 'Featured Apps', 'Hand-picked releases worth a home screen', side, scale, featured: true),
+            if (_categories.isNotEmpty) ...[
+              _heading('Browse by Category', '${_categories.length} categories, ${_categories.fold(0, (sum, item) => sum + item.appCount)} apps and games', side),
+              _categoriesRow(side, scale),
             ],
-            if (_trending.isNotEmpty) ...[
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(20, 22, 20, 0),
-                  child: SectionHeader(title: 'Trending', subtitle: 'Most downloaded right now'),
-                ),
-              ),
-              _buildGrid(_trending, crossAxisCount),
+            if (_has('trending')) ..._row('trending', 'Trending Apps', 'Recently updated and already picking up steam', side, scale),
+            if (_has('editors_pick')) ..._row('editors_pick', "Editor's Picks", 'Standouts for craft and care', side, scale, grid: true),
+            if (_has('popular')) ..._row('popular', 'Popular Apps', 'The most rated listings', side, scale, grid: true),
+            if (_has('recommended')) ..._row('recommended', 'Recommended for You', 'Picked from across the catalogue', side, scale, grid: true),
+            if (_has('new')) ..._row('new', 'Recently Published', 'New on Elvett', side, scale),
+            if (_has('most_downloaded')) ...[
+              _heading('Most Downloaded', 'Ranked by downloads', side),
+              _rankedRow(side, scale),
             ],
-            if (_all.isNotEmpty) ...[
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(20, 22, 20, 0),
-                  child: SectionHeader(title: 'Recommended for you', subtitle: 'Quiet picks worth a look'),
-                ),
-              ),
-              _buildGrid(_all, crossAxisCount),
-            ],
+            if (_has('recently_updated')) ..._row('recently_updated', 'Recently Updated', 'Fresh releases from active developers', side, scale),
           ],
-          const SliverToBoxAdapter(child: SizedBox(height: 28)),
+          SliverToBoxAdapter(child: _buildFootnote(side)),
         ],
+      ),
+    );
+  }
+
+  bool _has(String key) => (_sections[key] ?? const []).isNotEmpty;
+
+  List<Widget> _row(
+    String key,
+    String title,
+    String subtitle,
+    double side,
+    double scale, {
+    bool grid = false,
+    bool featured = false,
+  }) {
+    final apps = _sections[key] ?? const <Application>[];
+    return [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(side, 28, side, 0),
+          child: SectionHeader(title: title, subtitle: subtitle, action: 'See all', onAction: () => _openList(title, key, subtitle: subtitle)),
+        ),
+      ),
+      if (grid)
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(side, 14, side, 0),
+          sliver: SliverGrid(
+            gridDelegate: appGridDelegate(context),
+            delegate: SliverChildBuilderDelegate(
+              (context, index) => AppTile(app: apps[index], onTap: () => _open(apps[index])),
+              childCount: apps.length,
+            ),
+          ),
+        )
+      else
+        _scrollingRow(
+          side,
+          featured ? 222 * scale : 104 * scale,
+          itemBuilder: (context, index) => featured
+              ? _FeaturedCard(app: apps[index], height: 222 * scale, onTap: () => _open(apps[index]))
+              : WideAppTile(app: apps[index], onTap: () => _open(apps[index])),
+          count: apps.length,
+        ),
+    ];
+  }
+
+  Widget _heading(String title, String subtitle, double side) {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(side, 28, side, 0),
+        child: SectionHeader(title: title, subtitle: subtitle),
+      ),
+    );
+  }
+
+  Widget _scrollingRow(double side, double height, {required NullableIndexedWidgetBuilder itemBuilder, required int count}) {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: SizedBox(
+          height: height,
+          child: ListView.separated(
+            padding: EdgeInsets.symmetric(horizontal: side),
+            scrollDirection: Axis.horizontal,
+            itemCount: count,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: itemBuilder,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _categoriesRow(double side, double scale) {
+    return _scrollingRow(
+      side,
+      74 * scale,
+      count: _categories.length,
+      itemBuilder: (context, index) {
+        final category = _categories[index];
+        return _CategoryCard(
+          name: category.name,
+          count: category.appCount,
+          isGame: category.appType == 'game',
+          onTap: () => _openCategory(category),
+        );
+      },
+    );
+  }
+
+  Widget _rankedRow(double side, double scale) {
+    final apps = _sections['most_downloaded'] ?? const <Application>[];
+    return SliverPadding(
+      padding: EdgeInsets.fromLTRB(side, 12, side, 0),
+      sliver: SliverList.separated(
+        itemCount: apps.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 8),
+        itemBuilder: (context, index) {
+          final app = apps[index];
+          return SizedBox(
+            height: 76 * scale,
+            child: RankedAppTile(
+              app: app,
+              rank: _rank[app.id] ?? index + 1,
+              metric: (app) => '${formatCount(app.displayDownloads)} downloads',
+              onTap: () => _open(app),
+            ),
+          );
+        },
       ),
     );
   }
@@ -215,21 +384,21 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildTypeChips() {
+  Widget _buildIntro(double side) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+      padding: EdgeInsets.fromLTRB(side, 20, side, 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('A quiet marketplace for Android.', style: AppText.serif(26, weight: FontWeight.w500, height: 1.15)),
+          Text('A quiet marketplace for Android.', style: AppText.serif(28, weight: FontWeight.w500, height: 1.14)),
           const SizedBox(height: 12),
           Row(
             children: [
-              GlassChip(label: 'All', selected: _type == null, onTap: () => _setType(null)),
+              _typeChip('All', null),
               const SizedBox(width: 8),
-              GlassChip(label: 'Apps', selected: _type == 'app', onTap: () => _setType('app')),
+              _typeChip('Apps', 'app'),
               const SizedBox(width: 8),
-              GlassChip(label: 'Games', selected: _type == 'game', onTap: () => _setType('game')),
+              _typeChip('Games', 'game'),
             ],
           ),
         ],
@@ -237,81 +406,122 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _setType(String? type) {
-    if (_type == type) return;
-    setState(() => _type = type);
-    _load();
+  Widget _typeChip(String label, String? type) {
+    return GlassChip(label: label, selected: _type == type, onTap: () => _setType(type));
   }
 
-  Widget _buildFeaturedRow() {
-    return SizedBox(
-      height: 204,
-      child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-        scrollDirection: Axis.horizontal,
-        itemCount: _featured.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 14),
-        itemBuilder: (context, index) => _FeaturedCard(app: _featured[index], onTap: () => _open(_featured[index])),
+  List<Widget> _buildSkeleton(double side) {
+    return [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(side, 22, side, 0),
+          child: const Skeleton(height: 222, radius: 22),
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(side, 28, side, 0),
+          child: const Skeleton(width: 220, height: 22, radius: 8),
+        ),
+      ),
+      SliverPadding(
+        padding: EdgeInsets.fromLTRB(side, 16, side, 0),
+        sliver: SliverGrid(
+          gridDelegate: appGridDelegate(context),
+          delegate: SliverChildBuilderDelegate(
+            (_, __) => const Skeleton(height: double.infinity, radius: 18),
+            childCount: 4,
+          ),
+        ),
+      ),
+    ];
+  }
+
+  Widget _buildFootnote(double side) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(side, 30, side, 28),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.info_outline_rounded, size: 15, color: AppColors.muted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Figures marked “Sample” are illustrative preview data, not real user activity.',
+              style: AppText.sans(11.5, weight: FontWeight.w500, color: AppColors.muted, height: 1.45),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildGrid(List<Application> apps, int crossAxisCount) {
-    return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-      sliver: SliverGrid(
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: crossAxisCount,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 0.86,
-        ),
-        delegate: SliverChildBuilderDelegate(
-          (context, index) => AppTile(app: apps[index], onTap: () => _open(apps[index])),
-          childCount: apps.length,
-        ),
-      ),
-    );
+  static double _sideInset(BuildContext context) {
+    final width = screenWidth(context);
+    return width > 1260 ? (width - 1180) / 2 : 20;
   }
 
-  Widget _buildSkeletonGrid(int crossAxisCount) {
-    return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-      sliver: SliverGrid(
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: crossAxisCount,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 0.86,
-        ),
-        delegate: SliverChildBuilderDelegate(
-          (context, index) => const Skeleton(height: 180, radius: 18),
-          childCount: 6,
-        ),
-      ),
-    );
-  }
-
-  int _crossAxisCount(BuildContext context) {
-    final w = screenWidth(context);
-    if (w < 560) return 2;
-    if (w < 860) return 3;
-    return 4;
-  }
+  static double _textScale(BuildContext context) => textScale(context).clamp(1.0, 1.35);
 }
 
-class _FeaturedCard extends StatelessWidget {
-  const _FeaturedCard({required this.app, required this.onTap});
+class _CategoryCard extends StatelessWidget {
+  const _CategoryCard({required this.name, required this.count, required this.isGame, required this.onTap});
 
-  final Application app;
+  final String name;
+  final int count;
+  final bool isGame;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return Pressable(
       onTap: onTap,
       child: Container(
-        width: 290,
+        width: 138,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppColors.cream,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.line, width: 1),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.sans(13.5, weight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              isGame ? _plural(count, 'game') : _plural(count, 'app'),
+              style: AppText.caption(11, color: AppColors.muted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _plural(int count, String noun) => '$count ${count == 1 ? noun : '${noun}s'}';
+}
+
+class _FeaturedCard extends StatelessWidget {
+  const _FeaturedCard({required this.app, required this.height, required this.onTap});
+
+  final Application app;
+  final double height;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        width: 300,
+        height: height,
         decoration: BoxDecoration(
           color: AppColors.cream,
           borderRadius: BorderRadius.circular(22),
@@ -328,6 +538,7 @@ class _FeaturedCard extends StatelessWidget {
               CachedNetworkImage(
                 imageUrl: app.featureGraphicUrl!,
                 fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
                 placeholder: (_, __) => const ColoredBox(color: AppColors.bronzeSoft),
                 errorWidget: (_, __, ___) => const ColoredBox(color: AppColors.bronzeSoft),
               )
@@ -346,55 +557,68 @@ class _FeaturedCard extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Colors.transparent, Color(0xCCFFFFFF)],
+                  colors: [Color(0x33FFFFFF), Color(0xE6FFFFFF)],
+                  stops: [0.25, 1],
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Spacer(),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      AppIcon(url: app.displayIcon, name: app.name, size: 48),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              app.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.serif(18, weight: FontWeight.w600),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              app.developerName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.caption(11, color: AppColors.muted),
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Stars(rating: app.ratingAverage, size: 12),
-                                const SizedBox(width: 4),
-                                Text(
-                                  app.ratingCount > 0 ? app.ratingAverage.toStringAsFixed(1) : 'New',
-                                  style: AppText.caption(10, color: AppColors.muted),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+            // Real glass: the label blurs the artwork passing beneath it.
+            Positioned(
+              top: 10,
+              left: 10,
+              child: GlassPanel(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                radius: 10,
+                child: Text('Featured', style: AppText.label(9.5, color: AppColors.ink)),
+              ),
+            ),
+            if (app.hasDemoStats)
+              Positioned(
+                top: 10,
+                right: 10,
+                child: GlassPanel(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  radius: 10,
+                  child: const Text(
+                    'Sample figures',
+                    style: TextStyle(color: AppColors.muted, fontSize: 9.5, fontWeight: FontWeight.w600),
                   ),
-                ],
+                ),
+              ),
+            Align(
+              alignment: Alignment.bottomLeft,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    AppIcon(url: app.displayIcon, name: app.name, size: 52, radiusRatio: 0.26),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            app.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.serif(18, weight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            app.developerName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.caption(11, color: AppColors.muted),
+                          ),
+                          const SizedBox(height: 5),
+                          AppStats(app: app),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

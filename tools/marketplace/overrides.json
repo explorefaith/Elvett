@@ -1,0 +1,37 @@
+{
+  "_comment": "Hand-curated corrections per repository. Use when a project's README is a template or its own text is too thin to describe it well. Keys are canonical owner/repo names.",
+  "explorefaith/SwipPay": {
+    "ignore_readme": true,
+    "short_description": "Smart, secure and effortless payment verification for digital businesses.",
+    "features": [
+      "Automatic payment detection from SMS notifications",
+      "Amount, sender, transaction ID and reference extraction",
+      "Central dashboard for every payment record",
+      "Device linking and API key management",
+      "Webhook configuration with delivery history",
+      "Biometric app lock and activity alerts"
+    ]
+  },
+  "explorefaith/Weather": {
+    "ignore_readme": true,
+    "short_description": "Forecasts, hourly breakdowns and air quality in a glass interface.",
+    "features": [
+      "Current conditions with feels-like temperature",
+      "Hourly breakdowns and multi-day forecasts",
+      "Humidity, wind, air quality and sunrise and sunset times",
+      "Location search for any city worldwide",
+      "Metric and imperial units",
+      "Forecast map and a translucent glass interface"
+    ]
+  },
+  "mueller-ma/TabletopTools": {
+    "category": "board-games",
+    "name": "Tabletop Tools",
+    "short_description": "Handy tool collection for tabletop games",
+    "features": [
+      "Buzzers for one to four players",
+      "Randomizable lists and a number converter",
+      "Counters, timers and dice for the table"
+    ]
+  }
+}

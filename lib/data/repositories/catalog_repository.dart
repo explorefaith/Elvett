@@ -36,6 +36,36 @@ class CatalogRepository extends ChangeNotifier {
     }
   }
 
+  /// The home page sections, in the order the screen shows them.
+  static const sections = <String>[
+    'featured', // Editor's front page: hand-picked, newest first
+    'trending', // Recently updated and already popular
+    'editors_pick', // Chosen for quality
+    'popular', // Most rated
+    'recommended', // Tailored to the categories the user already likes
+    'new', // Newest listings
+    'most_downloaded', // By downloads
+    'recently_updated', // Latest releases, regardless of popularity
+  ];
+
+  /// Listings for one section, with anything already shown above it removed so
+  /// the home page does not repeat the same apps in every row.
+  Future<List<Application>> fetchSection(
+    String section, {
+    String? type,
+    String? category,
+    int limit = 12,
+    Set<String> exclude = const {},
+  }) async {
+    final rows = await discover(
+      type: type,
+      section: section,
+      category: category,
+      limit: limit + exclude.length,
+    );
+    return rows.where((app) => !exclude.contains(app.id)).take(limit).toList();
+  }
+
   Future<List<Application>> fetchAllApplications({String? type, int limit = 20}) =>
       discover(type: type, section: 'recommended', limit: limit);
 
@@ -45,16 +75,16 @@ class CatalogRepository extends ChangeNotifier {
   Future<List<Application>> fetchTrending({String? type, int limit = 12}) =>
       discover(type: type, section: 'trending', limit: limit);
 
+  /// Categories with the number of published listings in each.
   Future<List<AppCategory>> fetchCategories({String? appType}) async {
     final client = _client;
     if (client == null) return [];
     try {
-      var query = client.from('categories').select();
-      if (appType != null && appType.isNotEmpty) {
-        query = query.eq('app_type', appType);
-      }
-      final rows = await query.order('sort_order', ascending: true).limit(100);
-      return rows.map((r) => AppCategory.fromJson(Map<String, dynamic>.from(r))).toList();
+      final rows = await client.rpc('marketplace_categories', params: {
+        'p_type': (appType == null || appType.isEmpty) ? null : appType,
+      });
+      if (rows is! List) return [];
+      return rows.map((r) => AppCategory.fromJson(asMap(r))).where((c) => c.appCount > 0).toList();
     } catch (_) {
       return [];
     }
@@ -86,14 +116,11 @@ class CatalogRepository extends ChangeNotifier {
     final client = _client;
     if (client == null || id.isEmpty) return null;
     try {
-      final row = await client
-          .from('applications')
-          .select('*, developer:developers(*), category:categories(*)')
-          .eq('id', id)
-          .eq('status', 'published')
-          .maybeSingle();
-      if (row == null) return null;
-      return Application.fromJson(Map<String, dynamic>.from(row));
+      // The RPC returns the same shape as the feeds: tags, tag names,
+      // favourite count and the separately stored sample statistics.
+      final row = await client.rpc('get_application', params: {'p_id': id});
+      if (row is! Map) return null;
+      return Application.fromJson(asMap(row));
     } catch (_) {
       return null;
     }

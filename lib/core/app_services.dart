@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -87,10 +88,19 @@ class AppServices {
   final NativeBridge nativeBridge;
   final PreferencesRepository preferences;
   final AuthController auth;
-  final CatalogRepository catalog;
   final WishlistStore wishlistStore;
-  final ReviewRepository reviews;
   final DeveloperRepository developer;
   final DownloadController downloads;
   final NotificationsController notifications;
+
+  /// The catalogue and review sources. Mutable only so widget tests can swap
+  /// in fixtures; nothing in the app reassigns them.
+  CatalogRepository catalog;
+  ReviewRepository reviews;
+
+  @visibleForTesting
+  void useRepositories({CatalogRepository? catalog, ReviewRepository? reviews}) {
+    this.catalog = catalog ?? this.catalog;
+    this.reviews = reviews ?? this.reviews;
+  }
 }

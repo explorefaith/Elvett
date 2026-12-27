@@ -70,7 +70,7 @@ class Profile {
 class Developer {
   const Developer({
     required this.id,
-    required this.userId,
+    this.userId,
     required this.name,
     required this.slug,
     this.avatarUrl,
@@ -84,7 +84,10 @@ class Developer {
   });
 
   final String id;
-  final String userId;
+
+  /// The Elvett account behind this developer, when there is one. Developers
+  /// imported from GitHub are profiles without an account, so this is null.
+  final String? userId;
   final String name;
   final String slug;
   final String? avatarUrl;
@@ -98,9 +101,12 @@ class Developer {
 
   String get developerName => name;
 
+  /// Where this profile came from: "github" for an imported GitHub account.
+  String get profileSource => githubProfileUrl != null ? 'github' : 'elvett';
+
   factory Developer.fromJson(Map<String, dynamic> json) => Developer(
         id: asString(json['id']),
-        userId: asString(json['user_id']),
+        userId: json['user_id']?.toString(),
         name: asString(json['name'], fallback: asString(json['developer_name'], fallback: 'Independent developer')),
         slug: asString(json['slug']),
         avatarUrl: json['avatar_url']?.toString(),
@@ -122,6 +128,8 @@ class AppCategory {
     required this.appType,
     this.description,
     this.icon,
+    this.appCount = 0,
+    this.keywords = const [],
     required this.sortOrder,
   });
 
@@ -131,6 +139,8 @@ class AppCategory {
   final String appType;
   final String? description;
   final String? icon;
+  final int appCount;
+  final List<String> keywords;
   final int sortOrder;
 
   factory AppCategory.fromJson(Map<String, dynamic> json) => AppCategory(
@@ -140,6 +150,8 @@ class AppCategory {
         appType: asString(json['app_type'], fallback: 'app'),
         description: json['description']?.toString(),
         icon: json['icon']?.toString(),
+        appCount: asInt(json['app_count']),
+        keywords: asStringList(json['keywords']),
         sortOrder: asInt(json['sort_order']),
       );
 }
@@ -271,6 +283,7 @@ class Application {
     required this.downloadSize,
     this.sha256,
     this.releaseNotes,
+    this.releaseDate,
     this.lastUpdatedAt,
     this.githubRepoFullName,
     this.githubReleaseUrl,
@@ -287,6 +300,15 @@ class Application {
     this.developer,
     this.category,
     this.tags = const [],
+    this.tagNames = const [],
+    this.features = const [],
+    this.favouriteCount = 0,
+    this.demoDownloads = 0,
+    this.demoFavourites = 0,
+    this.demoRating = 0,
+    this.demoRatingCount = 0,
+    this.isDemoListing = false,
+    this.listingMeta = const {},
     this.screenshotUrls = const [],
   });
 
@@ -314,6 +336,7 @@ class Application {
   final int downloadSize;
   final String? sha256;
   final String? releaseNotes;
+  final DateTime? releaseDate;
   final DateTime? lastUpdatedAt;
   final String? githubRepoFullName;
   final String? githubReleaseUrl;
@@ -330,7 +353,33 @@ class Application {
   final Developer? developer;
   final AppCategory? category;
   final List<String> tags;
+
+  /// Display labels for [tags], in the same order.
+  final List<String> tagNames;
+  final List<String> features;
   final List<String> screenshotUrls;
+
+  // Real activity (ratingAverage, ratingCount, downloadCount, wishlists) and
+  // seeded sample activity are stored separately. A listing shows both
+  // together, and says when the sample data is what it is showing.
+  final int favouriteCount;
+  final int demoDownloads;
+  final int demoFavourites;
+  final double demoRating;
+  final int demoRatingCount;
+  final bool isDemoListing;
+  final Map<String, dynamic> listingMeta;
+
+  double get displayRating {
+    final total = ratingCount + demoRatingCount;
+    if (total == 0) return 0;
+    return (ratingAverage * ratingCount + demoRating * demoRatingCount) / total;
+  }
+
+  int get displayRatingCount => ratingCount + demoRatingCount;
+  int get displayDownloads => downloadCount + demoDownloads;
+  bool get hasRatings => displayRatingCount > 0;
+  bool get hasDemoStats => demoDownloads > 0 || demoRatingCount > 0 || demoFavourites > 0;
 
   bool get isGame => appType == 'game';
   String get developerName => developer?.name.isNotEmpty == true ? developer!.name : 'Independent developer';
@@ -375,6 +424,7 @@ class Application {
       downloadSize: asInt(json['download_size']),
       sha256: json['sha256']?.toString(),
       releaseNotes: json['release_notes']?.toString(),
+      releaseDate: parseIsoDate(json['release_date']),
       lastUpdatedAt: parseIsoDate(json['last_updated_at']),
       githubRepoFullName: json['github_repo_full_name']?.toString(),
       githubReleaseUrl: json['github_release_url']?.toString(),
@@ -391,6 +441,15 @@ class Application {
       developer: developerJson is Map ? Developer.fromJson(asMap(developerJson)) : null,
       category: categoryJson is Map ? AppCategory.fromJson(asMap(categoryJson)) : null,
       tags: asStringList(json['tags']),
+      tagNames: asStringList(json['tag_names']),
+      features: asStringList(json['features']).where((feature) => feature.trim().isNotEmpty).toList(),
+      favouriteCount: asInt(json['favourite_count']),
+      demoDownloads: asInt(json['demo_downloads']),
+      demoFavourites: asInt(json['demo_favourites']),
+      demoRating: asDouble(json['demo_rating']),
+      demoRatingCount: asInt(json['demo_rating_count']),
+      isDemoListing: json['is_demo_listing'] == true,
+      listingMeta: asMap(json['listing_meta']),
       screenshotUrls: {...asStringList(json['screenshots']), ...screenshots}.toList(),
     );
   }
@@ -420,6 +479,7 @@ class Application {
         'download_size': downloadSize,
         'sha256': sha256,
         'release_notes': releaseNotes,
+        'release_date': releaseDate?.toIso8601String(),
         'last_updated_at': lastUpdatedAt?.toIso8601String(),
         'github_repo_full_name': githubRepoFullName,
         'github_release_url': githubReleaseUrl,
@@ -434,6 +494,15 @@ class Application {
         'updated_at': updatedAt?.toIso8601String(),
         'published_at': publishedAt?.toIso8601String(),
         'tags': tags,
+        'tag_names': tagNames,
+        'features': features,
+        'favourite_count': favouriteCount,
+        'demo_downloads': demoDownloads,
+        'demo_favourites': demoFavourites,
+        'demo_rating': demoRating,
+        'demo_rating_count': demoRatingCount,
+        'is_demo_listing': isDemoListing,
+        'listing_meta': listingMeta,
         'screenshots': screenshotUrls,
       };
 }
@@ -454,6 +523,7 @@ class Review {
     this.myVote,
     this.author,
     this.app,
+    this.isDemo = false,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -461,6 +531,10 @@ class Review {
   final String id;
   final String applicationId;
   final String userId;
+
+  /// True for a seeded sample review. These are illustrative, are never shown
+  /// as a verified install and cannot be voted on.
+  final bool isDemo;
   final int rating;
   final String? title;
   final String body;
@@ -497,6 +571,7 @@ class Review {
       myVote: json['my_vote'] == null ? null : asInt(json['my_vote']),
       author: authorJson is Map ? Profile.fromJson(asMap(authorJson)) : null,
       app: appJson is Map ? Application.fromJson(asMap(appJson)) : null,
+      isDemo: json['is_demo'] == true,
       createdAt: parseIsoDate(json['created_at']),
       updatedAt: parseIsoDate(json['updated_at']),
     );

@@ -11,7 +11,7 @@ import '../../../data/models/models.dart';
 import '../../../data/repositories/catalog_repository.dart';
 import '../../../data/repositories/download_controller.dart';
 import '../../../data/repositories/review_repository.dart';
-import '../../components/app_icon.dart';
+import '../../components/ambient_backdrop.dart';
 import '../../components/app_tile.dart';
 import '../../components/error_state.dart';
 import '../../components/glass_button.dart';
@@ -19,8 +19,11 @@ import '../../components/glass_field.dart';
 import '../../components/glass_panel.dart';
 import '../../components/rating_summary.dart';
 import '../../components/review_card.dart';
+import '../../components/sample_badge.dart';
 import '../../components/section_header.dart';
 import '../auth/auth_screen.dart';
+import '../catalog_list/catalog_list_screen.dart';
+import 'listing_sections.dart';
 
 class DetailsScreen extends StatefulWidget {
   const DetailsScreen({super.key, required this.applicationId});
@@ -245,6 +248,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
   }
 
   Future<void> _vote(Review review, bool helpful) async {
+    // Sample reviews were not written by anyone, so there is nobody to vote for.
+    if (review.isDemo) return;
     final error = await _reviewsRepo.voteReview(review.id, helpful: helpful);
     if (!mounted) return;
     if (error != null) {
@@ -377,7 +382,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
     final app = _app;
     return Scaffold(
       backgroundColor: AppColors.white,
-      body: CustomScrollView(
+      body: AmbientBackdrop(
+        child: CustomScrollView(
         controller: _scroll,
         physics: const BouncingScrollPhysics(),
         slivers: [
@@ -415,7 +421,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   ],
             flexibleSpace: FlexibleSpaceBar(
               collapseMode: CollapseMode.parallax,
-              background: app == null ? const ColoredBox(color: AppColors.cream) : _Header(app: app),
+              background: app == null ? const ColoredBox(color: AppColors.cream) : ListingHeader(app: app),
             ),
           ),
           if (_loading)
@@ -429,14 +435,69 @@ class _DetailsScreenState extends State<DetailsScreen> {
               child: ErrorState(message: _error!, retry: _load),
             )
           else if (app != null)
-            SliverToBoxAdapter(child: _buildBody(app)),
+            SliverToBoxAdapter(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 860),
+                  child: _buildBody(app),
+                ),
+              ),
+            ),
           const SliverToBoxAdapter(child: SizedBox(height: 36)),
+        ],
+        ),
+      ),
+    );
+  }
+
+  /// The developer's prose without the bullet list this page renders separately.
+  String _aboutText(Application app) {
+    final text = app.description;
+    if (app.features.isEmpty) return text;
+    final marker = text.toLowerCase().lastIndexOf('highlights:');
+    if (marker > 60) return text.substring(0, marker).trim();
+    return text;
+  }
+
+  List<String> _tagLabels(Application app) {
+    if (app.tagNames.isNotEmpty) return app.tagNames;
+    return app.tags.map((tag) => tag.replaceAll('-', ' ')).toList();
+  }
+
+  void _openTag(String label) {
+    Navigator.of(context).push(
+      ElvettPageRoute(builder: (_) => CatalogListScreen(title: label, subtitle: 'Tagged listings', query: label)),
+    );
+  }
+
+  Future<void> _copyChecksum(Application app) async {
+    final checksum = _latestVersion?.sha256 ?? app.sha256 ?? '';
+    if (checksum.isEmpty) return;
+    await copyText(checksum);
+    _toast('SHA-256 copied to the clipboard.');
+  }
+
+  Widget _section(String title, Widget child, {String? action, VoidCallback? onAction}) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 26, 20, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader(title: title, action: action, onAction: onAction),
+          child,
         ],
       ),
     );
   }
 
   Widget _buildBody(Application app) {
+    final version = _latestVersion;
+    final notes = (version?.releaseNotes ?? '').trim().isNotEmpty
+        ? version!.releaseNotes!.trim()
+        : (app.releaseNotes ?? '').trim();
+    final tags = _tagLabels(app);
+    final hasSampleReview = _reviews.any((review) => review.isDemo);
+    final about = _aboutText(app);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -445,21 +506,18 @@ class _DetailsScreenState extends State<DetailsScreen> {
           child: _buildInstallCard(app),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SectionHeader(title: 'About this app'),
-              Text(
-                app.description.isNotEmpty ? app.description : app.shortDescription,
-                style: AppText.sans(14, color: AppColors.inkSoft, height: 1.5),
-              ),
-            ],
-          ),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+          child: ListingStats(app: app),
         ),
+        _section(
+          'About this app',
+          ListingDescription(text: about.isNotEmpty ? about : app.shortDescription),
+        ),
+        if (app.features.isNotEmpty) _section('Features', FeatureList(features: app.features)),
+        if (tags.isNotEmpty) _section('Tags', TagRow(labels: tags, onTag: _openTag)),
         if (_screenshots.isNotEmpty) ...[
           const Padding(
-            padding: EdgeInsets.fromLTRB(20, 24, 20, 0),
+            padding: EdgeInsets.fromLTRB(20, 26, 20, 0),
             child: SectionHeader(title: 'Screenshots'),
           ),
           SizedBox(
@@ -493,23 +551,55 @@ class _DetailsScreenState extends State<DetailsScreen> {
             ),
           ),
         ],
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-          child: _buildInfoCard(app),
+        if (notes.isNotEmpty)
+          _section(
+            "What's New",
+            WhatsNewCard(
+              versionName: (version?.versionName ?? '').isNotEmpty ? version!.versionName : app.versionName,
+              notes: notes,
+              date: version?.releaseDate ?? app.releaseDate ?? app.updatedDate,
+              downloadSize: version?.downloadSize ?? app.downloadSize,
+            ),
+          ),
+        _section('Developer', DeveloperProfileCard(app: app, onOpenUrl: _openUrl)),
+        _section(
+          'Compatibility',
+          CompatibilityCard(
+            app: app,
+            currentVersion: version,
+            onOpenUrl: _openUrl,
+            onCopy: () => _copyChecksum(app),
+          ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-          child: Column(
+        _section(
+          'Ratings & reviews',
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SectionHeader(title: 'Reviews', action: 'Write a review', onAction: _openReviewDialog),
+              Row(
+                children: [
+                  if (app.hasRatings)
+                    RatingSummary(average: app.displayRating, count: app.displayRatingCount)
+                  else
+                    Text('No ratings yet', style: AppText.sans(13, color: AppColors.muted)),
+                  if (app.hasDemoStats) ...[
+                    const SizedBox(width: 8),
+                    const SampleBadge(dense: true),
+                  ],
+                ],
+              ),
+              if (hasSampleReview) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Reviews marked “Sample review” are illustrative examples, not written by real users. They cannot be voted on.',
+                  style: AppText.sans(12, weight: FontWeight.w500, color: AppColors.muted, height: 1.45),
+                ),
+              ],
+              const SizedBox(height: 12),
               if (_reviews.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(
-                    'No reviews yet. Be the first to share your thoughts.',
-                    style: AppText.sans(13, color: AppColors.muted),
-                  ),
+                Text(
+                  'No reviews yet. Be the first to share your thoughts.',
+                  style: AppText.sans(13, color: AppColors.muted),
                 )
               else
                 ..._reviews.map(
@@ -524,10 +614,12 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 ),
             ],
           ),
+          action: 'Write a review',
+          onAction: _openReviewDialog,
         ),
         if (_related.isNotEmpty) ...[
           const Padding(
-            padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
+            padding: EdgeInsets.fromLTRB(20, 26, 20, 0),
             child: SectionHeader(title: 'You might also like'),
           ),
           SizedBox(
@@ -554,7 +646,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
         ],
         if (_versions.isNotEmpty) ...[
           const Padding(
-            padding: EdgeInsets.fromLTRB(20, 24, 20, 0),
+            padding: EdgeInsets.fromLTRB(20, 26, 20, 0),
             child: SectionHeader(title: 'Version history'),
           ),
           Padding(
@@ -662,9 +754,9 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
     return GlassPanel(
       padding: const EdgeInsets.all(16),
-      color: AppColors.cream.withValues(alpha: 0.9),
-      blur: false,
-      borderColor: AppColors.line,
+      color: AppColors.glassFill,
+      blur: true,
+      borderColor: AppColors.glassRim,
       radius: 20,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -713,62 +805,6 @@ class _DetailsScreenState extends State<DetailsScreen> {
     );
   }
 
-  Widget _buildInfoCard(Application app) {
-    return GlassPanel(
-      padding: const EdgeInsets.all(16),
-      color: AppColors.white,
-      blur: false,
-      borderColor: AppColors.line,
-      radius: 20,
-      child: Column(
-        children: [
-          _InfoRow(label: 'Version', value: app.versionName.isNotEmpty ? app.versionName : '—'),
-          _InfoRow(
-            label: 'Updated',
-            value: formatDate(app.updatedDate),
-          ),
-          _InfoRow(
-            label: 'Size',
-            value: formatSize(app.downloadSize),
-          ),
-          _InfoRow(label: 'Category', value: app.categoryName),
-          _InfoRow(label: 'Developer', value: app.developerName),
-          _InfoRow(label: 'Requires', value: 'Android ${app.minSdk}+'),
-          if (app.ratingCount > 0)
-            _InfoRow(
-              label: 'Rating',
-              value: '${app.ratingAverage.toStringAsFixed(1)} · ${app.ratingCount} reviews',
-            ),
-          _InfoRow(label: 'Package', value: app.packageName),
-          if (app.abiList.isNotEmpty) _InfoRow(label: 'Architectures', value: app.abiList.join(', ')),
-          if ((app.websiteUrl ?? '').isNotEmpty || (app.privacyPolicyUrl ?? '').isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                if ((app.websiteUrl ?? '').isNotEmpty)
-                  Expanded(
-                    child: TextButton.icon(
-                      onPressed: () => _openUrl(app.websiteUrl),
-                      icon: const Icon(Icons.language_rounded, size: 16),
-                      label: const Text('Website'),
-                    ),
-                  ),
-                if ((app.privacyPolicyUrl ?? '').isNotEmpty)
-                  Expanded(
-                    child: TextButton.icon(
-                      onPressed: () => _openUrl(app.privacyPolicyUrl),
-                      icon: const Icon(Icons.privacy_tip_outlined, size: 16),
-                      label: const Text('Privacy'),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   Future<void> _showScreenshot(Screenshot shot) async {
     await showDialog<void>(
       context: context,
@@ -801,114 +837,6 @@ class _DetailsScreenState extends State<DetailsScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.app});
-
-  final Application app;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        if ((app.featureGraphicUrl ?? '').isNotEmpty)
-          CachedNetworkImage(
-            imageUrl: app.featureGraphicUrl!,
-            fit: BoxFit.cover,
-            placeholder: (_, __) => const ColoredBox(color: AppColors.bronzeSoft),
-            errorWidget: (_, __, ___) => const ColoredBox(color: AppColors.bronzeSoft),
-          )
-        else
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppColors.bronzeSoft, AppColors.cream],
-              ),
-            ),
-          ),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Colors.transparent, Color(0xE6FFFFFF), AppColors.white],
-              stops: [0.15, 1, 1],
-            ),
-          ),
-        ),
-        Align(
-          alignment: Alignment.bottomLeft,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                AppIcon(url: app.displayIcon, name: app.name, size: 76),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        app.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.serif(22, weight: FontWeight.w600),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        app.developerName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.caption(12, color: AppColors.muted),
-                      ),
-                      const SizedBox(height: 6),
-                      RatingSummary(average: app.ratingAverage, count: app.ratingCount),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 112,
-            child: Text(label, style: AppText.caption(12, color: AppColors.muted)),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              textAlign: TextAlign.right,
-              style: AppText.sans(12, weight: FontWeight.w600, color: AppColors.ink),
-            ),
-          ),
-        ],
       ),
     );
   }

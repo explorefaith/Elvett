@@ -1,8 +1,10 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../data/models/models.dart';
+import 'sample_badge.dart';
 import 'stars.dart';
 
 class ReviewCard extends StatelessWidget {
@@ -30,6 +32,7 @@ class ReviewCard extends StatelessWidget {
     final title = review.title;
     final body = review.body;
     final developerReply = review.developerReply;
+    final avatarUrl = review.avatarUrl;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -43,16 +46,7 @@ class ReviewCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: const BoxDecoration(color: AppColors.bronzeSoft, shape: BoxShape.circle),
-                alignment: Alignment.center,
-                child: Text(
-                  userName.isNotEmpty ? userName[0].toUpperCase() : 'E',
-                  style: AppText.serif(16, weight: FontWeight.w600, color: AppColors.bronze),
-                ),
-              ),
+              _Avatar(name: userName, url: avatarUrl),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -63,17 +57,15 @@ class ReviewCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (review.verifiedInstall)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: AppColors.success.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    'Installed',
-                    style: AppText.caption(10, color: AppColors.success).copyWith(fontWeight: FontWeight.w600),
-                  ),
+              // A sample review is labelled as one and never carries the
+              // "installed" badge, which only a real download can earn.
+              if (review.isDemo)
+                const SampleBadge(label: 'Sample review')
+              else if (review.verifiedInstall)
+                _TintedBadge(
+                  label: 'Installed',
+                  color: AppColors.success.withValues(alpha: 0.1),
+                  textColor: AppColors.success,
                 ),
             ],
           ),
@@ -111,34 +103,37 @@ class ReviewCard extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              _VoteButton(
-                icon: Icons.thumb_up_outlined,
-                count: review.helpfulCount,
-                selected: review.myVote == 1,
-                onTap: onHelpful,
-              ),
-              const SizedBox(width: 12),
-              _VoteButton(
-                icon: Icons.thumb_down_outlined,
-                count: review.notHelpfulCount,
-                selected: review.myVote == -1,
-                onTap: onNotHelpful,
-              ),
-              const Spacer(),
-              if (onEdit != null)
-                TextButton(onPressed: onEdit, child: const Text('Edit')),
-              if (onDelete != null)
-                TextButton(
-                  onPressed: onDelete,
-                  child: const Text('Delete', style: TextStyle(color: AppColors.danger)),
+          // Sample reviews cannot be voted on: nobody wrote them.
+          if (!review.isDemo) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                _VoteButton(
+                  icon: Icons.thumb_up_outlined,
+                  count: review.helpfulCount,
+                  selected: review.myVote == 1,
+                  onTap: onHelpful,
                 ),
-              if (onReply != null)
-                TextButton(onPressed: onReply, child: const Text('Reply')),
-            ],
-          ),
+                const SizedBox(width: 12),
+                _VoteButton(
+                  icon: Icons.thumb_down_outlined,
+                  count: review.notHelpfulCount,
+                  selected: review.myVote == -1,
+                  onTap: onNotHelpful,
+                ),
+                const Spacer(),
+                if (onEdit != null)
+                  TextButton(onPressed: onEdit, child: const Text('Edit')),
+                if (onDelete != null)
+                  TextButton(
+                    onPressed: onDelete,
+                    child: const Text('Delete', style: TextStyle(color: AppColors.danger)),
+                  ),
+                if (onReply != null)
+                  TextButton(onPressed: onReply, child: const Text('Reply')),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -152,6 +147,63 @@ class ReviewCard extends StatelessWidget {
     if (diff.inDays < 2) return 'Yesterday';
     if (diff.inDays < 7) return '${diff.inDays}d ago';
     return '${date.day}/${date.month}/${date.year}';
+  }
+}
+
+/// The reviewer's picture when there is one, otherwise their initial.
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.name, required this.url});
+
+  final String name;
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    const size = 36.0;
+    final fallback = Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(color: AppColors.bronzeSoft, shape: BoxShape.circle),
+      alignment: Alignment.center,
+      child: Text(
+        name.isNotEmpty ? name[0].toUpperCase() : 'E',
+        style: AppText.serif(16, weight: FontWeight.w600, color: AppColors.bronze),
+      ),
+    );
+    if (url.trim().isEmpty) return fallback;
+    return ClipOval(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: CachedNetworkImage(
+          imageUrl: url,
+          fit: BoxFit.cover,
+          fadeInDuration: const Duration(milliseconds: 180),
+          placeholder: (_, __) => fallback,
+          errorWidget: (_, __, ___) => fallback,
+        ),
+      ),
+    );
+  }
+}
+
+class _TintedBadge extends StatelessWidget {
+  const _TintedBadge({required this.label, required this.color, required this.textColor});
+
+  final String label;
+  final Color color;
+  final Color textColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
+      child: Text(
+        label,
+        style: AppText.caption(10, color: textColor).copyWith(fontWeight: FontWeight.w600),
+      ),
+    );
   }
 }
 
