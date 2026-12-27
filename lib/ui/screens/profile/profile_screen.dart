@@ -33,7 +33,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   List<Application> _saved = [];
   bool _loadingSaved = false;
-  String _versionName = '0.3.0';
+  String _versionName = '0.4.0';
 
   @override
   void initState() {

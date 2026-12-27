@@ -14,21 +14,21 @@ export type ReleaseInfo = {
 };
 
 const REPOSITORY = 'explorefaith/Elvett';
-const FALLBACK_TAG = 'v0.3.0';
-const FALLBACK_APK_NAME = 'Elvett-0.3.0.apk';
+const FALLBACK_TAG = 'v0.4.0';
+const FALLBACK_APK_NAME = 'Elvett-0.4.0.apk';
 
 export const GITHUB_REPO_URL = `https://github.com/${REPOSITORY}`;
 
 export const FALLBACK_RELEASE: ReleaseInfo = {
   tag: FALLBACK_TAG,
-  version: '0.3.0',
-  name: 'Elvett 0.3.0',
+  version: '0.4.0',
+  name: 'Elvett 0.4.0',
   apkName: FALLBACK_APK_NAME,
   apkUrl: `${GITHUB_REPO_URL}/releases/download/${FALLBACK_TAG}/${FALLBACK_APK_NAME}`,
   htmlUrl: `${GITHUB_REPO_URL}/releases`,
-  size: 58646419,
-  publishedAt: '2026-12-26T16:05:00Z',
-  sha256: '2b7cbd5fdb920565209a5bb926be00ff96cc4d5a83e2ee8ba20d05b460a1b4a0',
+  size: 59007331,
+  publishedAt: '2026-12-27T20:21:15Z',
+  sha256: 'dd1833d97e931e5048a435e8f013373b81efcb52cd9b4dc33dff619e3bae8796',
   source: 'fallback',
 };
 
