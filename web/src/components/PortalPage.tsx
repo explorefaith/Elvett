@@ -2,14 +2,23 @@ import { useEffect } from 'react';
 import { DeveloperAccess } from './DeveloperAccess';
 import { Mark } from './Mark';
 
-export function PortalPage() {
+type PortalPageProps = {
+  mode?: 'signin' | 'signup';
+};
+
+export function PortalPage({ mode }: PortalPageProps) {
   useEffect(() => {
     const previous = document.title;
-    document.title = 'Elvett Developer Studio';
+    document.title =
+      mode === 'signup'
+        ? 'Create account — Elvett Developer Studio'
+        : mode === 'signin'
+          ? 'Sign in — Elvett Developer Studio'
+          : 'Elvett Developer Studio';
     return () => {
       document.title = previous;
     };
-  }, []);
+  }, [mode]);
 
   return (
     <div className="page portal-page" id="top">
@@ -27,7 +36,7 @@ export function PortalPage() {
       </header>
 
       <main className="portal-main">
-        <DeveloperAccess portal />
+        <DeveloperAccess portal authMode={mode} />
       </main>
 
       <footer className="portal-foot">

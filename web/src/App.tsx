@@ -2,11 +2,14 @@ import { ArrowUpRight, DownloadIcon, Mark } from './components/Mark';
 import { ReleasePlate } from './components/ReleasePlate';
 import { DeveloperAccess } from './components/DeveloperAccess';
 import { PortalPage } from './components/PortalPage';
+import { Reveal } from './components/Reveal';
 import { formatFileSize, GITHUB_REPO_URL, usePreviewRelease } from './lib/release';
 
 function App() {
-  const isPortal = typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/portal';
-  if (isPortal) return <PortalPage />;
+  const path = typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') : '';
+  if (path === '/portal/signin') return <PortalPage mode="signin" />;
+  if (path === '/portal/signup') return <PortalPage mode="signup" />;
+  if (path === '/portal') return <PortalPage />;
   return <Landing />;
 }
 
@@ -27,7 +30,7 @@ function Landing() {
             <a href="#developers">Developers</a>
           </nav>
           <div className="header__actions">
-            <a className="header__text-link" href="/portal">Developer sign in</a>
+            <a className="header__text-link" href="/portal/signin">Developer sign in</a>
             <a className="header__download" href={release.apkUrl} download={release.apkName}>
               Download APK
             </a>
@@ -74,13 +77,13 @@ function Landing() {
 
         <section className="manifesto" id="app" aria-labelledby="manifesto-title">
           <div className="shell manifesto__grid">
-            <div className="manifesto__rail">
+            <Reveal className="manifesto__rail">
               <Mark className="manifesto__mark" />
               <h2 id="manifesto-title">The shelf, reconsidered.</h2>
               <p>An app store should help you find something good, then get out of the way.</p>
-            </div>
+            </Reveal>
 
-            <div className="manifesto__body">
+            <Reveal className="manifesto__body" delay={80}>
               <p className="manifesto__lead">
                 Most app stores feel like a busy high street. Elvett is closer to a well-kept library: every listing has
                 a maker, a history, and a release you can check.
@@ -91,39 +94,39 @@ function Landing() {
               </p>
 
               <div className="principles">
-                <article>
+                <Reveal as="article">
                   <h3>Made to be read</h3>
                   <p>
                     Every listing leads with what the app does, who made it, and what changed in the latest release. No
                     carousel of things you did not ask for.
                   </p>
-                </article>
-                <article>
+                </Reveal>
+                <Reveal as="article" delay={80}>
                   <h3>Downloads you can trust</h3>
                   <p>
                     Files come from GitHub Releases. Elvett shows the release, checks the APK, and verifies its SHA-256
                     checksum before the installer opens.
                   </p>
-                </article>
-                <article>
+                </Reveal>
+                <Reveal as="article" delay={160}>
                   <h3>Recommendations that stay quiet</h3>
                   <p>
                     Search, public developer pages and honest reviews do the work. There are no pop-ups between you and
                     the thing you came to find.
                   </p>
-                </article>
+                </Reveal>
               </div>
 
               <figure className="pullquote">
                 <blockquote>Fewer interruptions between you and the thing you came to find.</blockquote>
               </figure>
-            </div>
+            </Reveal>
           </div>
         </section>
 
         <section className="model" id="publishing" aria-labelledby="model-title">
           <div className="shell">
-            <div className="model__head">
+            <Reveal className="model__head">
               <p className="kicker kicker--light">The release model</p>
               <h2 id="model-title">
                 From a GitHub release
@@ -134,9 +137,9 @@ function Landing() {
                 Elvett does not ask developers to upload a file into a void. A public release is the source of truth, and
                 every listing traces back to it.
               </p>
-            </div>
+            </Reveal>
 
-            <ol className="steps">
+            <Reveal as="ol" className="steps" delay={80}>
               <li>
                 <span className="steps__num">01</span>
                 <div>
@@ -165,20 +168,22 @@ function Landing() {
                   <p>Passing builds appear on the shelf. Later releases update the same listing, with their own notes and history.</p>
                 </div>
               </li>
-            </ol>
+            </Reveal>
 
-            <div className="model__note">
+            <Reveal className="model__note" delay={120}>
               <Mark className="model__note-mark" />
               <p>
                 <strong>Where this preview stands.</strong> Developer accounts and the web developer studio are live.
                 Sign in to publish GitHub releases, manage listings and answer reviews. Publishing from inside the
                 Android app arrives in a later build.
               </p>
-            </div>
+            </Reveal>
           </div>
         </section>
 
-        <DeveloperAccess />
+        <Reveal delay={60}>
+          <DeveloperAccess />
+        </Reveal>
       </main>
 
       <footer className="footer">

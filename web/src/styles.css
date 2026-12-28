@@ -997,6 +997,15 @@ button {
   margin-top: 0.4rem;
 }
 
+.auth-actions {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.auth-actions .form__submit {
+  margin-top: 0;
+}
+
 .panel__footnote {
   margin-top: 0.85rem;
   text-align: center;
@@ -4168,5 +4177,134 @@ body {
   .publish-aside__note,
   .form-step--submit {
     border-radius: 22px;
+  }
+}
+
+/* Interaction design ----------------------------------------------------- */
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --motion-fast: 140ms;
+  --motion-normal: 240ms;
+}
+
+/* Scroll reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 520ms var(--ease-out) var(--reveal-delay, 0ms),
+    transform 640ms var(--ease-out) var(--reveal-delay, 0ms);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Press feedback */
+.button:active,
+.header__download:active,
+.plate__cta:active {
+  transform: translateY(0) scale(0.975);
+  transition-duration: 110ms;
+}
+
+.tag-chip,
+.choice,
+.studio-nav__item,
+.mini-shelf__name,
+.tab,
+.text-button,
+.text-link,
+.studio-back,
+.studio-signout {
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.tag-chip:active,
+.choice:active,
+.studio-nav__item:active,
+.text-button:active,
+.text-link:active,
+.studio-back:active,
+.studio-signout:active {
+  transform: scale(0.96);
+}
+
+.mini-shelf__name:active {
+  transform: scale(0.98);
+}
+
+/* Hover polish for studio cards and rows */
+.overview-block,
+.release-panel,
+.publish-aside__card,
+.review-row,
+.studio-form,
+.form-step,
+.access-panel,
+.signed-bar {
+  transition:
+    transform 240ms var(--ease-out),
+    box-shadow 240ms var(--ease-out),
+    border-color 200ms ease;
+}
+
+@media (hover: hover) {
+  .overview-block:hover,
+  .release-panel:hover,
+  .publish-aside__card:hover,
+  .review-row:hover {
+    transform: translateY(-2px);
+    border-color: rgba(20, 20, 20, 0.12);
+    box-shadow:
+      0 32px 66px -34px rgba(20, 20, 20, 0.34),
+      0 4px 12px rgba(20, 20, 20, 0.05),
+      inset 0 1px 0 #ffffff,
+      inset 0 -1px 0 rgba(20, 20, 20, 0.04);
+  }
+
+  .shelf-row:hover {
+    background: rgba(255, 255, 255, 0.55);
+  }
+
+  .mini-shelf li:hover {
+    background: rgba(255, 255, 255, 0.6);
+  }
+}
+
+.mini-shelf li {
+  transition: background-color 160ms ease;
+}
+
+/* Notices enter smoothly */
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.notice {
+  animation: notice-in 220ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 }

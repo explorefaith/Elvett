@@ -25,6 +25,7 @@ type Developer = {
 };
 
 type Notice = { kind: 'error' | 'info' | 'success'; text: string };
+type AuthMode = 'signin' | 'signup';
 type Mode = 'login' | 'signup';
 
 const GITHUB_USERNAME = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
@@ -76,14 +77,14 @@ function developerErrorText(error: { message?: string; code?: string | null }): 
   return `Could not save your developer account. ${message || 'Try again in a moment.'}`;
 }
 
-export function DeveloperAccess({ portal = false }: { portal?: boolean }) {
+export function DeveloperAccess({ portal = false, authMode }: { portal?: boolean; authMode?: AuthMode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(backendConfigured);
   const [accountLoading, setAccountLoading] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [developer, setDeveloper] = useState<Developer | null>(null);
 
-  const [mode, setMode] = useState<Mode>('login');
+  const mode: Mode = authMode === 'signup' ? 'signup' : 'login';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [signupName, setSignupName] = useState('');
@@ -124,6 +125,18 @@ export function DeveloperAccess({ portal = false }: { portal?: boolean }) {
       data.subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (portal && !authMode && !checking && !session && !pendingEmail) {
+      window.location.replace('/portal/signin');
+    }
+  }, [portal, authMode, checking, session, pendingEmail]);
+
+  useEffect(() => {
+    if (portal && authMode && session) {
+      window.location.replace('/portal');
+    }
+  }, [portal, authMode, session]);
 
   useEffect(() => {
     const userId = session?.user.id;
@@ -226,7 +239,6 @@ export function DeveloperAccess({ portal = false }: { portal?: boolean }) {
       return;
     }
     if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-      setMode('login');
       setNotice({ kind: 'error', text: 'An account already uses this email. Sign in instead.' });
       return;
     }
@@ -337,11 +349,6 @@ export function DeveloperAccess({ portal = false }: { portal?: boolean }) {
 
     setDeveloper(data as Developer);
     setNotice({ kind: 'success', text: 'Developer account created. Your public developer profile is ready.' });
-  }
-
-  function switchMode(next: Mode) {
-    setMode(next);
-    setNotice(null);
   }
 
   const hasDeveloper = Boolean(developer);
@@ -462,7 +469,6 @@ export function DeveloperAccess({ portal = false }: { portal?: boolean }) {
                       setPendingEmail(null);
                       setOtp('');
                       setNotice(null);
-                      setMode('login');
                     }}
                   >
                     use another email
@@ -470,125 +476,140 @@ export function DeveloperAccess({ portal = false }: { portal?: boolean }) {
                   .
                 </p>
               </>
-            ) : (
-            <>
-              <div className="tabs" role="tablist" aria-label="Account access">
-                <button
-                  type="button"
-                  role="tab"
-                  id="tab-login"
-                  aria-selected={mode === 'login'}
-                  aria-controls="account-form"
-                  className="tab"
-                  onClick={() => switchMode('login')}
-                >
-                  Sign in
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  id="tab-signup"
-                  aria-selected={mode === 'signup'}
-                  aria-controls="account-form"
-                  className="tab"
-                  onClick={() => switchMode('signup')}
-                >
-                  Create account
-                </button>
-              </div>
-
-              {notice && (
-                <div className={`notice notice--${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'} aria-live="polite">
-                  {notice.text}
+            ) : !portal ? (
+              <>
+                <div className="convert-head">
+                  <h3>Open the developer studio</h3>
+                  <p>Sign in with your Elvett account, or create one to start publishing GitHub releases.</p>
                 </div>
-              )}
-
-              {mode === 'login' ? (
-                <form id="account-form" role="tabpanel" aria-labelledby="tab-login" onSubmit={handleSignIn} noValidate>
-                  <div className="field">
-                    <label htmlFor="login-email">Email</label>
-                    <input
-                      id="login-email"
-                      name="email"
-                      type="email"
-                      inputMode="email"
-                      autoComplete="email"
-                      placeholder="you@example.com"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="login-password">Password</label>
-                    <input
-                      id="login-password"
-                      name="password"
-                      type="password"
-                      autoComplete="current-password"
-                      placeholder="Your password"
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      required
-                    />
-                  </div>
-                  <button type="submit" className="button button--primary form__submit" disabled={submitting}>
-                    {submitting ? 'Signing in…' : 'Sign in'}
-                  </button>
-                  <p className="field__hint panel__footnote">
-                    Use the same email and password as your Elvett Android app account.
+                <div className="auth-actions">
+                  <a className="button button--primary form__submit" href="/portal/signin">
+                    Sign in
+                  </a>
+                  <a className="button button--outline form__submit" href="/portal/signup">
+                    Create an account
+                  </a>
+                </div>
+                <p className="field__hint panel__footnote">
+                  One Elvett account works on the site and in the Android app.
+                </p>
+              </>
+            ) : !authMode ? (
+              <p className="panel__loading" aria-live="polite">Opening sign in…</p>
+            ) : (
+              <>
+                <div className="convert-head">
+                  <h3>{mode === 'signup' ? 'Create your Elvett account' : 'Sign in to your account'}</h3>
+                  <p>
+                    {mode === 'signup'
+                      ? 'One Elvett account works on the site and in the Android app. We will email you a verification code to confirm your address.'
+                      : 'Use the same email and password as your Elvett Android app account.'}
                   </p>
-                </form>
-              ) : (
-                <form id="account-form" role="tabpanel" aria-labelledby="tab-signup" onSubmit={handleSignUp} noValidate>
-                  <div className="field">
-                    <label htmlFor="signup-name">Your name</label>
-                    <input
-                      id="signup-name"
-                      name="name"
-                      type="text"
-                      autoComplete="name"
-                      placeholder="Name shown on your Elvett profile"
-                      maxLength={60}
-                      value={signupName}
-                      onChange={(event) => setSignupName(event.target.value)}
-                      required
-                    />
+                </div>
+
+                {notice && (
+                  <div className={`notice notice--${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'} aria-live="polite">
+                    {notice.text}
                   </div>
-                  <div className="field">
-                    <label htmlFor="signup-email">Email</label>
-                    <input
-                      id="signup-email"
-                      name="email"
-                      type="email"
-                      inputMode="email"
-                      autoComplete="email"
-                      placeholder="you@example.com"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="signup-password">Password</label>
-                    <input
-                      id="signup-password"
-                      name="password"
-                      type="password"
-                      autoComplete="new-password"
-                      placeholder="At least 8 characters"
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      required
-                    />
-                    <p className="field__hint">Use at least 8 characters. We will email you a verification code to confirm your address.</p>
-                  </div>
-                  <button type="submit" className="button button--primary form__submit" disabled={submitting}>
-                    {submitting ? 'Creating account…' : 'Create Elvett account'}
-                  </button>
-                </form>
-              )}
-            </>
+                )}
+
+                {mode === 'login' ? (
+                  <form id="account-form" onSubmit={handleSignIn} noValidate>
+                    <div className="field">
+                      <label htmlFor="login-email">Email</label>
+                      <input
+                        id="login-email"
+                        name="email"
+                        type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        placeholder="you@example.com"
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="login-password">Password</label>
+                      <input
+                        id="login-password"
+                        name="password"
+                        type="password"
+                        autoComplete="current-password"
+                        placeholder="Your password"
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                        required
+                      />
+                    </div>
+                    <button type="submit" className="button button--primary form__submit" disabled={submitting}>
+                      {submitting ? 'Signing in…' : 'Sign in'}
+                    </button>
+                  </form>
+                ) : (
+                  <form id="account-form" onSubmit={handleSignUp} noValidate>
+                    <div className="field">
+                      <label htmlFor="signup-name">Your name</label>
+                      <input
+                        id="signup-name"
+                        name="name"
+                        type="text"
+                        autoComplete="name"
+                        placeholder="Name shown on your Elvett profile"
+                        maxLength={60}
+                        value={signupName}
+                        onChange={(event) => setSignupName(event.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="signup-email">Email</label>
+                      <input
+                        id="signup-email"
+                        name="email"
+                        type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        placeholder="you@example.com"
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="signup-password">Password</label>
+                      <input
+                        id="signup-password"
+                        name="password"
+                        type="password"
+                        autoComplete="new-password"
+                        placeholder="At least 8 characters"
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                        required
+                      />
+                      <p className="field__hint">Use at least 8 characters. We will email you a verification code to confirm your address.</p>
+                    </div>
+                    <button type="submit" className="button button--primary form__submit" disabled={submitting}>
+                      {submitting ? 'Creating account…' : 'Create Elvett account'}
+                    </button>
+                  </form>
+                )}
+
+                <p className="field__hint panel__footnote">
+                  {mode === 'signup' ? (
+                    <>
+                      Already have an Elvett account?{' '}
+                      <a className="text-button" href="/portal/signin">Sign in</a>
+                    </>
+                  ) : (
+                    <>
+                      New to Elvett?{' '}
+                      <a className="text-button" href="/portal/signup">Create an account</a>
+                    </>
+                  )}
+                </p>
+              </>
             )
           ) : (
             <>
