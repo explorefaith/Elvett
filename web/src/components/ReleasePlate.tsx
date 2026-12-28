@@ -47,7 +47,9 @@ export function ReleasePlate({ release }: { release: ReleaseInfo }) {
         Download the APK
         <DownloadIcon />
       </a>
-      <p className="plate__foot">Direct from GitHub Releases. No account needed.</p>
+      <p className="plate__foot">
+        Direct from GitHub Releases. No account needed. Updating from a development build? Uninstall the old Elvett first.
+      </p>
     </aside>
   );
 }
