@@ -7,7 +7,7 @@ import 'liquid_glass.dart';
 class GlassTextField extends StatelessWidget {
   const GlassTextField({
     super.key,
-    required this.label,
+    this.label = '',
     this.hint,
     this.controller,
     this.onChanged,
@@ -44,9 +44,12 @@ class GlassTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: AppText.caption(11, color: AppColors.ink)),
-        const SizedBox(height: 6),
+        if (label.isNotEmpty) ...[
+          Text(label, style: AppText.caption(11, color: AppColors.ink)),
+          const SizedBox(height: 6),
+        ],
         LiquidGlass(
           radius: 16,
           tone: LiquidGlassTone.strong,

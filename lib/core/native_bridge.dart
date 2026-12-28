@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -12,9 +13,29 @@ class DeviceInfo {
 }
 
 class NativeBridge {
-  const NativeBridge();
+  NativeBridge() {
+    _ensureInstallHandler();
+  }
 
   static const MethodChannel _channel = MethodChannel('com.elvett.app/native');
+  static final StreamController<Map<String, dynamic>> _installEvents =
+      StreamController<Map<String, dynamic>>.broadcast();
+  static bool _installHandlerInstalled = false;
+
+  /// Install lifecycle events sent by the Android installer:
+  /// opening, confirm, installed, failed, permission_denied, busy.
+  static Stream<Map<String, dynamic>> get installEvents => _installEvents.stream;
+
+  static void _ensureInstallHandler() {
+    if (_installHandlerInstalled) return;
+    _installHandlerInstalled = true;
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'installEvent' && call.arguments is Map) {
+        _installEvents.add(Map<String, dynamic>.from(call.arguments as Map));
+      }
+      return null;
+    });
+  }
 
   Future<DeviceInfo> deviceInfo() async {
     try {
@@ -23,10 +44,10 @@ class NativeBridge {
       return DeviceInfo(
         sdkInt: (map['sdkInt'] as num?)?.toInt() ?? 35,
         abis: (map['abis'] as List?)?.map((e) => e.toString()).toList() ?? [],
-        versionName: map['versionName']?.toString() ?? '0.5.1',
+        versionName: map['versionName']?.toString() ?? '0.6.0',
       );
     } catch (_) {
-      return const DeviceInfo(sdkInt: 35, abis: ['arm64-v8a'], versionName: '0.5.1');
+      return const DeviceInfo(sdkInt: 35, abis: ['arm64-v8a'], versionName: '0.6.0');
     }
   }
 
@@ -41,10 +62,32 @@ class NativeBridge {
     return directory.path;
   }
 
+  /// True when Android allows Elvett to install unknown app packages.
+  Future<bool> canInstallPackages() async {
+    try {
+      final result = await _channel.invokeMethod<bool>('canInstallPackages');
+      return result ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Opens Android's "Install unknown apps" screen for Elvett. Returns true
+  /// when Settings was opened, false when permission is already granted or the
+  /// platform does not need it.
+  Future<bool> requestInstallPermission({String? path}) async {
+    try {
+      final result = await _channel.invokeMethod<bool>('requestInstallPermission', {'path': path});
+      return result ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<String> installApk(String path) async {
     try {
       final result = await _channel.invokeMethod<String>('installApk', {'path': path});
-      return result ?? 'opened';
+      return result ?? 'opening';
     } catch (error) {
       return 'error:${error.toString()}';
     }

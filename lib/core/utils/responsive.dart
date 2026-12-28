@@ -32,8 +32,28 @@ String deviceType(BuildContext context) {
   return 'large_screen';
 }
 
+/// Horizontal gutter for content inside a centered reading column.
+double contentGutter(BuildContext context) {
+  final width = screenWidth(context);
+  if (width < 360) return 14;
+  if (width < 600) return 16;
+  return 20;
+}
+
+/// Side inset for full-width pages: compact gutters on phones, a centered
+/// 1180px reading column on very wide screens.
+double pageSideInset(BuildContext context) {
+  final width = screenWidth(context);
+  return width > 1260 ? (width - 1180) / 2 : contentGutter(context);
+}
+
+/// Bottom padding that keeps scrollable content clear of the system
+/// navigation area and the floating dock.
+double pageBottomInset(BuildContext context, {double base = 24}) =>
+    base + MediaQuery.paddingOf(context).bottom;
+
 /// Edge safe helpers
-double safeBottom(BuildContext context) => MediaQuery.of(context).viewInsets.bottom;
+double safeBottom(BuildContext context) => MediaQuery.viewInsetsOf(context).bottom;
 double safeTop(BuildContext context) => MediaQuery.of(context).padding.top;
 
 /// Gesture-aware padding

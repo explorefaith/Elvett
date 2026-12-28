@@ -4,20 +4,23 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/app_services.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_scroll.dart';
 import '../../../core/theme/app_text.dart';
+import '../../../core/utils/responsive.dart';
 import '../../../data/models/models.dart';
 import '../../../data/repositories/auth_controller.dart';
 import '../../../data/repositories/catalog_repository.dart';
 import '../../../data/repositories/download_controller.dart';
 import '../../components/app_tile.dart';
-import '../../components/elvett_mark.dart';
 import '../../components/glass_button.dart';
 import '../../components/glass_field.dart';
 import '../../components/glass_panel.dart';
 import '../../components/glass_snackbar.dart';
 import '../../components/liquid_glass.dart';
+import '../../components/responsive_actions.dart';
 import '../../components/section_header.dart';
 import '../../components/skeleton.dart';
+import '../../components/sticky_header.dart';
 import '../auth/auth_screen.dart';
 import '../details/details_screen.dart';
 
@@ -35,7 +38,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   List<Application> _saved = [];
   bool _loadingSaved = false;
-  String _versionName = '0.5.1';
+  String _versionName = '0.6.0';
   String _downloadsSummary = '';
 
   @override
@@ -133,25 +136,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: GlassButton(
-                          text: 'Cancel',
-                          style: GlassButtonStyle.secondary,
-                          height: 44,
-                          onPressed: () => Navigator.of(dialogContext).pop(false),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: GlassButton(
-                          text: 'Save',
-                          height: 44,
-                          onPressed: () => Navigator.of(dialogContext).pop(true),
-                        ),
-                      ),
-                    ],
+                  ResponsiveActions(
+                    leading: GlassButton(
+                      text: 'Cancel',
+                      style: GlassButtonStyle.secondary,
+                      height: 44,
+                      onPressed: () => Navigator.of(dialogContext).pop(false),
+                    ),
+                    trailing: GlassButton(
+                      text: 'Save',
+                      height: 44,
+                      onPressed: () => Navigator.of(dialogContext).pop(true),
+                    ),
                   ),
                 ],
               ),
@@ -193,29 +189,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final profile = _auth.profile;
     final signedIn = _auth.isSignedIn;
+    final side = pageSideInset(context);
 
     return CustomScrollView(
-      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+      physics: appScrollPhysics,
       slivers: [
+        StickyPageTitleHeader(
+          title: 'You',
+          subtitle: signedIn
+              ? 'Your saved apps, reviews and queue in one place.'
+              : 'Sign in to keep your library in sync.',
+          side: side,
+        ),
         SliverToBoxAdapter(
-          child: SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const ElvettWordmark(size: 22),
-                  const SizedBox(height: 16),
-                  Text('You', style: AppText.serif(26, weight: FontWeight.w500)),
-                  const SizedBox(height: 4),
-                  Text(
-                    signedIn
-                        ? 'Your saved apps, reviews and queue in one place.'
-                        : 'Sign in to keep your library in sync.',
-                    style: AppText.caption(12, color: AppColors.muted),
-                  ),
-                  const SizedBox(height: 16),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(side, 8, side, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                   if (!signedIn)
                     GlassPanel(
                       padding: const EdgeInsets.all(20),
@@ -296,26 +287,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             Text(profile!.bio!, style: AppText.sans(13, color: AppColors.inkSoft)),
                           ],
                           const SizedBox(height: 14),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: GlassButton(
-                                  text: 'Edit profile',
-                                  style: GlassButtonStyle.secondary,
-                                  height: 42,
-                                  onPressed: _editProfile,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: GlassButton(
-                                  text: 'Sign out',
-                                  style: GlassButtonStyle.secondary,
-                                  height: 42,
-                                  onPressed: _signOut,
-                                ),
-                              ),
-                            ],
+                          ResponsiveActions(
+                            leading: GlassButton(
+                              text: 'Edit profile',
+                              style: GlassButtonStyle.secondary,
+                              height: 44,
+                              onPressed: _editProfile,
+                            ),
+                            trailing: GlassButton(
+                              text: 'Sign out',
+                              style: GlassButtonStyle.secondary,
+                              height: 44,
+                              onPressed: _signOut,
+                            ),
                           ),
                           const SizedBox(height: 14),
                           Row(
@@ -336,12 +320,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
             ),
-          ),
         ),
         if (!signedIn)
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+              padding: EdgeInsets.fromLTRB(side, 6, side, 0),
               child: Text(
                 'Sign in to see the apps you saved.',
                 style: AppText.sans(13, color: AppColors.muted),
@@ -350,11 +333,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
           )
         else if (_loadingSaved)
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+            padding: EdgeInsets.fromLTRB(side, 10, side, 0),
             sliver: SliverGrid(
               gridDelegate: appGridDelegate(context),
               delegate: SliverChildBuilderDelegate(
-                (_, _) => const Skeleton(height: double.infinity, radius: 20),
+                (_, _) => const Skeleton(height: double.infinity, radius: 24),
                 childCount: 2,
               ),
             ),
@@ -362,7 +345,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         else if (_saved.isEmpty)
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+              padding: EdgeInsets.fromLTRB(side, 6, side, 0),
               child: Text(
                 'No saved apps yet. Tap the bookmark on an app to keep it here.',
                 style: AppText.sans(13, color: AppColors.muted),
@@ -371,23 +354,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
           )
         else
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+            padding: EdgeInsets.fromLTRB(side, 10, side, 0),
             sliver: SliverGrid(
               gridDelegate: appGridDelegate(context),
               delegate: SliverChildBuilderDelegate(
-                (context, index) => AppTile(
-                  app: _saved[index],
-                  onTap: () => Navigator.of(context).push(
-                    ElvettPageRoute(builder: (_) => DetailsScreen(applicationId: _saved[index].id)),
-                  ),
-                ),
+                (context, index) {
+                  final app = _saved[index];
+                  final heroTag = 'profile-${app.id}';
+                  return AppTile(
+                    app: app,
+                    heroTag: heroTag,
+                    onTap: () => Navigator.of(context).push(
+                      ElvettPageRoute(
+                        builder: (_) => DetailsScreen(applicationId: app.id, heroTag: heroTag, preview: app),
+                      ),
+                    ),
+                  );
+                },
                 childCount: _saved.length,
               ),
             ),
           ),
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 26, 20, 0),
+            padding: EdgeInsets.fromLTRB(side, 26, side, 0),
             child: GlassPanel(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -411,7 +401,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
         ),
-        const SliverToBoxAdapter(child: SizedBox(height: 28)),
+        SliverToBoxAdapter(child: SizedBox(height: pageBottomInset(context, base: 28))),
       ],
     );
   }
@@ -433,8 +423,17 @@ class _Stat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(value, style: AppText.serif(20, weight: FontWeight.w600)),
-          Text(label, style: AppText.caption(11, color: AppColors.muted)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value, maxLines: 1, style: AppText.serif(20, weight: FontWeight.w600)),
+          ),
+          const SizedBox(height: 1),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(label, maxLines: 1, style: AppText.caption(11, color: AppColors.muted)),
+          ),
         ],
       ),
     );

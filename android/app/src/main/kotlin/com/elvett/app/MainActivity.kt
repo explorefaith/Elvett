@@ -1,12 +1,21 @@
 package com.elvett.app
 
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.content.IntentCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -14,10 +23,99 @@ import java.io.File
 
 class MainActivity : FlutterActivity() {
     private val channelName = "com.elvett.app/native"
+    private val installResultAction get() = "$packageName.INSTALL_RESULT"
+
+    private var channel: MethodChannel? = null
+    private var pendingInstallPath: String? = null
+    private var awaitingInstallPermission = false
+    private var installInProgress = false
+    private var currentInstallPath: String? = null
+    private var currentInstallSessionId = -1
+    private var receiverRegistered = false
+
+    private val installResultReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != installResultAction) return
+            val sessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+            if (currentInstallSessionId != -1 && sessionId != -1 && sessionId != currentInstallSessionId) return
+            val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+            when (status) {
+                PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                    val confirmIntent = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
+                    if (confirmIntent != null) {
+                        confirmIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        sendInstallEvent("confirm", currentInstallPath)
+                        startActivity(confirmIntent)
+                    } else {
+                        finishInstall("failed", currentInstallPath, "Could not open the system installer.")
+                    }
+                }
+                PackageInstaller.STATUS_SUCCESS -> finishInstall("installed", currentInstallPath, null)
+                else -> {
+                    val rawMessage = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+                    val message = when (status) {
+                        PackageInstaller.STATUS_FAILURE_ABORTED -> "Installation canceled."
+                        PackageInstaller.STATUS_FAILURE_BLOCKED -> "Installation blocked by this device."
+                        PackageInstaller.STATUS_FAILURE_CONFLICT -> "This app conflicts with an installed package."
+                        PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "This app is not compatible with this device."
+                        PackageInstaller.STATUS_FAILURE_INVALID -> "The APK is invalid or corrupted."
+                        PackageInstaller.STATUS_FAILURE_STORAGE -> "Not enough storage to install this app."
+                        else -> rawMessage?.takeIf { it.isNotBlank() } ?: "Installation failed."
+                    }
+                    finishInstall("failed", currentInstallPath, message)
+                }
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (!receiverRegistered) {
+            ContextCompat.registerReceiver(
+                this,
+                installResultReceiver,
+                IntentFilter(installResultAction),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            receiverRegistered = true
+        }
+    }
+
+    override fun onDestroy() {
+        if (receiverRegistered) {
+            try {
+                unregisterReceiver(installResultReceiver)
+            } catch (_: Exception) {
+            }
+            receiverRegistered = false
+        }
+        super.onDestroy()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!awaitingInstallPermission) return
+        awaitingInstallPermission = false
+        val path = pendingInstallPath
+        pendingInstallPath = null
+        if (!canInstallPackages()) {
+            sendInstallEvent("permission_denied", path)
+            return
+        }
+        if (path.isNullOrBlank() || !File(path).exists()) {
+            sendInstallEvent("missing_file", path)
+            return
+        }
+        // The user just granted install permission in Settings: continue the
+        // pending installation without making them tap Install again.
+        startInstaller(File(path))
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName).setMethodCallHandler { call, result ->
+        val methodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+        channel = methodChannel
+        methodChannel.setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
                     "deviceInfo" -> result.success(
@@ -33,6 +131,11 @@ class MainActivity : FlutterActivity() {
                         if (!directory.exists()) directory.mkdirs()
                         result.success(directory.absolutePath)
                     }
+                    "canInstallPackages" -> result.success(canInstallPackages())
+                    "requestInstallPermission" -> {
+                        val path = call.argument<String>("path")
+                        result.success(requestInstallPermission(path))
+                    }
                     "installApk" -> {
                         val path = call.argument<String>("path")
                         if (path.isNullOrBlank()) {
@@ -44,22 +147,14 @@ class MainActivity : FlutterActivity() {
                             result.error("missing_file", "The APK file is missing. Download it again.", null)
                             return@setMethodCallHandler
                         }
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
-                            val settings = Intent(
-                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                Uri.parse("package:$packageName"),
-                            )
-                            startActivity(settings)
+                        if (!canInstallPackages()) {
+                            pendingInstallPath = file.absolutePath
+                            awaitingInstallPermission = true
+                            openInstallSettings()
                             result.success("permission_required")
                             return@setMethodCallHandler
                         }
-                        val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
-                        val intent = Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(uri, "application/vnd.android.package-archive")
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                        startActivity(intent)
-                        result.success("opened")
+                        result.success(startInstaller(file))
                     }
                     "openInstalled" -> {
                         val packageName = call.argument<String>("packageName")
@@ -107,6 +202,110 @@ class MainActivity : FlutterActivity() {
                 result.error("native_error", error.message ?: "Native operation failed.", null)
             }
         }
+    }
+
+    private fun canInstallPackages(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()
+
+    private fun requestInstallPermission(path: String?): Boolean {
+        if (canInstallPackages()) return false
+        pendingInstallPath = path
+        awaitingInstallPermission = true
+        openInstallSettings()
+        return true
+    }
+
+    private fun openInstallSettings() {
+        val settings = Intent(
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            Uri.parse("package:$packageName"),
+        )
+        startActivity(settings)
+    }
+
+    private fun startInstaller(file: File): String {
+        if (installInProgress) {
+            sendInstallEvent("busy", file.absolutePath)
+            return "busy"
+        }
+        currentInstallPath = file.absolutePath
+        try {
+            val installer = packageManager.packageInstaller
+            val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+                setSize(file.length())
+            }
+            val sessionId = installer.createSession(params)
+            val session = installer.openSession(sessionId)
+            try {
+                file.inputStream().use { input ->
+                    session.openWrite("base.apk", 0, file.length()).use { output ->
+                        input.copyTo(output)
+                        output.flush()
+                    }
+                }
+                currentInstallSessionId = sessionId
+                installInProgress = true
+                val statusIntent = Intent(installResultAction).setPackage(packageName)
+                val pendingIntent = PendingIntent.getBroadcast(
+                    this,
+                    sessionId,
+                    statusIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+                )
+                session.commit(pendingIntent.intentSender)
+            } catch (error: Exception) {
+                currentInstallSessionId = -1
+                installInProgress = false
+                try {
+                    session.abandon()
+                } catch (_: Exception) {
+                }
+                throw error
+            } finally {
+                try {
+                    session.close()
+                } catch (_: Exception) {
+                }
+            }
+            sendInstallEvent("opening", file.absolutePath)
+            return "opening"
+        } catch (_: Exception) {
+            // Fallback to the system package installer when a session cannot be
+            // created (for example, if another installer session is active).
+            try {
+                val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "application/vnd.android.package-archive")
+                    clipData = ClipData.newRawUri("", uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(intent)
+                installInProgress = false
+                sendInstallEvent("opening", file.absolutePath)
+                return "opening"
+            } catch (fallbackError: Exception) {
+                installInProgress = false
+                sendInstallEvent(
+                    "failed",
+                    file.absolutePath,
+                    fallbackError.message ?: "Could not open the installer.",
+                )
+                return "error:${fallbackError.message ?: "install_failed"}"
+            }
+        }
+    }
+
+    private fun finishInstall(status: String, path: String?, message: String?) {
+        installInProgress = false
+        currentInstallSessionId = -1
+        if (status == "installed") currentInstallPath = null
+        sendInstallEvent(status, path, message)
+    }
+
+    private fun sendInstallEvent(status: String, path: String?, message: String? = null) {
+        val payload = mutableMapOf<String, Any?>("status" to status, "path" to path)
+        if (!message.isNullOrBlank()) payload["message"] = message
+        channel?.invokeMethod("installEvent", payload)
     }
 
     private fun appVersionName(): String = try {

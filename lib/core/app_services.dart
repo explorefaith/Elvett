@@ -39,7 +39,7 @@ class AppServices {
       client = Supabase.instance.client;
     }
 
-    final nativeBridge = const NativeBridge();
+    final nativeBridge = NativeBridge();
     final preferences = PreferencesRepository(prefs);
     await preferences.load();
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/utils/haptics.dart';
 import 'liquid_glass.dart';
 import 'pressable.dart';
 
@@ -25,6 +26,7 @@ class GlassIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final button = Pressable(
       onTap: onPressed,
+      haptic: HapticLevel.light,
       child: LiquidGlass(
         width: size,
         height: size,

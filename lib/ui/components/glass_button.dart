@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/utils/haptics.dart';
 import 'liquid_glass.dart';
 import 'pressable.dart';
 
@@ -37,6 +38,7 @@ class GlassButton extends StatelessWidget {
       opacity: onPressed == null ? 0.55 : 1,
       child: Pressable(
         onTap: onPressed,
+        haptic: style == GlassButtonStyle.primary ? HapticLevel.medium : HapticLevel.light,
         child: LiquidGlass(
           width: width,
           height: height,

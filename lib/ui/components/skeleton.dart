@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_motion.dart';
 
-class Skeleton extends StatelessWidget {
+/// A lightweight shimmer placeholder. The sweep is a single repeating
+/// gradient; reduced-motion users see a calm static block.
+class Skeleton extends StatefulWidget {
   const Skeleton({
     super.key,
     this.width,
@@ -17,20 +19,67 @@ class Skeleton extends StatelessWidget {
   final int lineCount;
 
   @override
+  State<Skeleton> createState() => _SkeletonState();
+}
+
+class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (AppMotion.reduced(context)) {
+      if (_controller.isAnimating) _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = theme.brightness == Brightness.light
-        ? AppColors.faint
-        : Color(0xFF4A4A4A);
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 800),
-      curve: Curves.easeInOut,
-      width: width,
-      height: height ?? 12,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(radius),
-      ),
+    final base = Theme.of(context).brightness == Brightness.light ? const Color(0xFFE6EBF2) : const Color(0xFF4A4A4A);
+    final highlight = Theme.of(context).brightness == Brightness.light ? const Color(0xFFF7F9FC) : const Color(0xFF5C5C5C);
+    final borderRadius = BorderRadius.circular(widget.radius);
+    final reduced = AppMotion.reduced(context);
+
+    if (reduced) {
+      return Container(
+        width: widget.width,
+        height: widget.height ?? 12,
+        decoration: BoxDecoration(color: base, borderRadius: borderRadius),
+      );
+    }
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final shift = -1.5 + 3.0 * _controller.value;
+        return Container(
+          width: widget.width,
+          height: widget.height ?? 12,
+          decoration: BoxDecoration(
+            borderRadius: borderRadius,
+            gradient: LinearGradient(
+              begin: Alignment(shift, 0),
+              end: Alignment(shift + 1, 0),
+              colors: [base, highlight, base],
+              stops: const [0.2, 0.5, 0.8],
+            ),
+          ),
+        );
+      },
     );
   }
 }

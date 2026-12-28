@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_scroll.dart';
 import 'glass_panel.dart';
 import 'liquid_glass.dart';
 
@@ -35,7 +36,7 @@ class GlassSheet extends StatelessWidget {
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
+            physics: appScrollPhysics,
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 maxHeight: max,

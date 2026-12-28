@@ -1,11 +1,24 @@
 import 'package:flutter/material.dart';
 
 import './app_colors.dart';
+import './app_motion.dart';
 import './app_text.dart';
+
+const _pageTransitions = PageTransitionsTheme(
+  builders: {
+    TargetPlatform.android: ElvettPageTransitionsBuilder(),
+    TargetPlatform.iOS: ElvettPageTransitionsBuilder(),
+    TargetPlatform.fuchsia: ElvettPageTransitionsBuilder(),
+    TargetPlatform.linux: ElvettPageTransitionsBuilder(),
+    TargetPlatform.macOS: ElvettPageTransitionsBuilder(),
+    TargetPlatform.windows: ElvettPageTransitionsBuilder(),
+  },
+);
 
 ThemeData buildThemeData() => ThemeData(
   useMaterial3: true,
   scaffoldBackgroundColor: AppColors.white,
+  pageTransitionsTheme: _pageTransitions,
   colorScheme: const ColorScheme.light(
     primary: AppColors.ink,
     secondary: AppColors.bronze,

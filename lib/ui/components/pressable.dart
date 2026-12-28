@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-
 import '../../core/theme/app_motion.dart';
+import '../../core/utils/haptics.dart';
 
 class Pressable extends StatefulWidget {
   const Pressable({
@@ -10,14 +9,16 @@ class Pressable extends StatefulWidget {
     this.onTap,
     this.onLongPress,
     this.scaleDown = 0.97,
-    this.haptic = true,
+    this.haptic = HapticLevel.light,
+    this.hoverScale = 1.015,
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final double scaleDown;
-  final bool haptic;
+  final HapticLevel haptic;
+  final double hoverScale;
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -26,6 +27,7 @@ class Pressable extends StatefulWidget {
 class _PressableState extends State<Pressable> with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _scale;
+  bool _hovered = false;
 
   @override
   void initState() {
@@ -53,19 +55,41 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => _down(),
-      onTapUp: (_) => _up(),
-      onTapCancel: _up,
-      onTap: widget.onTap == null
-          ? null
-          : () {
-              if (widget.haptic) HapticFeedback.selectionClick();
-              widget.onTap?.call();
-            },
-      onLongPress: widget.onLongPress,
-      child: ScaleTransition(scale: _scale, child: widget.child),
+    final interactive = widget.onTap != null || widget.onLongPress != null;
+    final reduced = AppMotion.reduced(context);
+    final hoverScale = _hovered && interactive && !reduced ? widget.hoverScale : 1.0;
+    return MouseRegion(
+      cursor: interactive ? SystemMouseCursors.click : SystemMouseCursors.basic,
+      onEnter: (_) {
+        if (interactive && !_hovered) setState(() => _hovered = true);
+      },
+      onExit: (_) {
+        if (_hovered) setState(() => _hovered = false);
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => _down(),
+        onTapUp: (_) => _up(),
+        onTapCancel: _up,
+        onTap: widget.onTap == null
+            ? null
+            : () {
+                AppHaptics.fire(widget.haptic);
+                widget.onTap?.call();
+              },
+        onLongPress: widget.onLongPress == null
+            ? null
+            : () {
+                AppHaptics.fire(widget.haptic);
+                widget.onLongPress?.call();
+              },
+        child: AnimatedScale(
+          scale: hoverScale,
+          duration: reduced ? Duration.zero : AppMotion.fast,
+          curve: AppMotion.ease,
+          child: ScaleTransition(scale: _scale, child: widget.child),
+        ),
+      ),
     );
   }
 }

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/utils/haptics.dart';
+import 'pressable.dart';
 import 'liquid_glass.dart';
 
 class GlassDock extends StatelessWidget {
@@ -11,12 +13,17 @@ class GlassDock extends StatelessWidget {
     required this.selectedIndex,
     required this.onChanged,
     this.visible = true,
+    this.tucked = false,
     this.items = const [],
   });
 
   final int selectedIndex;
   final ValueChanged<int> onChanged;
   final bool visible;
+
+  /// Gently tucks the dock down while the page is being scrolled forward,
+  /// then lets it settle back once scrolling stops or reverses.
+  final bool tucked;
   final List<GlassDockItem> items;
 
   @override
@@ -25,19 +32,32 @@ class GlassDock extends StatelessWidget {
     final bottom = media.viewPadding.bottom;
     final keyboard = media.viewInsets.bottom;
     final show = visible && keyboard < 60;
+    final reduced = AppMotion.reduced(context);
+    final duration = reduced ? Duration.zero : AppMotion.normal;
+    final offset = !show
+        ? const Offset(0, 1.2)
+        : tucked
+            ? const Offset(0, 0.14)
+            : Offset.zero;
     return AnimatedSlide(
-      duration: AppMotion.normal,
+      duration: duration,
       curve: AppMotion.ease,
-      offset: show ? Offset.zero : const Offset(0, 1.2),
-      child: AnimatedOpacity(
-        duration: AppMotion.fast,
-        opacity: show ? 1 : 0,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(18, 0, 18, bottom + 10),
-          child: _DockSurface(
-            selectedIndex: selectedIndex,
-            onChanged: onChanged,
-            items: items,
+      offset: offset,
+      child: AnimatedScale(
+        duration: duration,
+        curve: AppMotion.ease,
+        scale: show && tucked ? 0.975 : 1,
+        alignment: Alignment.bottomCenter,
+        child: AnimatedOpacity(
+          duration: reduced ? Duration.zero : AppMotion.fast,
+          opacity: show ? (tucked ? 0.94 : 1) : 0,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(18, 0, 18, bottom + 10),
+            child: _DockSurface(
+              selectedIndex: selectedIndex,
+              onChanged: onChanged,
+              items: items,
+            ),
           ),
         ),
       ),
@@ -60,35 +80,61 @@ class _DockSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduced = AppMotion.reduced(context);
+    final duration = reduced ? Duration.zero : AppMotion.normal;
     return LiquidGlass(
       height: 74,
       radius: 30,
       tone: LiquidGlassTone.light,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-      child: Row(
-        children: List.generate(items.length, (index) {
-          final item = items[index];
-          final selected = index == selectedIndex;
-          final child = _DockLabel(item: item, selected: selected);
-          return Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onChanged(index),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
-                child: selected
-                    ? LiquidGlass(
-                        radius: 22,
-                        tone: LiquidGlassTone.strong,
-                        elevated: false,
-                        padding: EdgeInsets.zero,
-                        child: Center(child: child),
-                      )
-                    : Center(child: child),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final count = items.length;
+          final itemWidth = count == 0 ? 0.0 : constraints.maxWidth / count;
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              if (count > 0)
+                AnimatedPositioned(
+                  duration: duration,
+                  curve: AppMotion.ease,
+                  left: selectedIndex.clamp(0, count - 1) * itemWidth + 3,
+                  top: 2,
+                  bottom: 2,
+                  width: (itemWidth - 6).clamp(0.0, double.infinity),
+                  child: LiquidGlass(
+                    radius: 22,
+                    tone: LiquidGlassTone.strong,
+                    elevated: false,
+                    padding: EdgeInsets.zero,
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              Row(
+                children: List.generate(count, (index) {
+                  final item = items[index];
+                  final selected = index == selectedIndex;
+                  return Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: selected,
+                      label: item.label,
+                      child: Pressable(
+                        onTap: () => onChanged(index),
+                        haptic: HapticLevel.selection,
+                        scaleDown: 0.96,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
+                          child: Center(child: _DockLabel(item: item, selected: selected)),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
               ),
-            ),
+            ],
           );
-        }),
+        },
       ),
     );
   }

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/responsive.dart';
-import 'liquid_glass.dart';
 
 class AppIcon extends StatelessWidget {
   const AppIcon({
@@ -40,19 +39,32 @@ class AppIcon extends StatelessWidget {
                 fit: BoxFit.cover,
                 memCacheWidth: cacheWidth,
                 memCacheHeight: cacheWidth,
-                fadeInDuration: const Duration(milliseconds: 140),
+                fadeInDuration: const Duration(milliseconds: 220),
+                fadeInCurve: Curves.easeOut,
                 errorWidget: (_, _, _) => _Fallback(name: name, size: innerSize),
                 placeholder: (_, _) => _Fallback(name: name, size: innerSize),
               ),
       ),
     );
-    final child = LiquidGlass(
+    final child = Container(
       width: size,
       height: size,
-      radius: size * 0.3,
-      tone: LiquidGlassTone.light,
-      elevated: false,
-      child: Center(child: image),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(size * 0.28),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.95), width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0x1F141414),
+            blurRadius: size * 0.18,
+            offset: Offset(0, size * 0.07),
+            spreadRadius: -size * 0.03,
+          ),
+          const BoxShadow(color: Color(0x0F000000), blurRadius: 2, offset: Offset(0, 1)),
+        ],
+      ),
+      alignment: Alignment.center,
+      child: image,
     );
     if (heroTag == null) return child;
     return Hero(tag: heroTag!, child: child);

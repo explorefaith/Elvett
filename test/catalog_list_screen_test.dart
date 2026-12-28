@@ -1,5 +1,6 @@
 import 'package:elvett/core/theme/app_theme.dart';
 import 'package:elvett/ui/components/app_tile.dart';
+import 'package:elvett/ui/components/glass_chip.dart';
 import 'package:elvett/ui/screens/catalog_list/catalog_list_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,8 +38,8 @@ void main() {
     );
     expect(find.text('Weather'), findsOneWidget);
     expect(find.text('Listings in Weather'), findsOneWidget);
-    expect(find.text('Popular'), findsOneWidget);
-    expect(find.text('Newest'), findsOneWidget);
+    expect(find.widgetWithText(GlassChip, 'Popular'), findsOneWidget);
+    expect(find.widgetWithText(GlassChip, 'Newest'), findsOneWidget);
     expect(find.text('Most downloaded'), findsOneWidget);
     expect(find.byType(AppTile), findsWidgets);
     expect(tester.takeException(), isNull);

@@ -1,14 +1,19 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../../../core/app_services.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_scroll.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../data/models/models.dart';
 import '../../../data/repositories/catalog_repository.dart';
 import '../../components/app_artwork.dart';
+import '../../components/app_card_waves.dart';
 import '../../components/app_icon.dart';
 import '../../components/app_tile.dart';
 import '../../components/empty_state.dart';
@@ -18,6 +23,8 @@ import '../../components/glass_chip.dart';
 import '../../components/glass_icon_button.dart';
 import '../../components/glass_panel.dart';
 import '../../components/glass_sheet.dart';
+import '../../components/discovery_parts.dart';
+import '../../components/hover_lift.dart';
 import '../../components/liquid_glass.dart';
 import '../../components/pressable.dart';
 import '../../components/section_header.dart';
@@ -47,6 +54,12 @@ class _HomeScreenState extends State<HomeScreen> {
   Map<String, List<Application>> _sections = {};
   Map<String, int> _rank = {};
   List<AppCategory> _categories = [];
+  final ValueNotifier<bool> _scrolled = ValueNotifier(false);
+  final ValueNotifier<_HomeSection?> _activeSection = ValueNotifier(null);
+  final Map<String, GlobalKey> _headingKeys = {};
+  final Map<String, double> _headingOffsets = {};
+  final Map<String, _HomeSection> _sectionInfo = {};
+  String _layoutSignature = '';
   int _request = 0;
 
   @override
@@ -55,9 +68,56 @@ class _HomeScreenState extends State<HomeScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  @override
+  void dispose() {
+    _scrolled.dispose();
+    _activeSection.dispose();
+    super.dispose();
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical) return false;
+    final pixels = notification.metrics.pixels;
+    final scrolled = pixels > 4;
+    if (scrolled != _scrolled.value) _scrolled.value = scrolled;
+    if (notification is ScrollUpdateNotification ||
+        notification is ScrollEndNotification ||
+        notification is ScrollMetricsNotification) {
+      _syncActiveSection(pixels);
+    }
+    return false;
+  }
+
+  /// Picks the section whose heading has reached the top of the feed and
+  /// eases that title into the sticky bar below the header.
+  void _syncActiveSection(double pixels) {
+    String? activeId;
+    double? bestOffset;
+    for (final entry in _headingKeys.entries) {
+      var offset = _headingOffsets[entry.key];
+      if (offset == null) {
+        final ctx = entry.value.currentContext;
+        final box = ctx?.findRenderObject();
+        if (box is RenderBox && box.attached && box.hasSize) {
+          final viewport = RenderAbstractViewport.maybeOf(box);
+          if (viewport != null) {
+            offset = viewport.getOffsetToReveal(box, 0.0).offset;
+            _headingOffsets[entry.key] = offset;
+          }
+        }
+      }
+      if (offset != null && pixels >= offset - 0.5 && (bestOffset == null || offset > bestOffset)) {
+        bestOffset = offset;
+        activeId = entry.key;
+      }
+    }
+    final next = activeId == null ? null : _sectionInfo[activeId];
+    if (_activeSection.value?.id != next?.id) _activeSection.value = next;
+  }
+
+  Future<void> _load({bool showSkeleton = true}) async {
     final request = ++_request;
-    setState(() => _loading = true);
+    if (showSkeleton) setState(() => _loading = true);
     final type = _type;
     final categoriesFuture = _catalog.fetchCategories(appType: type);
     final rows = await Future.wait([
@@ -96,6 +156,8 @@ class _HomeScreenState extends State<HomeScreen> {
       _categories = categories;
       _loading = false;
     });
+    _headingOffsets.clear();
+    _activeSection.value = null;
   }
 
   List<Application> _claim(List<Application> rows, int count) =>
@@ -107,9 +169,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _load();
   }
 
-  void _open(Application app) {
+  void _open(Application app, {String? heroTag}) {
     Navigator.of(context).push(
-      ElvettPageRoute(builder: (_) => DetailsScreen(applicationId: app.id)),
+      ElvettPageRoute(builder: (_) => DetailsScreen(applicationId: app.id, heroTag: heroTag, preview: app)),
     );
   }
 
@@ -142,6 +204,10 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
+      sheetAnimationStyle: const AnimationStyle(
+        duration: AppMotion.normal,
+        reverseDuration: AppMotion.fast,
+      ),
       builder: (_) => GlassSheet(
         maxHeight: 0.7,
         child: SizedBox(
@@ -224,44 +290,125 @@ class _HomeScreenState extends State<HomeScreen> {
     final side = _sideInset(context);
     final scale = _textScale(context);
     final hasContent = _sections.values.any((list) => list.isNotEmpty);
-    return RefreshIndicator(
-      color: AppColors.ink,
-      onRefresh: _load,
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-        slivers: [
-          SliverToBoxAdapter(child: _buildHeader()),
-          SliverToBoxAdapter(child: _buildIntro(side)),
-          if (_loading)
-            ..._buildSkeleton(side)
-          else if (!hasContent)
-            const SliverFillRemaining(
-              hasScrollBody: false,
-              child: EmptyState(
-                title: 'No apps published yet',
-                subtitle: 'New releases will appear here as developers publish them.',
+    final signature = '${screenWidth(context).toStringAsFixed(1)}:${scale.toStringAsFixed(3)}';
+    if (signature != _layoutSignature) {
+      _layoutSignature = signature;
+      _headingOffsets.clear();
+    }
+    return Column(
+      children: [
+        _buildHeader(side),
+        Expanded(
+          child: Stack(
+            children: [
+              NotificationListener<ScrollNotification>(
+                onNotification: _onScroll,
+                child: RefreshIndicator(
+                  color: AppColors.ink,
+                  onRefresh: () => _load(showSkeleton: false),
+                  child: CustomScrollView(
+                    physics: appScrollPhysics,
+                    slivers: [
+                      SliverToBoxAdapter(child: _buildIntro(side)),
+                      if (_loading)
+                        ..._buildSkeleton(side)
+                      else if (!hasContent)
+                        const SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: EmptyState(
+                            title: 'No apps published yet',
+                            subtitle: 'New releases will appear here as developers publish them.',
+                          ),
+                        )
+                      else ...[
+                        if (_has('featured')) ..._row('featured', 'Featured Apps', 'Hand-picked releases worth a home screen', side, scale, featured: true),
+                        if (_categories.isNotEmpty) ...[
+                          _headingSliver(
+                            'categories',
+                            'Browse by Category',
+                            '${_categories.length} categories, ${_categories.fold(0, (sum, item) => sum + item.appCount)} apps and games',
+                            side,
+                          ),
+                          _categoriesRow(side, scale),
+                        ],
+                        if (_has('trending')) ..._row('trending', 'Trending Apps', 'Recently updated and already picking up steam', side, scale),
+                        if (_has('editors_pick')) ..._row('editors_pick', "Editor's Picks", 'Standouts for craft and care', side, scale, grid: true),
+                        if (_has('popular')) ..._row('popular', 'Popular Apps', 'The most rated listings', side, scale, grid: true),
+                        if (_has('recommended')) ..._row('recommended', 'Recommended for You', 'Picked from across the catalogue', side, scale, grid: true),
+                        if (_has('new')) ..._row('new', 'Recently Published', 'New on Elvett', side, scale),
+                        if (_has('most_downloaded')) ...[
+                          _headingSliver('most_downloaded', 'Most Downloaded', 'Ranked by downloads', side),
+                          _rankedRow(side, scale),
+                        ],
+                        if (_has('recently_updated')) ..._row('recently_updated', 'Recently Updated', 'Fresh releases from active developers', side, scale),
+                      ],
+                      SliverToBoxAdapter(child: SizedBox(height: pageBottomInset(context, base: 28))),
+                    ],
+                  ),
+                ),
               ),
-            )
-          else ...[
-            if (_has('featured')) ..._row('featured', 'Featured Apps', 'Hand-picked releases worth a home screen', side, scale, featured: true),
-            if (_categories.isNotEmpty) ...[
-              _heading('Browse by Category', '${_categories.length} categories, ${_categories.fold(0, (sum, item) => sum + item.appCount)} apps and games', side),
-              _categoriesRow(side, scale),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: _buildStickySectionBar(side),
+              ),
             ],
-            if (_has('trending')) ..._row('trending', 'Trending Apps', 'Recently updated and already picking up steam', side, scale),
-            if (_has('editors_pick')) ..._row('editors_pick', "Editor's Picks", 'Standouts for craft and care', side, scale, grid: true),
-            if (_has('popular')) ..._row('popular', 'Popular Apps', 'The most rated listings', side, scale, grid: true),
-            if (_has('recommended')) ..._row('recommended', 'Recommended for You', 'Picked from across the catalogue', side, scale, grid: true),
-            if (_has('new')) ..._row('new', 'Recently Published', 'New on Elvett', side, scale),
-            if (_has('most_downloaded')) ...[
-              _heading('Most Downloaded', 'Ranked by downloads', side),
-              _rankedRow(side, scale),
-            ],
-            if (_has('recently_updated')) ..._row('recently_updated', 'Recently Updated', 'Fresh releases from active developers', side, scale),
-          ],
-          SliverToBoxAdapter(child: _buildFootnote(side)),
-        ],
-      ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStickySectionBar(double side) {
+    final extent = stickySectionHeaderExtent(context);
+    return ValueListenableBuilder<_HomeSection?>(
+      valueListenable: _activeSection,
+      builder: (context, active, _) {
+        // When no heading has reached the top, the bar stays hidden so the
+        // feed reads as one continuous page.
+        if (active == null) return const SizedBox.shrink();
+        return IgnorePointer(
+          ignoring: false,
+          child: Container(
+            height: extent,
+            decoration: const BoxDecoration(
+              color: AppColors.white,
+              boxShadow: [
+                BoxShadow(color: Color(0x11141414), blurRadius: 16, offset: Offset(0, 6), spreadRadius: -6),
+              ],
+            ),
+            padding: EdgeInsets.symmetric(horizontal: side),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              switchInCurve: AppMotion.ease,
+              switchOutCurve: AppMotion.ease,
+              layoutBuilder: (current, previous) => Stack(
+                alignment: Alignment.bottomLeft,
+                children: [...previous, if (current != null) current],
+              ),
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween<Offset>(begin: const Offset(0, 0.18), end: Offset.zero).animate(animation),
+                  child: child,
+                ),
+              ),
+              child: SizedBox(
+                key: ValueKey(active.id),
+                height: extent,
+                width: double.infinity,
+                child: SectionHeader(
+                  title: active.title,
+                  subtitle: active.subtitle,
+                  action: active.onAction == null ? null : 'See all',
+                  onAction: active.onAction,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -278,11 +425,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }) {
     final apps = _sections[key] ?? const <Application>[];
     return [
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(side, 28, side, 0),
-          child: SectionHeader(title: title, subtitle: subtitle, action: 'See all', onAction: () => _openList(title, key, subtitle: subtitle)),
-        ),
+      _headingSliver(
+        key,
+        title,
+        subtitle,
+        side,
+        onAction: () => _openList(title, key, subtitle: subtitle),
       ),
       if (grid)
         SliverPadding(
@@ -290,7 +438,16 @@ class _HomeScreenState extends State<HomeScreen> {
           sliver: SliverGrid(
             gridDelegate: appGridDelegate(context),
             delegate: SliverChildBuilderDelegate(
-              (context, index) => AppTile(app: apps[index], onTap: () => _open(apps[index])),
+              (context, index) {
+                final app = apps[index];
+                final heroTag = 'home-$key-${app.id}';
+                return AppTile(
+                  app: app,
+                  section: key,
+                  heroTag: heroTag,
+                  onTap: () => _open(app, heroTag: heroTag),
+                );
+              },
               childCount: apps.length,
             ),
           ),
@@ -298,31 +455,110 @@ class _HomeScreenState extends State<HomeScreen> {
       else
         _scrollingRow(
           side,
-          featured ? 150 + 86 * scale : 104 * scale,
-          itemBuilder: (context, index) => featured
-              ? _FeaturedCard(app: apps[index], height: 150 + 86 * scale, onTap: () => _open(apps[index]))
-              : WideAppTile(app: apps[index], onTap: () => _open(apps[index])),
+          _cardHeight(context, side, scale, featured: featured),
+          storageKey: '$key-row',
+          itemBuilder: (context, index) {
+            final available = math.max(200.0, screenWidth(context) - side * 2);
+            final app = apps[index];
+            final heroTag = 'home-$key-${app.id}';
+            if (featured) {
+              final width = math.min(300.0, available);
+              return _FeaturedCard(
+                app: app,
+                section: key,
+                width: width,
+                coverHeight: _featuredCover(context, side, width),
+                height: _cardHeight(context, side, scale, featured: true),
+                heroTag: heroTag,
+                onTap: () => _open(app, heroTag: heroTag),
+              );
+            }
+            return WideAppTile(
+              app: app,
+              section: key,
+              width: math.min(272.0, available),
+              heroTag: heroTag,
+              onTap: () => _open(app, heroTag: heroTag),
+            );
+          },
           count: apps.length,
         ),
     ];
   }
 
-  Widget _heading(String title, String subtitle, double side) {
+  double _featuredCover(BuildContext context, double side, double width) {
+    final available = math.max(200.0, screenWidth(context) - side * 2);
+    final cardWidth = math.min(300.0, math.min(width, available));
+    return (cardWidth * 0.5).clamp(104.0, 150.0);
+  }
+
+  double _cardHeight(BuildContext context, double side, double scale, {required bool featured}) {
+    if (!featured) return 122 * scale;
+    final available = math.max(200.0, screenWidth(context) - side * 2);
+    final width = math.min(300.0, available);
+    return _featuredCover(context, side, width) + 86 * scale;
+  }
+
+  Widget _headingSliver(
+    String id,
+    String title,
+    String subtitle,
+    double side, {
+    VoidCallback? onAction,
+  }) {
+    final key = _headingKeys.putIfAbsent(id, () => GlobalKey());
+    final extent = stickySectionHeaderExtent(context);
+    _sectionInfo[id] = _HomeSection(id: id, title: title, subtitle: subtitle, onAction: onAction);
     return SliverToBoxAdapter(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(side, 28, side, 0),
-        child: SectionHeader(title: title, subtitle: subtitle),
+        padding: const EdgeInsets.only(top: 28),
+        child: KeyedSubtree(
+          key: key,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: side),
+            child: ValueListenableBuilder<_HomeSection?>(
+              valueListenable: _activeSection,
+              child: SizedBox(
+                height: extent,
+                child: SectionHeader(
+                  title: title,
+                  subtitle: subtitle,
+                  action: onAction == null ? null : 'See all',
+                  onAction: onAction,
+                ),
+              ),
+              builder: (context, active, child) {
+                // The sticky bar takes over this heading once it pins, so the
+                // in-flow copy is hidden (while keeping its space) to avoid a
+                // doubled heading behind the bar.
+                return SizedBox(
+                  width: double.infinity,
+                  height: extent,
+                  child: Offstage(offstage: active?.id == id, child: child),
+                );
+              },
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  Widget _scrollingRow(double side, double height, {required NullableIndexedWidgetBuilder itemBuilder, required int count}) {
+  Widget _scrollingRow(
+    double side,
+    double height, {
+    required NullableIndexedWidgetBuilder itemBuilder,
+    required int count,
+    String? storageKey,
+  }) {
     return SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.only(top: 12),
         child: SizedBox(
           height: height,
           child: ListView.separated(
+            key: storageKey == null ? null : PageStorageKey(storageKey),
+            physics: appHorizontalScrollPhysics,
             padding: EdgeInsets.symmetric(horizontal: side),
             scrollDirection: Axis.horizontal,
             itemCount: count,
@@ -335,9 +571,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _categoriesRow(double side, double scale) {
+    final cardWidth = 138.0 + (scale - 1.0) * 20.0;
     return _scrollingRow(
       side,
-      74 * scale,
+      math.max(74.0, 66.0 * scale),
+      storageKey: 'categories-row',
       count: _categories.length,
       itemBuilder: (context, index) {
         final category = _categories[index];
@@ -345,6 +583,7 @@ class _HomeScreenState extends State<HomeScreen> {
           name: category.name,
           count: category.appCount,
           isGame: category.appType == 'game',
+          width: cardWidth,
           onTap: () => _openCategory(category),
         );
       },
@@ -360,13 +599,16 @@ class _HomeScreenState extends State<HomeScreen> {
         separatorBuilder: (_, __) => const SizedBox(height: 8),
         itemBuilder: (context, index) {
           final app = apps[index];
+          final heroTag = 'home-most_downloaded-${app.id}';
           return SizedBox(
-            height: 76 * scale,
+            height: 86 * scale,
             child: RankedAppTile(
               app: app,
+              section: 'most_downloaded',
               rank: _rank[app.id] ?? index + 1,
               metric: (app) => '${formatCount(app.displayDownloads)} downloads',
-              onTap: () => _open(app),
+              heroTag: heroTag,
+              onTap: () => _open(app, heroTag: heroTag),
             ),
           );
         },
@@ -374,36 +616,54 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildHeader() {
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 16, 0),
-        child: Row(
-          children: [
-            const Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: ElvettWordmark(size: 22),
-                ),
+  Widget _buildHeader(double side) {
+    final reduced = AppMotion.reduced(context);
+    return ValueListenableBuilder<bool>(
+      valueListenable: _scrolled,
+      builder: (context, scrolled, _) {
+        return AnimatedContainer(
+          duration: reduced ? Duration.zero : const Duration(milliseconds: 200),
+          curve: AppMotion.ease,
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            boxShadow: scrolled
+                ? const [
+                    BoxShadow(color: Color(0x10141414), blurRadius: 18, offset: Offset(0, 6), spreadRadius: -8),
+                  ]
+                : const <BoxShadow>[],
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(side, 8, side, 8),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: ElvettWordmark(size: 22),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  AnimatedBuilder(
+                    animation: AppServices.instance.notifications,
+                    builder: (context, _) {
+                      return GlassIconButton(
+                        icon: Icons.notifications_none_rounded,
+                        badge: AppServices.instance.notifications.unreadCount,
+                        onPressed: _showNotifications,
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: 8),
-            AnimatedBuilder(
-              animation: AppServices.instance.notifications,
-              builder: (context, _) {
-                return GlassIconButton(
-                  icon: Icons.notifications_none_rounded,
-                  badge: AppServices.instance.notifications.unreadCount,
-                  onPressed: _showNotifications,
-                );
-              },
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -413,7 +673,14 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('A quiet marketplace for Android.', style: AppText.serif(28, weight: FontWeight.w500, height: 1.14)),
+          Text(
+            'A quiet marketplace for Android.',
+            style: AppText.serif(
+              screenWidth(context) < 340 ? 24 : (screenWidth(context) < 600 ? 27 : 30),
+              weight: FontWeight.w500,
+              height: 1.14,
+            ),
+          ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -452,7 +719,7 @@ class _HomeScreenState extends State<HomeScreen> {
         sliver: SliverGrid(
           gridDelegate: appGridDelegate(context),
           delegate: SliverChildBuilderDelegate(
-            (_, __) => const Skeleton(height: double.infinity, radius: 18),
+            (_, __) => const Skeleton(height: double.infinity, radius: 24),
             childCount: 4,
           ),
         ),
@@ -460,47 +727,32 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
   }
 
-  Widget _buildFootnote(double side) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(side, 30, side, 28),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.info_outline_rounded, size: 15, color: AppColors.muted),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Figures marked “Sample” are illustrative preview data, not real user activity.',
-              style: AppText.sans(11.5, weight: FontWeight.w500, color: AppColors.muted, height: 1.45),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  static double _sideInset(BuildContext context) {
-    final width = screenWidth(context);
-    return width > 1260 ? (width - 1180) / 2 : 20;
-  }
+  static double _sideInset(BuildContext context) => pageSideInset(context);
 
   static double _textScale(BuildContext context) => textScale(context).clamp(1.0, 2.0);
 }
 
 class _CategoryCard extends StatelessWidget {
-  const _CategoryCard({required this.name, required this.count, required this.isGame, required this.onTap});
+  const _CategoryCard({
+    required this.name,
+    required this.count,
+    required this.isGame,
+    required this.onTap,
+    this.width = 138,
+  });
 
   final String name;
   final int count;
   final bool isGame;
   final VoidCallback onTap;
+  final double width;
 
   @override
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onTap,
       child: LiquidGlass(
-        width: 138,
+        width: width,
         radius: 20,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Column(
@@ -528,99 +780,136 @@ class _CategoryCard extends StatelessWidget {
 }
 
 class _FeaturedCard extends StatelessWidget {
-  const _FeaturedCard({required this.app, required this.height, required this.onTap});
-
-  /// Height of the 2:1 cover area at the top of the 300px card.
-  static const double _coverHeight = 150;
+  const _FeaturedCard({
+    required this.app,
+    required this.height,
+    required this.onTap,
+    this.section,
+    this.width = 300,
+    this.coverHeight = 150,
+    this.heroTag,
+  });
 
   final Application app;
   final double height;
   final VoidCallback onTap;
+  final String? section;
+  final double width;
+  final double coverHeight;
+  final String? heroTag;
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      child: LiquidGlass(
-        width: 300,
-        height: height,
-        radius: 24,
-        padding: EdgeInsets.zero,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // The cover keeps its own aspect ratio at the top of the card, so
-            // the whole GitHub image stays visible above the label row.
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: _coverHeight,
-              child: AppArtwork(app: app),
-            ),
-            Positioned(
-              top: 10,
-              left: 10,
-              child: GlassPanel(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                radius: 10,
-                elevated: false,
-                child: Text('Featured', style: AppText.label(9.5, color: AppColors.ink)),
-              ),
-            ),
-            if (app.hasDemoStats)
-              Positioned(
-                top: 10,
-                right: 10,
-                child: GlassPanel(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  radius: 10,
-                  elevated: false,
-                  child: const Text(
-                    'Sample figures',
-                    style: TextStyle(color: AppColors.muted, fontSize: 9.5, fontWeight: FontWeight.w600),
+    final badge = resolveAppBadge(app, section: section);
+    return HoverLift(
+      builder: (context, hovered) {
+        final animate = !AppMotion.reduced(context);
+        return Pressable(
+          onTap: onTap,
+          hoverScale: 1.0,
+          scaleDown: 0.98,
+          child: AppCardSurface(
+            width: width,
+            height: height,
+            seed: app.id,
+            hint: '${app.name} ${app.categoryName} ${app.appType}',
+            radius: 28,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // The cover keeps its own aspect ratio at the top of the card, so
+                // the whole GitHub image stays visible above the label row.
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: coverHeight,
+                  child: AppArtwork(app: app),
+                ),
+                Positioned(
+                  top: 10,
+                  left: 10,
+                  child: GlassPanel(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    radius: 10,
+                    elevated: false,
+                    child: Text('Featured', style: AppText.label(9.5, color: AppColors.ink)),
                   ),
                 ),
-              ),
-            Align(
-              alignment: Alignment.bottomLeft,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    AppIcon(url: app.displayIcon, name: app.name, size: 52, radiusRatio: 0.26),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            app.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.serif(18, weight: FontWeight.w600),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            app.developerName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.caption(11, color: AppColors.muted),
-                          ),
-                          const SizedBox(height: 5),
-                          AppStats(app: app),
-                        ],
-                      ),
+                if (badge != null)
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: ContextBadge(info: badge, fontSize: 10.5, dense: true),
                     ),
-                  ],
+                  ),
+                Align(
+                  alignment: Alignment.bottomLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        AnimatedScale(
+                          scale: hovered && animate ? 1.05 : 1,
+                          duration: animate ? const Duration(milliseconds: 220) : Duration.zero,
+                          curve: AppMotion.ease,
+                          child: AppIcon(url: app.displayIcon, name: app.name, size: 52, radiusRatio: 0.27, heroTag: heroTag),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                app.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppText.sans(17, weight: FontWeight.w600, height: 1.22),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                app.developerName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppText.sans(12, weight: FontWeight.w500, color: AppColors.muted, height: 1.25),
+                              ),
+                              const SizedBox(height: 5),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: AppStats(app: app, fontSize: 11.5),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
+}
+
+
+class _HomeSection {
+  const _HomeSection({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    this.onAction,
+  });
+
+  final String id;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onAction;
 }

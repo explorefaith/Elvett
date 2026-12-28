@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
 import '../../core/native_bridge.dart';
+import '../../core/utils/haptics.dart';
 
 class _Task {
   _Task({required this.client});
@@ -20,10 +21,18 @@ class _Task {
 }
 
 class DownloadController extends ChangeNotifier {
-  DownloadController(this._native, this._prefs);
+  DownloadController(this._native, this._prefs) {
+    _installSubscription = NativeBridge.installEvents.listen(_onInstallEvent);
+  }
 
   final NativeBridge _native;
   final SharedPreferences _prefs;
+  StreamSubscription<Map<String, dynamic>>? _installSubscription;
+
+  /// Set to a download id when Android needs the user to grant "Install unknown
+  /// apps" before the verified APK can be installed.
+  final ValueNotifier<String?> installPermissionRequest = ValueNotifier<String?>(null);
+  String? _pendingInstallId;
   static const _storageKey = 'elvett_downloads';
   static const allowedHosts = {
     'github.com',
@@ -56,6 +65,19 @@ class DownloadController extends ChangeNotifier {
       }
       notifyListeners();
     } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _installSubscription?.cancel();
+    installPermissionRequest.dispose();
+    super.dispose();
+  }
+
+  void clearInstallPermissionRequest([String? id]) {
+    if (id == null || installPermissionRequest.value == id) {
+      installPermissionRequest.value = null;
+    }
   }
 
   Future<void> _persist() async {
@@ -227,6 +249,10 @@ class DownloadController extends ChangeNotifier {
         localPath: target.path,
         message: 'Ready to install',
       );
+      // Verified download: hand it straight to Android's installer. If the
+      // install permission is missing the UI asks for it and native continues
+      // automatically once the user grants it.
+      unawaited(install(recordId));
     } catch (error) {
       if (task.paused) {
         _update(recordId, status: DownloadRecord.paused, message: 'Paused');
@@ -356,16 +382,110 @@ class DownloadController extends ChangeNotifier {
     if (record.status != DownloadRecord.completed || record.localPath == null) {
       return 'Download is not complete yet.';
     }
-    final result = await _native.installApk(record.localPath!);
-    if (result == 'permission_required') {
-      return 'Allow Elvett to install unknown apps, then tap Install APK again.';
+    final path = record.localPath!;
+    _pendingInstallId = id;
+
+    if (!await _native.canInstallPackages()) {
+      _update(id, message: 'Allow install permission to continue');
+      installPermissionRequest.value = id;
+      await _persist();
+      return 'Allow Elvett to install apps, then installation continues automatically.';
     }
-    if (result == 'opened') {
+
+    _update(id, message: 'Opening installer…');
+    await _persist();
+    final result = await _native.installApk(path);
+    if (result == 'permission_required') {
+      _update(id, message: 'Allow install permission to continue');
+      installPermissionRequest.value = id;
+      await _persist();
+      return 'Allow Elvett to install apps, then installation continues automatically.';
+    }
+    if (result == 'opening' || result == 'opened') {
       _update(id, status: DownloadRecord.completed, message: 'Installer opened');
       await _persist();
       return 'Installer opened. Confirm the installation on your device.';
     }
-    return result.startsWith('error:') ? 'Could not open the installer.' : result;
+    if (result == 'busy') {
+      _update(id, message: 'Another installation is already in progress');
+      await _persist();
+      return 'Another installation is already in progress.';
+    }
+    final message = result.startsWith('error:') ? 'Could not open the installer.' : result;
+    _update(id, message: message);
+    await _persist();
+    return message;
+  }
+
+  /// Opens Android's permission screen for installing unknown apps. If the
+  /// permission is already granted, installation starts immediately.
+  Future<void> requestInstallPermission(String id) async {
+    final index = _records.indexWhere((r) => r.id == id);
+    if (index < 0) return;
+    final record = _records[index];
+    if (record.status != DownloadRecord.completed || record.localPath == null) return;
+    _pendingInstallId = id;
+    final started = await _native.requestInstallPermission(path: record.localPath);
+    if (!started) {
+      await install(id);
+      return;
+    }
+    _update(id, message: 'Waiting for install permission…');
+    await _persist();
+  }
+
+  Future<void> declineInstallPermission(String id) async {
+    final index = _records.indexWhere((r) => r.id == id);
+    if (index < 0) return;
+    _update(id, message: 'Installation needs permission. Tap Install APK to allow.');
+    _pendingInstallId = null;
+    await _persist();
+  }
+
+  void _onInstallEvent(Map<String, dynamic> event) {
+    final status = event['status']?.toString() ?? '';
+    final path = event['path']?.toString();
+    final message = event['message']?.toString();
+    String? id;
+    if (path != null && path.isNotEmpty) {
+      for (final record in _records) {
+        if (record.localPath == path) {
+          id = record.id;
+          break;
+        }
+      }
+    }
+    id ??= _pendingInstallId;
+    if (id == null) return;
+    switch (status) {
+      case 'opening':
+      case 'confirm':
+        AppHaptics.tap();
+        _update(id, message: 'Installer opened');
+      case 'installed':
+        AppHaptics.success();
+        _update(id, message: 'Installed');
+        _pendingInstallId = null;
+        clearInstallPermissionRequest(id);
+      case 'permission_denied':
+        AppHaptics.tap();
+        _update(id, message: 'Installation permission was not granted.');
+        _pendingInstallId = null;
+        clearInstallPermissionRequest(id);
+      case 'missing_file':
+        AppHaptics.error();
+        _update(id, message: 'The APK file is missing. Download it again.');
+      case 'busy':
+        AppHaptics.tap();
+        _update(id, message: 'Another installation is already in progress');
+      case 'failed':
+        AppHaptics.error();
+        _update(id, message: message?.isNotEmpty == true ? message! : 'Installation failed.');
+        _pendingInstallId = null;
+      default:
+        return;
+    }
+    unawaited(_persist());
   }
 
   Future<bool> openInstalled(String packageName) => _native.openInstalled(packageName);

@@ -80,7 +80,7 @@ void main() {
         'Most Downloaded',
         'Recently Updated',
       ]) {
-        await tester.scrollUntilVisible(find.text(title), 190, scrollable: scrollable);
+        await tester.scrollUntilVisible(find.text(title), 190, scrollable: scrollable, maxScrolls: 160);
         await tester.pump();
         expect(tester.takeException(), isNull, reason: title);
       }

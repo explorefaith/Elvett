@@ -3,17 +3,21 @@ import 'package:flutter/material.dart';
 import '../../../core/app_services.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_scroll.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/haptics.dart';
+import '../../../core/utils/responsive.dart';
 import '../../../data/models/models.dart';
 import '../../../data/repositories/download_controller.dart';
 import '../../components/app_icon.dart';
 import '../../components/empty_state.dart';
-import '../../components/elvett_mark.dart';
 import '../../components/glass_icon_button.dart';
+import '../../components/glass_progress.dart';
 import '../../components/glass_snackbar.dart';
 import '../../components/liquid_glass.dart';
 import '../../components/pressable.dart';
+import '../../components/sticky_header.dart';
 import '../details/details_screen.dart';
 
 class DownloadsScreen extends StatefulWidget {
@@ -27,12 +31,14 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   final DownloadController _downloads = AppServices.instance.downloads;
   final Map<String, int?> _installed = {};
   String _signature = '';
+  int _completedCount = 0;
 
   @override
   void initState() {
     super.initState();
     _downloads.addListener(_onChanged);
     _signature = _computeSignature();
+    _completedCount = _downloads.records.where((r) => r.status == DownloadRecord.completed).length;
     _refreshInstalled();
   }
 
@@ -44,11 +50,14 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
 
   String _computeSignature() => _downloads.records
       .where((r) => r.status == DownloadRecord.completed)
-      .map((r) => '${r.id}:${r.packageName}:${r.localPath}')
+      .map((r) => '${r.id}:${r.packageName}:${r.localPath}:${r.message ?? ''}')
       .join('|');
 
   void _onChanged() {
     if (!mounted) return;
+    final completed = _downloads.records.where((r) => r.status == DownloadRecord.completed).length;
+    if (completed > _completedCount) AppHaptics.success();
+    _completedCount = completed;
     final next = _computeSignature();
     final changed = next != _signature;
     _signature = next;
@@ -81,35 +90,19 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final side = pageSideInset(context);
     final records = _downloads.records;
     final sorted = [...records]..sort((a, b) =>
         (b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0))
             .compareTo(a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0)));
 
     return CustomScrollView(
-      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+      physics: appScrollPhysics,
       slivers: [
-        SliverToBoxAdapter(
-          child: SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const ElvettWordmark(size: 22),
-                  const SizedBox(height: 16),
-                  Text('Downloads', style: AppText.serif(26, weight: FontWeight.w500)),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Verified APKs are checked before the installer opens.',
-                    style: AppText.caption(12, color: AppColors.muted),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-              ),
-            ),
-          ),
+        StickyPageTitleHeader(
+          title: 'Downloads',
+          subtitle: 'Verified APKs are checksum-checked and installed automatically.',
+          side: side,
         ),
         if (sorted.isEmpty)
           const SliverFillRemaining(
@@ -121,14 +114,14 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           )
         else
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+            padding: EdgeInsets.fromLTRB(side, 4, side, 0),
             sliver: SliverList.separated(
               itemCount: sorted.length,
               separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (context, index) => _buildRecord(sorted[index]),
             ),
           ),
-        const SliverToBoxAdapter(child: SizedBox(height: 28)),
+        SliverToBoxAdapter(child: SizedBox(height: pageBottomInset(context, base: 24))),
       ],
     );
   }
@@ -163,6 +156,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                     const SizedBox(height: 2),
                     Text(
                       'v${record.versionName} · ${formatSize(record.sizeBytes)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: AppText.caption(11, color: AppColors.muted),
                     ),
                   ],
@@ -172,7 +167,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                 const SizedBox(width: 8),
                 GlassIconButton(
                   icon: Icons.chevron_right_rounded,
-                  size: 38,
+                  size: 36,
                   tooltip: 'Open app page',
                   onPressed: () => Navigator.of(context).push(
                     ElvettPageRoute(builder: (_) => DetailsScreen(applicationId: record.applicationId)),
@@ -183,15 +178,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           ),
           if (isRunning || isPaused) ...[
             const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: record.progress > 0 ? record.progress.clamp(0.0, 1.0) : null,
-                minHeight: 6,
-                backgroundColor: AppColors.line,
-                color: AppColors.ink,
-              ),
-            ),
+            GlassProgressBar(value: record.progress > 0 ? record.progress.clamp(0.0, 1.0) : null),
             const SizedBox(height: 6),
             Text(
               isPaused

@@ -1,8 +1,11 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/app_services.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_scroll.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../data/models/models.dart';
@@ -12,6 +15,7 @@ import '../../components/empty_state.dart';
 import '../../components/glass_chip.dart';
 import '../../components/glass_icon_button.dart';
 import '../../components/skeleton.dart';
+import '../../components/sticky_header.dart';
 import '../details/details_screen.dart';
 
 /// The full list behind a home section, a category or a tag.
@@ -48,6 +52,7 @@ const _pageSize = 24;
 
 class _CatalogListScreenState extends State<CatalogListScreen> {
   final CatalogRepository _catalog = AppServices.instance.catalog;
+  final ScrollController _scroll = ScrollController();
   List<Application> _items = [];
   bool _loading = true;
   bool _loadingMore = false;
@@ -61,11 +66,19 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load({bool showSkeleton = true}) async {
     final request = ++_request;
     setState(() {
-      _loading = true;
-      _items = [];
+      if (showSkeleton) {
+        _loading = true;
+        _items = [];
+      }
       _end = false;
     });
     final rows = await _fetch(0);
@@ -110,18 +123,32 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
   void _sort(String section) {
     if (section == _section) return;
     _section = section;
-    _load();
+    smoothScrollToTop(_scroll);
+    _load(showSkeleton: false);
   }
 
-  void _open(Application app) {
+  void _open(Application app, {String? heroTag}) {
     Navigator.of(context).push(
-      ElvettPageRoute(builder: (_) => DetailsScreen(applicationId: app.id)),
+      ElvettPageRoute(builder: (_) => DetailsScreen(applicationId: app.id, heroTag: heroTag, preview: app)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final side = _sideInset(context);
+    final top = stickyHeaderTop(context);
+    final scale = textScale(context).clamp(1.0, 2.0);
+    final narrow = screenWidth(context) < 340;
+    final titleLarge = narrow ? 24.0 : 28.0;
+    const titleSmall = 17.0;
+    final subtitle = widget.subtitle;
+    final hasSubtitle = subtitle != null && subtitle.isNotEmpty;
+    final subtitleHeight = 13 * 1.25 * scale;
+    final subtitleBlock = hasSubtitle ? 4 + subtitleHeight : 0.0;
+    final expandedHeader = top + 10 + 42 + subtitleBlock + 2 + titleLarge * 1.12 * scale + 14;
+    final collapsedHeader = top + 10 + 42 + 10;
+    final sortExtent = 40 + 18 * scale;
+
     return Scaffold(
       backgroundColor: AppColors.white,
       body: NotificationListener<ScrollNotification>(
@@ -130,27 +157,82 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
           return false;
         },
         child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+          controller: _scroll,
+          physics: appScrollPhysics,
           slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(side + 4, 0, side, 0),
-                child: _buildHeading(),
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: StickyCollapsingHeaderDelegate(
+                expandedExtent: expandedHeader,
+                collapsedExtent: collapsedHeader,
+                builder: (context, collapse, overlaps) {
+                  final titleSize = lerpDouble(titleLarge, titleSmall, collapse)!;
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Positioned(
+                        left: side,
+                        top: top + 10,
+                        child: GlassIconButton(
+                          icon: Icons.arrow_back_rounded,
+                          size: 42,
+                          tooltip: 'Back',
+                          onPressed: () => Navigator.of(context).maybePop(),
+                        ),
+                      ),
+                      if (hasSubtitle)
+                        Positioned(
+                          left: side,
+                          right: side + 56,
+                          top: top + 10 + 42 + 2,
+                          child: IgnorePointer(
+                            ignoring: collapse > 0.5,
+                            child: Opacity(
+                              opacity: (1 - collapse).clamp(0.0, 1.0),
+                              child: Transform.translate(
+                                offset: Offset(0, -10 * collapse),
+                                child: Text(
+                                  subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppText.caption(13, color: AppColors.muted),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      Positioned(
+                        left: lerpDouble(side, side + 52, collapse)!,
+                        right: side,
+                        top: lerpDouble(
+                          top + 10 + 42 + subtitleBlock + 2,
+                          top + 10 + (42 - titleSmall * 1.12 * scale) / 2,
+                          collapse,
+                        )!,
+                        child: Text(
+                          widget.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.serif(
+                            titleSize,
+                            weight: FontWeight.w600,
+                            height: 1.12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
             if (widget.sortable)
-              SliverToBoxAdapter(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(side, 16, side, 0),
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final (label, section) in _sorts) ...[
-                        GlassChip(label: label, selected: _section == section, onTap: () => _sort(section)),
-                        const SizedBox(width: 8),
-                      ],
-                    ],
-                  ),
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _SortBarDelegate(
+                  side: side,
+                  extent: sortExtent,
+                  selected: _section,
+                  onSelected: _sort,
                 ),
               ),
             if (_loading)
@@ -159,7 +241,7 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
                 sliver: SliverGrid(
                   gridDelegate: appGridDelegate(context),
                   delegate: SliverChildBuilderDelegate(
-                    (_, __) => const Skeleton(height: double.infinity, radius: 18),
+                    (_, _) => const Skeleton(height: double.infinity, radius: 24),
                     childCount: 8,
                   ),
                 ),
@@ -180,7 +262,16 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
                 sliver: SliverGrid(
                   gridDelegate: appGridDelegate(context),
                   delegate: SliverChildBuilderDelegate(
-                    (context, index) => AppTile(app: _items[index], onTap: () => _open(_items[index])),
+                    (context, index) {
+                      final app = _items[index];
+                      final heroTag = 'catalog-${widget.title}-${app.id}';
+                      return AppTile(
+                        app: app,
+                        section: _section,
+                        heroTag: heroTag,
+                        onTap: () => _open(app, heroTag: heroTag),
+                      );
+                    },
                     childCount: _items.length,
                   ),
                 ),
@@ -193,39 +284,9 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
                   ),
                 ),
             ],
-            const SliverToBoxAdapter(child: SizedBox(height: 32)),
+            SliverToBoxAdapter(child: SizedBox(height: pageBottomInset(context, base: 32))),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildHeading() {
-    final subtitle = widget.subtitle;
-    return SafeArea(
-      bottom: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Row(
-              children: [
-                GlassIconButton(
-                  icon: Icons.arrow_back_rounded,
-                  size: 42,
-                  tooltip: 'Back',
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
-              ],
-            ),
-          ),
-          if (subtitle != null && subtitle.isNotEmpty) ...[
-            Text(subtitle, style: AppText.caption(13, color: AppColors.muted)),
-            const SizedBox(height: 4),
-          ],
-          Text(widget.title, style: AppText.serif(28, weight: FontWeight.w600, height: 1.1)),
-        ],
       ),
     );
   }
@@ -239,8 +300,60 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
   ];
 
   /// Keeps the list centred with a readable line on very wide screens.
-  static double _sideInset(BuildContext context) {
-    final width = screenWidth(context);
-    return width > 1260 ? (width - 1180) / 2 : 20;
+  static double _sideInset(BuildContext context) => pageSideInset(context);
+}
+
+/// Pinned ordering chips for sortable category lists.
+class _SortBarDelegate extends SliverPersistentHeaderDelegate {
+  const _SortBarDelegate({
+    required this.side,
+    required this.extent,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final double side;
+  final double extent;
+  final String selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  double get minExtent => extent;
+
+  @override
+  double get maxExtent => extent;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return StickyHeaderSurface(
+      elevated: overlapsContent,
+      child: SizedBox(
+        height: extent,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: SingleChildScrollView(
+            physics: appHorizontalScrollPhysics,
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.symmetric(horizontal: side),
+            child: Row(
+              children: [
+                for (final (label, section) in _CatalogListScreenState._sorts) ...[
+                  GlassChip(
+                    label: label,
+                    selected: selected == section,
+                    onTap: () => onSelected(section),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
+
+  @override
+  bool shouldRebuild(covariant _SortBarDelegate oldDelegate) =>
+      oldDelegate.side != side || oldDelegate.extent != extent || oldDelegate.selected != selected;
 }

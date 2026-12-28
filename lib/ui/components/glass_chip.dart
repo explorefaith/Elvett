@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/utils/haptics.dart';
 import 'liquid_glass.dart';
 import 'pressable.dart';
 
@@ -27,6 +28,8 @@ class GlassChip extends StatelessWidget {
     final tone = selected ? LiquidGlassTone.strong : LiquidGlassTone.light;
     return Pressable(
       onTap: onTap,
+      haptic: HapticLevel.selection,
+      scaleDown: 0.96,
       child: LiquidGlass(
         radius: 20,
         tone: tone,

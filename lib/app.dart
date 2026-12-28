@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'core/theme/app_scroll.dart';
 import 'core/theme/app_theme.dart';
 import 'ui/screens/splash_screen.dart';
 
@@ -12,6 +13,7 @@ class ElvettApp extends StatelessWidget {
       title: 'Elvett',
       debugShowCheckedModeBanner: false,
       theme: buildThemeData(),
+      scrollBehavior: const AppScrollBehavior(),
       home: const SplashScreen(),
     );
   }

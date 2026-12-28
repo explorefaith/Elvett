@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/app_services.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
+import '../../../core/utils/haptics.dart';
+import '../../../core/utils/responsive.dart';
 import '../../components/ambient_backdrop.dart';
 import '../../components/elvett_mark.dart';
 import '../../components/glass_button.dart';
@@ -52,6 +54,11 @@ class _AuthScreenState extends State<AuthScreen> {
         : await auth.signIn(email: email, password: password);
 
     if (!mounted) return;
+    if (error == null) {
+      AppHaptics.success();
+    } else {
+      AppHaptics.error();
+    }
     setState(() {
       _submitting = false;
       _error = error ?? '';
@@ -64,7 +71,10 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = AppServices.instance.auth;
-    final isWide = MediaQuery.of(context).size.width >= 700;
+    final width = MediaQuery.sizeOf(context).width;
+    final isWide = width >= 700;
+    final side = contentGutter(context);
+    final compact = width < 340;
 
     return Scaffold(
       body: AmbientBackdrop(
@@ -83,11 +93,11 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 60, 20, 28),
+                  padding: EdgeInsets.fromLTRB(side, 60, side, 28),
                   child: ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: isWide ? 460 : double.infinity),
                     child: GlassPanel(
-                      padding: const EdgeInsets.all(22),
+                      padding: EdgeInsets.all(compact ? 18 : 22),
                       radius: 26,
                       child: Form(
                         key: _formKey,
@@ -100,7 +110,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             Center(
                               child: Text(
                                 _showSignup ? 'Create your account' : 'Welcome back',
-                                style: AppText.serif(24, weight: FontWeight.w600),
+                                style: AppText.serif(compact ? 22 : 24, weight: FontWeight.w600),
                               ),
                             ),
                             const SizedBox(height: 6),

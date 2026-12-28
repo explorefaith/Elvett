@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/haptics.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../data/models/models.dart';
 import '../../components/app_artwork.dart';
@@ -15,6 +16,7 @@ import '../../components/glass_button.dart';
 import '../../components/glass_icon_button.dart';
 import '../../components/glass_panel.dart';
 import '../../components/liquid_glass.dart';
+import '../../components/pressable.dart';
 import '../../components/rating_summary.dart';
 import '../../components/sample_badge.dart';
 
@@ -26,7 +28,7 @@ import '../../components/sample_badge.dart';
 
 /// Artwork, icon, name and rating at the top of the page.
 class ListingHeader extends StatelessWidget {
-  const ListingHeader({super.key, required this.app});
+  const ListingHeader({super.key, required this.app, this.heroTag});
 
   /// Space below the cover for the icon, title and rating row. It grows with
   /// the system text scale so a wrapped title never sits over the cover.
@@ -46,6 +48,9 @@ class ListingHeader extends StatelessWidget {
 
   final Application app;
 
+  /// Shared-element tag matching the discovery card that opened this page.
+  final String? heroTag;
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -54,6 +59,9 @@ class ListingHeader extends StatelessWidget {
         final total = constraints.maxHeight.isFinite ? constraints.maxHeight : heightFor(context);
         final band = _titleBand(context);
         final cover = math.max(0.0, math.min(width * 0.5, total - band));
+        final side = contentGutter(context);
+        final compact = width < 340;
+        final iconSize = compact ? 64.0 : 76.0;
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -69,12 +77,12 @@ class ListingHeader extends StatelessWidget {
             Align(
               alignment: Alignment.bottomLeft,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                padding: EdgeInsets.fromLTRB(side, 0, side, 16),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    AppIcon(url: app.displayIcon, name: app.name, size: 76, radiusRatio: 0.24),
-                    const SizedBox(width: 14),
+                    AppIcon(url: app.displayIcon, name: app.name, size: iconSize, radiusRatio: 0.24, heroTag: heroTag),
+                    SizedBox(width: compact ? 10 : 14),
                     Expanded(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -84,7 +92,7 @@ class ListingHeader extends StatelessWidget {
                             app.name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: AppText.serif(22, weight: FontWeight.w600),
+                            style: AppText.serif(compact ? 20 : 22, weight: FontWeight.w600),
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -94,18 +102,16 @@ class ListingHeader extends StatelessWidget {
                             style: AppText.caption(12, color: AppColors.muted),
                           ),
                           const SizedBox(height: 7),
-                          Row(
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              if (app.hasRatings) ...[
-                                Flexible(
-                                  child: RatingSummary(average: app.displayRating, count: app.displayRatingCount),
-                                ),
-                              ] else
+                              if (app.hasRatings)
+                                RatingSummary(average: app.displayRating, count: app.displayRatingCount)
+                              else
                                 Text('No ratings yet', style: AppText.sans(12, color: AppColors.ink)),
-                              if (app.hasDemoStats) ...[
-                                const SizedBox(width: 8),
-                                const SampleBadge(dense: true),
-                              ],
+                              if (app.hasDemoStats) const SampleBadge(dense: true),
                             ],
                           ),
                         ],
@@ -131,33 +137,57 @@ class ListingStats extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rating = app.displayRating;
+    final stats = <Widget>[
+      _Stat(
+        value: app.hasRatings ? rating.toStringAsFixed(1) : '—',
+        caption: app.hasRatings ? _count(app.displayRatingCount, 'rating') : 'Not rated yet',
+        icon: Icons.star_rounded,
+      ),
+      _Stat(
+        value: formatCount(app.displayDownloads),
+        caption: _count(app.displayDownloads, 'download'),
+        icon: Icons.download_rounded,
+      ),
+      _Stat(
+        value: formatCount(app.favouriteCount),
+        caption: _count(app.favouriteCount, 'saved'),
+        icon: Icons.bookmark_rounded,
+      ),
+      _Stat(value: formatSize(app.downloadSize), caption: 'download size', icon: Icons.inventory_2_outlined),
+    ];
     return GlassCard(
       padding: const EdgeInsets.fromLTRB(8, 14, 8, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              _Stat(
-                value: app.hasRatings ? rating.toStringAsFixed(1) : '—',
-                caption: app.hasRatings ? _count(app.displayRatingCount, 'rating') : 'Not rated yet',
-                icon: Icons.star_rounded,
-              ),
-              const _Divider(),
-              _Stat(
-                value: formatCount(app.displayDownloads),
-                caption: _count(app.displayDownloads, 'download'),
-                icon: Icons.download_rounded,
-              ),
-              const _Divider(),
-              _Stat(
-                value: formatCount(app.favouriteCount),
-                caption: _count(app.favouriteCount, 'saved'),
-                icon: Icons.bookmark_rounded,
-              ),
-              const _Divider(),
-              _Stat(value: formatSize(app.downloadSize), caption: 'download size', icon: Icons.inventory_2_outlined),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final scale = MediaQuery.textScalerOf(context).scale(1.0);
+              final compact = constraints.maxWidth < 330 || scale > 1.35;
+              if (!compact) {
+                return Row(
+                  children: [
+                    stats[0],
+                    const _Divider(),
+                    stats[1],
+                    const _Divider(),
+                    stats[2],
+                    const _Divider(),
+                    stats[3],
+                  ],
+                );
+              }
+              return Column(
+                children: [
+                  Row(children: [stats[0], const _Divider(), stats[1]]),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 10),
+                    child: Divider(height: 1, color: AppColors.lineSoft),
+                  ),
+                  Row(children: [stats[2], const _Divider(), stats[3]]),
+                ],
+              );
+            },
           ),
           if (app.hasDemoStats) ...[
             const SizedBox(height: 12),
@@ -196,25 +226,30 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Column(
-        children: [
-          Icon(icon, size: 16, color: AppColors.bronze),
-          const SizedBox(height: 5),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.serif(19, weight: FontWeight.w600),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            caption,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: AppText.caption(10.5, color: AppColors.muted),
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Column(
+          children: [
+            Icon(icon, size: 16, color: AppColors.bronze),
+            const SizedBox(height: 5),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: AppText.serif(19, weight: FontWeight.w600),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              caption,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: AppText.caption(10.5, color: AppColors.muted).copyWith(height: 1.25),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -374,8 +409,10 @@ class PressableChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return Pressable(
       onTap: onTap,
+      haptic: HapticLevel.selection,
+      scaleDown: 0.96,
       child: LiquidGlass(
         radius: 14,
         tone: LiquidGlassTone.light,
@@ -690,23 +727,29 @@ class InfoRow extends StatelessWidget {
     final style = AppText.sans(12.5, weight: emphasized ? FontWeight.w700 : FontWeight.w500, color: AppColors.ink);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 108,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 1),
-              child: Text(label, style: AppText.caption(12, color: AppColors.muted)),
-            ),
-          ),
-          Expanded(
-            child: selectable
-                ? SelectableText(value, textAlign: TextAlign.right, style: style)
-                : Text(value, textAlign: TextAlign.right, style: style),
-          ),
-          if (trailing != null) trailing!,
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final labelWidth = (constraints.maxWidth * 0.38).clamp(74.0, 108.0);
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: labelWidth,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: Text(label, style: AppText.caption(12, color: AppColors.muted)),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: selectable
+                    ? SelectableText(value, textAlign: TextAlign.right, style: style)
+                    : Text(value, textAlign: TextAlign.right, style: style),
+              ),
+              if (trailing != null) trailing!,
+            ],
+          );
+        },
       ),
     );
   }
@@ -727,17 +770,23 @@ class _PermissionsRowState extends State<_PermissionsRow> {
   @override
   Widget build(BuildContext context) {
     final count = widget.permissions.length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final labelWidth = (constraints.maxWidth * 0.38).clamp(74.0, 108.0);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
         InkWell(
-          onTap: () => setState(() => _open = !_open),
+          onTap: () {
+            AppHaptics.select();
+            setState(() => _open = !_open);
+          },
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 7),
             child: Row(
               children: [
                 SizedBox(
-                  width: 108,
+                  width: labelWidth,
                   child: Text('Permissions', style: AppText.caption(12, color: AppColors.muted)),
                 ),
                 Expanded(
@@ -774,7 +823,9 @@ class _PermissionsRowState extends State<_PermissionsRow> {
                 )
               : const SizedBox(width: double.infinity),
         ),
-      ],
+          ],
+        );
+      },
     );
   }
 }

@@ -3,163 +3,319 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/responsive.dart';
 import '../../data/models/models.dart';
+import 'app_card_waves.dart';
 import 'app_icon.dart';
-import 'liquid_glass.dart';
+import 'discovery_parts.dart';
+import 'hover_lift.dart';
 import 'pressable.dart';
-import 'sample_badge.dart';
-import 'stars.dart';
 
-/// Rating and download figures for a listing.
-///
-/// The numbers combine real activity with the listing's sample statistics; the
-/// badge in the tiles says so whenever sample data is part of what is shown.
+/// Rating and download figures for a listing, using the values the model
+/// exposes for the app.
 class AppStats extends StatelessWidget {
-  const AppStats({super.key, required this.app, this.starSize = 12, this.showDownloads = true});
+  const AppStats({super.key, required this.app, this.fontSize = 12.5, this.showDownloads = true});
 
   final Application app;
-  final double starSize;
+  final double fontSize;
   final bool showDownloads;
 
   @override
   Widget build(BuildContext context) {
     final rating = app.displayRating;
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Stars(rating: rating, size: starSize),
-          const SizedBox(width: 4),
-          Text(
-            app.hasRatings ? rating.toStringAsFixed(1) : 'New',
-            style: AppText.caption(10.5, color: AppColors.muted),
+    final textStyle = AppText.sans(fontSize, weight: FontWeight.w600, color: const Color(0xFF5F6470), height: 1.1);
+    final iconSize = fontSize + 2.5;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.star_rounded, size: iconSize + 1, color: const Color(0xFFD99A2B)),
+        const SizedBox(width: 3),
+        Text(app.hasRatings ? rating.toStringAsFixed(1) : 'New', style: textStyle),
+        if (showDownloads) ...[
+          SizedBox(width: fontSize * 0.4),
+          Container(
+            width: 2.5,
+            height: 2.5,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.faint.withValues(alpha: 0.85)),
           ),
-          if (showDownloads) ...[
-            const SizedBox(width: 8),
-            const Icon(Icons.download_rounded, size: 12, color: AppColors.muted),
-            const SizedBox(width: 2),
-            Text(formatCount(app.displayDownloads), style: AppText.caption(10.5, color: AppColors.muted)),
-          ],
+          SizedBox(width: fontSize * 0.4),
+          Icon(Icons.download_rounded, size: iconSize, color: AppColors.muted),
+          const SizedBox(width: 2.5),
+          Text(formatCount(app.displayDownloads), style: textStyle),
         ],
-      ),
+      ],
     );
   }
 }
 
-/// A square card for grids.
+/// A two-column discovery card matching the reference marketplace design.
+///
+/// Each card gets a soft app-tinted ambient surface, a rounded-square icon,
+/// an App/Game pill, a two-line title, developer name, real rating/download
+/// figures and a metadata-backed contextual badge. No figures or badges are
+/// invented: everything comes from [app] or the [section] it is shown in.
 class AppTile extends StatelessWidget {
-  const AppTile({super.key, required this.app, required this.onTap});
+  const AppTile({super.key, required this.app, required this.onTap, this.section, this.heroTag});
 
   final Application app;
   final VoidCallback onTap;
 
+  /// Discover section the card is being shown in, when known. Used only to
+  /// resolve a section-backed contextual badge.
+  final String? section;
+
+  /// Shared-element tag linking this card's icon to the listing page.
+  final String? heroTag;
+
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      child: LiquidGlass(
-        radius: 20,
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                AppIcon(url: app.displayIcon, name: app.name, size: 52, radiusRatio: 0.26),
-                const Spacer(),
-                _TypePill(isGame: app.isGame),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              app.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.sans(14, weight: FontWeight.w700),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              app.developerName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.caption(11, color: AppColors.muted),
-            ),
-            const Spacer(),
-            AppStats(app: app),
-            if (app.hasDemoStats) ...[
-              const SizedBox(height: 5),
-              const Align(
-                alignment: Alignment.centerRight,
-                child: SampleBadge(label: 'Sample figures', dense: true),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth.isFinite ? constraints.maxWidth : 170.0;
+        final compact = width < 150;
+        final wide = width >= 240;
+        final padding = compact ? 12.0 : (wide ? 18.0 : 16.0);
+        final iconSize = compact ? 50.0 : (wide ? 64.0 : 60.0);
+        final titleSize = compact ? 16.0 : (wide ? 20.0 : 19.0);
+        final devSize = compact ? 12.0 : (wide ? 14.5 : 14.0);
+        final statsSize = compact ? 11.5 : (wide ? 13.5 : 13.0);
+        final badgeSize = compact ? 11.0 : (wide ? 12.5 : 12.0);
+        final categorySize = compact ? 11.0 : (wide ? 12.5 : 12.0);
+        final badge = resolveAppBadge(app, section: section);
+
+        return HoverLift(
+          builder: (context, hovered) {
+            final animate = !AppMotion.reduced(context);
+            final badgeWidget = badge == null
+                ? null
+                : AnimatedSwitcher(
+                    duration: animate ? AppMotion.fast : Duration.zero,
+                    switchInCurve: AppMotion.ease,
+                    switchOutCurve: AppMotion.ease,
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: ScaleTransition(
+                        scale: Tween<double>(begin: 0.94, end: 1).animate(animation),
+                        child: child,
+                      ),
+                    ),
+                    child: ContextBadge(
+                      key: ValueKey('${badge.kind.name}-${badge.label}'),
+                      info: badge,
+                      fontSize: badgeSize,
+                    ),
+                  );
+            return Pressable(
+              onTap: onTap,
+              hoverScale: 1.0,
+              scaleDown: 0.975,
+              child: AppCardSurface(
+                seed: app.id,
+                hint: '${app.name} ${app.categoryName} ${app.appType}',
+                radius: 24,
+                padding: EdgeInsets.all(padding),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AnimatedScale(
+                          scale: hovered && animate ? 1.05 : 1,
+                          duration: animate ? const Duration(milliseconds: 220) : Duration.zero,
+                          curve: AppMotion.ease,
+                          child: AppIcon(
+                            url: app.displayIcon,
+                            name: app.name,
+                            size: iconSize,
+                            radiusRatio: 0.27,
+                            heroTag: heroTag,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.topRight,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.topRight,
+                              child: AppTypeBadge(isGame: app.isGame, fontSize: categorySize),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: compact ? 10 : 12),
+                    Text(
+                      app.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.sans(
+                        titleSize,
+                        weight: FontWeight.w600,
+                        height: 1.22,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      app.developerName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.sans(devSize, weight: FontWeight.w500, color: AppColors.muted, height: 1.25),
+                    ),
+                    const Spacer(),
+                    LayoutBuilder(
+                      builder: (context, rowConstraints) {
+                        return Row(
+                          children: [
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: AppStats(app: app, fontSize: statsSize),
+                                ),
+                              ),
+                            ),
+                            if (badgeWidget != null) ...[
+                              const SizedBox(width: 4),
+                              ConstrainedBox(
+                                constraints: BoxConstraints(maxWidth: rowConstraints.maxWidth * 0.52),
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerRight,
+                                    child: badgeWidget,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
-            ],
-          ],
-        ),
-      ),
+            );
+          },
+        );
+      },
     );
   }
 }
 
-/// A wide card for horizontal rows: icon on the left, name and figures on the right.
+/// A wide card for horizontal discovery rows: icon on the left, name, figures
+/// and the contextual badge on the right, on the same ambient surface.
 class WideAppTile extends StatelessWidget {
-  const WideAppTile({super.key, required this.app, required this.onTap, this.width = 252});
+  const WideAppTile({super.key, required this.app, required this.onTap, this.width = 272, this.section, this.heroTag});
 
   final Application app;
   final VoidCallback onTap;
   final double width;
+  final String? section;
+  final String? heroTag;
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      child: LiquidGlass(
-        width: width,
-        radius: 20,
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            AppIcon(url: app.displayIcon, name: app.name, size: 56, radiusRatio: 0.26),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    app.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.sans(14, weight: FontWeight.w700),
+    final badge = resolveAppBadge(app, section: section);
+    return HoverLift(
+      builder: (context, hovered) {
+        final animate = !AppMotion.reduced(context);
+        return Pressable(
+          onTap: onTap,
+          hoverScale: 1.0,
+          scaleDown: 0.975,
+          child: AppCardSurface(
+            width: width,
+            seed: app.id,
+            hint: '${app.name} ${app.categoryName} ${app.appType}',
+            radius: 24,
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                AnimatedScale(
+                  scale: hovered && animate ? 1.05 : 1,
+                  duration: animate ? const Duration(milliseconds: 220) : Duration.zero,
+                  curve: AppMotion.ease,
+                  child: AppIcon(url: app.displayIcon, name: app.name, size: 58, radiusRatio: 0.27, heroTag: heroTag),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              app.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.sans(15.5, weight: FontWeight.w600, height: 1.22, letterSpacing: -0.2),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: AppTypeBadge(isGame: app.isGame, fontSize: 10.5),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        app.developerName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.sans(12, weight: FontWeight.w500, color: AppColors.muted, height: 1.25),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: AppStats(app: app, fontSize: 11.5),
+                              ),
+                            ),
+                          ),
+                          if (badge != null) ...[
+                            const SizedBox(width: 4),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 92),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerRight,
+                                child: ContextBadge(info: badge, fontSize: 10.5, dense: true),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    app.developerName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.caption(11, color: AppColors.muted),
-                  ),
-                  const SizedBox(height: 6),
-                  AppStats(app: app),
-                  if (app.hasDemoStats) ...[
-                    const SizedBox(height: 5),
-                    const SampleBadge(label: 'Sample figures', dense: true),
-                  ],
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
 
-/// A ranked row, for lists where the position itself is the point.
+/// A ranked row for lists where the position itself is the point.
 class RankedAppTile extends StatelessWidget {
   const RankedAppTile({
     super.key,
@@ -167,6 +323,8 @@ class RankedAppTile extends StatelessWidget {
     required this.rank,
     required this.onTap,
     required this.metric,
+    this.section,
+    this.heroTag,
   });
 
   final Application app;
@@ -176,103 +334,134 @@ class RankedAppTile extends StatelessWidget {
   /// The figure the list is ranked by, already formatted ("1.2k downloads").
   final String Function(Application app) metric;
 
+  final String? section;
+  final String? heroTag;
+
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      child: LiquidGlass(
-        radius: 20,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 26,
-              child: Text(
-                '$rank',
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                style: AppText.serif(20, weight: FontWeight.w600, color: AppColors.bronze),
-              ),
-            ),
-            const SizedBox(width: 10),
-            AppIcon(url: app.displayIcon, name: app.name, size: 46, radiusRatio: 0.26),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 3,
-              child: Text(
-                app.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.sans(14, weight: FontWeight.w700),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              flex: 2,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 150),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      metric(app),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.sans(12.5, weight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 2),
-                    AppStats(app: app, starSize: 11, showDownloads: false),
-                    if (app.hasDemoStats) ...[
-                      const SizedBox(height: 4),
-                      const SampleBadge(dense: true),
-                    ],
-                  ],
+    final badge = resolveAppBadge(app, section: section);
+    return HoverLift(
+      builder: (context, hovered) {
+        final animate = !AppMotion.reduced(context);
+        return Pressable(
+          onTap: onTap,
+          hoverScale: 1.0,
+          scaleDown: 0.98,
+          child: AppCardSurface(
+            seed: app.id,
+            hint: '${app.name} ${app.categoryName} ${app.appType}',
+            radius: 24,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 24,
+                  child: Text(
+                    '$rank',
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    style: AppText.serif(20, weight: FontWeight.w600, color: AppColors.bronze),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                AnimatedScale(
+                  scale: hovered && animate ? 1.05 : 1,
+                  duration: animate ? const Duration(milliseconds: 220) : Duration.zero,
+                  curve: AppMotion.ease,
+                  child: AppIcon(url: app.displayIcon, name: app.name, size: 46, radiusRatio: 0.27, heroTag: heroTag),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 3,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        app.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.sans(14.5, weight: FontWeight.w600, height: 1.22),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        app.developerName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.sans(11.5, weight: FontWeight.w500, color: AppColors.muted, height: 1.25),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  flex: 2,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 150),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          metric(app),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.sans(12.5, weight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 2),
+                        AppStats(app: app, fontSize: 11, showDownloads: false),
+                        if (badge != null) ...[
+                          const SizedBox(height: 4),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: ContextBadge(info: badge, fontSize: 10, dense: true),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
 
-class _TypePill extends StatelessWidget {
-  const _TypePill({required this.isGame});
-
-  final bool isGame;
-
-  @override
-  Widget build(BuildContext context) {
-    return LiquidGlass(
-      radius: 9,
-      tone: LiquidGlassTone.light,
-      elevated: false,
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      child: Text(
-        isGame ? 'Game' : 'App',
-        style: AppText.label(9, color: isGame ? AppColors.bronze : AppColors.inkSoft),
-      ),
-    );
-  }
-}
-
-/// Grid metrics for [AppTile] at any screen width: two columns on a phone, more
-/// on wider screens, and a tile height that always fits the card's content.
+/// Grid metrics for [AppTile] at any screen width.
+///
+/// Phones and tablets show two columns, very small screens fall back to one,
+/// and desktop widths grow to three or four columns. Card height adapts to the
+/// cell width on phones and caps out on wider cards so proportions stay
+/// balanced instead of turning into giant squares.
 SliverGridDelegateWithFixedCrossAxisCount appGridDelegate(BuildContext context) {
   final width = screenWidth(context);
   final scale = textScale(context).clamp(1.0, 2.0);
-  final columns = width < 300 ? 1 : width < 480 ? 2 : width < 700 ? 3 : width < 1000 ? 4 : 5;
-  final page = math.min(width, 1180.0);
-  final side = width > 1260 ? (width - 1180) / 2 : 20.0;
-  final usable = page - side * 2 - 12.0 * (columns - 1);
+  final columns = width < 300
+      ? 1
+      : width < 1024
+          ? 2
+          : width < 1360
+              ? 3
+              : 4;
+  const gap = 14.0;
+  final side = pageSideInset(context);
+  final usable = width - side * 2 - gap * (columns - 1);
   final cell = math.max(80.0, usable / columns);
-  final height = math.max(cell * 1.08, 168.0 + 72.0 * (scale - 1.0));
+  final compact = cell < 150;
+  final base = compact ? 184.0 : 204.0;
+  final minHeight = base + 100.0 * (scale - 1.0);
+  final cap = (compact ? 210.0 : 252.0) + 100.0 * (scale - 1.0);
+  final height = math.max(minHeight, math.min(cell * 1.1, cap));
   return SliverGridDelegateWithFixedCrossAxisCount(
     crossAxisCount: columns,
-    crossAxisSpacing: 12,
-    mainAxisSpacing: 12,
+    crossAxisSpacing: gap,
+    mainAxisSpacing: gap,
     childAspectRatio: cell / height,
   );
 }

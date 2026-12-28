@@ -1,5 +1,7 @@
 import 'package:elvett/core/theme/app_theme.dart';
 import 'package:elvett/ui/components/app_tile.dart';
+import 'package:elvett/ui/components/discovery_parts.dart';
+import 'package:elvett/ui/components/glass_chip.dart';
 import 'package:elvett/ui/screens/catalog_list/catalog_list_screen.dart';
 import 'package:elvett/ui/screens/details/details_screen.dart';
 import 'package:elvett/ui/screens/home/home_screen.dart';
@@ -56,16 +58,14 @@ void main() {
         expect(find.text(title), findsOneWidget, reason: title);
         expect(tester.takeException(), isNull, reason: 'overflow at $title');
       }
-      await tester.scrollUntilVisible(find.textContaining('illustrative preview data'), 220, scrollable: scrollable);
-      await tester.pump();
-      expect(find.textContaining('illustrative preview data'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets('tiles label sample figures', (tester) async {
+  testWidgets('tiles show contextual badges instead of sample figures', (tester) async {
     await pumpHome(tester, const Size(390, 900));
-    expect(find.text('Sample figures'), findsWidgets);
+    expect(find.text('Sample figures'), findsNothing);
+    expect(find.byType(ContextBadge), findsWidgets);
   });
 
   testWidgets('scrolling surfaces avoid backdrop blur layers', (tester) async {
@@ -98,8 +98,8 @@ void main() {
     expect(find.byType(CatalogListScreen), findsOneWidget);
     expect(find.text('Listings in Weather'), findsOneWidget);
     // The category list offers its own orderings.
-    expect(find.text('Popular'), findsOneWidget);
-    expect(find.text('Newest'), findsOneWidget);
+    expect(find.widgetWithText(GlassChip, 'Popular'), findsOneWidget);
+    expect(find.widgetWithText(GlassChip, 'Newest'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
