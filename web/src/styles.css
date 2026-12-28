@@ -837,7 +837,7 @@ button {
   margin-bottom: 1.2rem;
   padding: 0.8rem 0.95rem;
   border: 1px solid;
-  border-radius: 2px;
+  border-radius: 14px;
   font-size: 0.84rem;
   line-height: 1.58;
 }
@@ -1161,9 +1161,11 @@ button {
 
 .dev-card__note {
   margin: 0;
-  padding: 0.9rem 1rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--glass-border);
   border-left: 2px solid var(--bronze);
-  background: var(--paper);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.55);
   color: var(--ink-soft);
   font-size: 0.82rem;
   line-height: 1.62;
@@ -3766,6 +3768,22 @@ body {
 
 .signed-bar {
   border-radius: 18px;
+}
+
+/* Cards nested inside another glass panel stay flat and quiet so borders do
+   not stack with their own shadows. */
+.access-panel .signed-bar,
+.access-panel .dev-card {
+  border: 1px solid rgba(20, 20, 20, 0.07);
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 1px 0 #ffffff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.dev-card {
+  overflow: hidden;
+  padding: clamp(1.1rem, 2.4vw, 1.5rem);
 }
 
 .manager-summary,
