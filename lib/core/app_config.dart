@@ -1,13 +1,16 @@
 class AppConfig {
   const AppConfig._();
 
+  // Public Android client values: the anon key is protected by Supabase RLS and
+  // safe to ship in the APK. Override at build time with --dart-define when
+  // pointing the app at another project.
   static const supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: 'https://placeholder.supabase.co',
+    defaultValue: 'https://khoksxqelgrnxsbgwvcb.supabase.co',
   );
   static const supabaseAnonKey = String.fromEnvironment(
     'SUPABASE_ANON_KEY',
-    defaultValue: 'not-configured',
+    defaultValue: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtob2tzeHFlbGdybnhzYmd3dmNiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMTYyMTUsImV4cCI6MjExMzc5MjIxNX0.DkP7SfZEVGk6YhNX2wwqRglr3Ed3tzy_6hTnYqkaD0g',
   );
   static const portalApiUrl = String.fromEnvironment(
     'PORTAL_API_URL',
