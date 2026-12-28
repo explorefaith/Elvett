@@ -66,8 +66,11 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
       onExit: (_) {
         if (_hovered) setState(() => _hovered = false);
       },
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: Semantics(
+        button: interactive,
+        enabled: interactive,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
         onTapDown: (_) => _down(),
         onTapUp: (_) => _up(),
         onTapCancel: _up,
@@ -83,11 +86,12 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
                 AppHaptics.fire(widget.haptic);
                 widget.onLongPress?.call();
               },
-        child: AnimatedScale(
-          scale: hoverScale,
-          duration: reduced ? Duration.zero : AppMotion.fast,
-          curve: AppMotion.ease,
-          child: ScaleTransition(scale: _scale, child: widget.child),
+          child: AnimatedScale(
+            scale: hoverScale,
+            duration: reduced ? Duration.zero : AppMotion.fast,
+            curve: AppMotion.ease,
+            child: ScaleTransition(scale: _scale, child: widget.child),
+          ),
         ),
       ),
     );

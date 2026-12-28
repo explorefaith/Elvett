@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_spacing.dart';
 import 'liquid_glass.dart';
 
 /// A liquid-glass surface in the app's style.
@@ -8,7 +9,7 @@ class GlassPanel extends StatelessWidget {
     super.key,
     required this.child,
     this.padding,
-    this.radius = 20,
+    this.radius = AppRadius.lg,
     this.tone = LiquidGlassTone.light,
     this.elevated = true,
     this.width,
@@ -34,7 +35,7 @@ class GlassPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LiquidGlass(
-      padding: padding ?? const EdgeInsets.all(16),
+      padding: padding ?? AppSpacing.cardPadding,
       radius: radius,
       tone: tone,
       elevated: elevated,

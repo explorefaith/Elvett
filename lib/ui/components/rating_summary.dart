@@ -18,13 +18,13 @@ class RatingSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     return FittedBox(
       fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Stars(rating: average, size: 16, count: 5),
           const SizedBox(width: 6),
-          Text('${average.toStringAsFixed(1)} ($count)', style: AppText.sans(12, color: AppColors.ink)),
+          Text('${average.toStringAsFixed(1)} ($count)', style: AppText.sans(12, color: AppColors.textPrimary)),
         ],
       ),
     );

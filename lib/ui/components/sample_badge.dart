@@ -24,7 +24,7 @@ class SampleBadge extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: dense ? 6 : 8, vertical: dense ? 2 : 3),
       child: Text(
         label,
-        style: AppText.label(dense ? 8.5 : 9.5, color: AppColors.muted).copyWith(letterSpacing: 0.3),
+        style: AppText.label(dense ? 8.5 : 9.5, color: AppColors.textMuted).copyWith(letterSpacing: 0.3),
       ),
     );
   }

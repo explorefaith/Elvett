@@ -21,12 +21,13 @@ class AppArtwork extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!app.hasArtwork) {
-      return _Wash(app: app, iconScale: iconScale);
+      return ExcludeSemantics(child: _Wash(app: app, iconScale: iconScale));
     }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth.isFinite ? constraints.maxWidth : MediaQuery.sizeOf(context).width;
-        return Stack(
+    return ExcludeSemantics(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth.isFinite ? constraints.maxWidth : MediaQuery.sizeOf(context).width;
+          return Stack(
           fit: StackFit.expand,
           children: [
             const _WashBackground(),
@@ -39,10 +40,11 @@ class AppArtwork extends StatelessWidget {
               fadeInCurve: Curves.easeOut,
               placeholder: (_, _) => const SizedBox.shrink(),
               errorWidget: (_, _, _) => _Wash(app: app, iconScale: iconScale),
-            ),
-          ],
-        );
-      },
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -57,7 +59,7 @@ class _WashBackground extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.centerRight,
-          colors: [Color(0xFFF4F7FB), Color(0xFFFBFCFE), AppColors.white],
+          colors: [AppColors.glassTint, AppColors.surface, AppColors.surface],
           stops: [0, 0.55, 1],
         ),
       ),
@@ -91,7 +93,7 @@ class _Wash extends StatelessWidget {
                 height: size,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.ink.withValues(alpha: 0.04),
+                  color: AppColors.textPrimary.withValues(alpha: 0.04),
                 ),
               ),
             ),

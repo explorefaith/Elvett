@@ -3,7 +3,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/app_services.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_scroll.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/responsive.dart';
@@ -38,7 +40,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   List<Application> _saved = [];
   bool _loadingSaved = false;
-  String _versionName = '0.6.0';
+  bool _signingOut = false;
+  String _versionName = '0.6.1';
   String _downloadsSummary = '';
 
   @override
@@ -110,7 +113,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final maxHeight = MediaQuery.sizeOf(dialogContext).height * 0.82;
         return Dialog(
           backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.lg),
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: 440, maxHeight: maxHeight),
             child: GlassPanel(
@@ -157,6 +160,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       },
     );
     if (saved != true) return;
+    _toast('Saving profile…');
     final error = await _auth.updateProfile(
       displayName: nameCtrl.text.trim(),
       bio: bioCtrl.text.trim(),
@@ -166,9 +170,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _signOut() async {
+    if (_signingOut) return;
+    setState(() => _signingOut = true);
     await _auth.signOut();
     if (!mounted) return;
-    setState(() => _saved = []);
+    setState(() {
+      _signingOut = false;
+      _saved = [];
+    });
     _toast('Signed out.');
   }
 
@@ -195,39 +204,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
       physics: appScrollPhysics,
       slivers: [
         StickyPageTitleHeader(
-          title: 'You',
-          subtitle: signedIn
-              ? 'Your saved apps, reviews and queue in one place.'
-              : 'Sign in to keep your library in sync.',
+          title: 'Profile',
+          subtitle: signedIn ? 'Saved apps, reviews and downloads.' : 'Sign in to sync your library.',
           side: side,
         ),
         SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.fromLTRB(side, 8, side, 0),
+            padding: EdgeInsets.fromLTRB(side, AppSpacing.xs, side, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                   if (!signedIn)
                     GlassPanel(
-                      padding: const EdgeInsets.all(20),
+                      padding: const EdgeInsets.all(AppSpacing.lg),
                       child: Column(
                         children: [
                           const LiquidGlass(
                             width: 72,
                             height: 72,
-                            radius: 24,
+                            radius: AppRadius.xl,
                             elevated: false,
-                            child: Center(child: Icon(Icons.person_outline_rounded, size: 34, color: AppColors.bronze)),
+                            child: Center(
+                              child: Icon(AppIcons.profile, size: 34, color: AppColors.brand),
+                            ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpacing.sm),
                           Text('Welcome to Elvett', style: AppText.serif(19, weight: FontWeight.w600)),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: AppSpacing.xs),
                           Text(
-                            'Create an account to save apps, write reviews and get your own download queue.',
+                            'Save apps, write reviews and track downloads.',
                             textAlign: TextAlign.center,
-                            style: AppText.caption(12, color: AppColors.muted),
+                            style: AppText.caption(12, color: AppColors.textMuted),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpacing.md),
                           GlassButton(
                             text: 'Sign in or create account',
                             onPressed: _openAuth,
@@ -237,7 +246,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     )
                   else
                     GlassPanel(
-                      padding: const EdgeInsets.all(18),
+                      padding: const EdgeInsets.all(AppSpacing.md),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -253,11 +262,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     _initial(profile?.displayName.isNotEmpty == true
                                         ? profile!.displayName
                                         : (_auth.email ?? 'E')),
-                                    style: AppText.serif(22, weight: FontWeight.w600, color: AppColors.bronze),
+                                    style: AppText.serif(22, weight: FontWeight.w600, color: AppColors.brand),
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: AppSpacing.sm),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -275,7 +284,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       _auth.email ?? '',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: AppText.caption(12, color: AppColors.muted),
+                                      style: AppText.caption(12, color: AppColors.textMuted),
                                     ),
                                   ],
                                 ),
@@ -283,8 +292,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ],
                           ),
                           if ((profile?.bio ?? '').isNotEmpty) ...[
-                            const SizedBox(height: 12),
-                            Text(profile!.bio!, style: AppText.sans(13, color: AppColors.inkSoft)),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(profile!.bio!, style: AppText.sans(13, color: AppColors.textSecondary)),
                           ],
                           const SizedBox(height: 14),
                           ResponsiveActions(
@@ -292,13 +301,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               text: 'Edit profile',
                               style: GlassButtonStyle.secondary,
                               height: 44,
-                              onPressed: _editProfile,
+                              onPressed: _signingOut ? null : _editProfile,
                             ),
                             trailing: GlassButton(
-                              text: 'Sign out',
+                              text: _signingOut ? 'Signing out…' : 'Sign out',
                               style: GlassButtonStyle.secondary,
                               height: 44,
-                              onPressed: _signOut,
+                              onPressed: _signingOut ? null : _signOut,
                             ),
                           ),
                           const SizedBox(height: 14),
@@ -312,7 +321,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ],
                       ),
                     ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: AppSpacing.lg),
                   SectionHeader(
                     title: 'Saved for later',
                     subtitle: signedIn ? 'Apps you bookmarked' : null,
@@ -327,7 +336,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               padding: EdgeInsets.fromLTRB(side, 6, side, 0),
               child: Text(
                 'Sign in to see the apps you saved.',
-                style: AppText.sans(13, color: AppColors.muted),
+                style: AppText.sans(13, color: AppColors.textMuted),
               ),
             ),
           )
@@ -348,7 +357,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               padding: EdgeInsets.fromLTRB(side, 6, side, 0),
               child: Text(
                 'No saved apps yet. Tap the bookmark on an app to keep it here.',
-                style: AppText.sans(13, color: AppColors.muted),
+                style: AppText.sans(13, color: AppColors.textMuted),
               ),
             ),
           )
@@ -377,27 +386,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.fromLTRB(side, 26, side, 0),
-            child: GlassPanel(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('About Elvett', style: AppText.serif(17, weight: FontWeight.w600)),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Elvett $_versionName · A quiet marketplace for Android apps and games.',
-                    style: AppText.caption(12, color: AppColors.muted),
-                  ),
-                  const SizedBox(height: 10),
-                  GlassButton(
+            padding: EdgeInsets.fromLTRB(side, AppSpacing.lg, side, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Divider(height: 1, color: AppColors.borderSubtle),
+                const SizedBox(height: AppSpacing.md),
+                Text('About Elvett', style: AppText.serif(17, weight: FontWeight.w600)),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Elvett $_versionName · A quiet marketplace for Android apps and games.',
+                  style: AppText.caption(12, color: AppColors.textMuted),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: GlassButton(
                     text: 'Visit elvett.vercel.app',
                     style: GlassButtonStyle.secondary,
+                    width: 220,
                     height: 40,
                     onPressed: () => _openUrl('https://elvett.vercel.app'),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -425,14 +437,14 @@ class _Stat extends StatelessWidget {
         children: [
           FittedBox(
             fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: Text(value, maxLines: 1, style: AppText.serif(20, weight: FontWeight.w600)),
           ),
           const SizedBox(height: 1),
           FittedBox(
             fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(label, maxLines: 1, style: AppText.caption(11, color: AppColors.muted)),
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(label, maxLines: 1, style: AppText.caption(11, color: AppColors.textMuted)),
           ),
         ],
       ),

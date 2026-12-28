@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../core/app_services.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_scroll.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
@@ -101,7 +103,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       slivers: [
         StickyPageTitleHeader(
           title: 'Downloads',
-          subtitle: 'Verified APKs are checksum-checked and installed automatically.',
+          subtitle: 'Verified APKs, checked before install.',
           side: side,
         ),
         if (sorted.isEmpty)
@@ -134,7 +136,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final isPaused = record.status == DownloadRecord.paused;
 
     return LiquidGlass(
-      radius: 20,
+      radius: AppRadius.lg,
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -158,7 +160,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                       'v${record.versionName} · ${formatSize(record.sizeBytes)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppText.caption(11, color: AppColors.muted),
+                      style: AppText.caption(11, color: AppColors.textMuted),
                     ),
                   ],
                 ),
@@ -166,7 +168,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
               if (record.applicationId.isNotEmpty) ...[
                 const SizedBox(width: 8),
                 GlassIconButton(
-                  icon: Icons.chevron_right_rounded,
+                  icon: AppIcons.next,
                   size: 36,
                   tooltip: 'Open app page',
                   onPressed: () => Navigator.of(context).push(
@@ -184,7 +186,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
               isPaused
                   ? 'Paused · ${formatSize(record.downloadedBytes)} of ${formatSize(record.sizeBytes)}'
                   : '${formatSize(record.downloadedBytes)} of ${formatSize(record.sizeBytes)} · ${(record.progress * 100).clamp(0, 100).toStringAsFixed(0)}%',
-              style: AppText.caption(11, color: AppColors.muted),
+              style: AppText.caption(11, color: AppColors.textMuted),
             ),
           ],
           if ((record.message ?? '').isNotEmpty &&
@@ -195,7 +197,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
               record.message!,
               style: AppText.caption(
                 11,
-                color: record.status == DownloadRecord.failed ? AppColors.danger : AppColors.muted,
+                color: record.status == DownloadRecord.failed ? AppColors.danger : AppColors.textMuted,
               ),
             ),
           ],
@@ -304,7 +306,7 @@ class _SmallButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         child: Text(
           label,
-          style: AppText.label(11, color: AppColors.ink),
+          style: AppText.label(11, color: AppColors.textPrimary),
         ),
       ),
     );

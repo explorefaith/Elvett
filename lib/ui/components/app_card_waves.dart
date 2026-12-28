@@ -2,6 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_colors.dart';
+
 /// Soft, app-tinted ambient artwork for a discovery card.
 ///
 /// The palette is chosen deterministically from [seed] (the application id)
@@ -63,8 +65,8 @@ class AppCardSurface extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: borderRadius,
         boxShadow: const [
-          BoxShadow(color: Color(0x14141414), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -6),
-          BoxShadow(color: Color(0x0D000000), blurRadius: 5, offset: Offset(0, 2)),
+          BoxShadow(color: AppColors.shadow, blurRadius: 24, offset: Offset(0, 10), spreadRadius: -6),
+          BoxShadow(color: AppColors.shadowSoft, blurRadius: 5, offset: Offset(0, 2)),
         ],
       ),
       child: ClipRRect(
@@ -219,9 +221,9 @@ class _AmbientPainter extends CustomPainter {
         Offset.zero,
         Offset(w, h),
         [
-          Color.lerp(palette.base, const Color(0xFFFFFFFF), 0.35)!,
+          Color.lerp(palette.base, AppColors.white, 0.35)!,
           palette.base,
-          Color.lerp(palette.base, const Color(0xFFFFFFFF), 0.20)!,
+          Color.lerp(palette.base, AppColors.white, 0.20)!,
         ],
         const [0, 0.55, 1],
       );

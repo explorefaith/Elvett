@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 
 /// A lightweight shimmer placeholder. The sweep is a single repeating
@@ -49,8 +50,8 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    final base = Theme.of(context).brightness == Brightness.light ? const Color(0xFFE6EBF2) : const Color(0xFF4A4A4A);
-    final highlight = Theme.of(context).brightness == Brightness.light ? const Color(0xFFF7F9FC) : const Color(0xFF5C5C5C);
+    final base = AppColors.skeletonBase;
+    final highlight = AppColors.skeletonHighlight;
     final borderRadius = BorderRadius.circular(widget.radius);
     final reduced = AppMotion.reduced(context);
 

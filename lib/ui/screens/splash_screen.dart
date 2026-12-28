@@ -50,7 +50,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 child: Text(
                   'A quiet marketplace for Android apps and games.',
                   textAlign: TextAlign.center,
-                  style: AppText.caption(12, color: AppColors.muted),
+                  style: AppText.caption(12, color: AppColors.textMuted),
                 ),
               ),
             ],

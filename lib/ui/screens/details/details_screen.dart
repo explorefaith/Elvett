@@ -6,7 +6,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/app_services.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_scroll.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
@@ -315,13 +317,13 @@ class _DetailsScreenState extends State<DetailsScreen> {
           final maxHeight = MediaQuery.sizeOf(dialogContext).height * 0.82;
           return Dialog(
             backgroundColor: Colors.transparent,
-            insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.lg),
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: 440, maxHeight: maxHeight),
               child: GlassPanel(
                 tone: LiquidGlassTone.strong,
-                radius: 26,
-                padding: const EdgeInsets.all(20),
+                radius: AppRadius.xxl,
+                padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -339,7 +341,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Your rating', style: AppText.caption(11, color: AppColors.muted)),
+                            Text('Your rating', style: AppText.caption(11, color: AppColors.textMuted)),
                             const SizedBox(height: 4),
                             LayoutBuilder(
                               builder: (context, constraints) {
@@ -349,19 +351,24 @@ class _DetailsScreenState extends State<DetailsScreen> {
                                   runSpacing: 6,
                                   children: List.generate(5, (i) {
                                     final selected = i < rating;
-                                    return Pressable(
-                                      onTap: () => setDialogState(() => rating = i + 1),
-                                      child: LiquidGlass(
-                                        width: starSize,
-                                        height: starSize,
-                                        radius: starSize / 2,
-                                        tone: LiquidGlassTone.light,
-                                        elevated: false,
-                                        child: Center(
-                                          child: Icon(
-                                            selected ? Icons.star_rounded : Icons.star_outline_rounded,
-                                            color: AppColors.bronze,
-                                            size: starSize * 0.58,
+                                    return Semantics(
+                                      button: true,
+                                      selected: selected,
+                                      label: '${i + 1} ${i == 0 ? 'star' : 'stars'}',
+                                      child: Pressable(
+                                        onTap: () => setDialogState(() => rating = i + 1),
+                                        child: LiquidGlass(
+                                          width: starSize,
+                                          height: starSize,
+                                          radius: starSize / 2,
+                                          tone: LiquidGlassTone.light,
+                                          elevated: false,
+                                          child: Center(
+                                            child: Icon(
+                                              selected ? Icons.star_rounded : Icons.star_outline_rounded,
+                                              color: AppColors.brand,
+                                              size: starSize * 0.58,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -381,7 +388,10 @@ class _DetailsScreenState extends State<DetailsScreen> {
                             ),
                             if (error.isNotEmpty) ...[
                               const SizedBox(height: 10),
-                              Text(error, style: AppText.caption(11, color: AppColors.danger)),
+                              Semantics(
+                                liveRegion: true,
+                                child: Text(error, style: AppText.caption(11, color: AppColors.danger)),
+                              ),
                             ],
                           ],
                         ),
@@ -455,7 +465,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
     final headerHeight = ListingHeader.heightFor(context);
     _stickyThreshold = headerHeight + 110;
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.surface,
       body: AmbientBackdrop(
         child: Stack(
           children: [
@@ -467,12 +477,12 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   pinned: true,
                   elevation: 0,
                   scrolledUnderElevation: 0,
-                  backgroundColor: AppColors.white,
+                  backgroundColor: AppColors.surface,
                   surfaceTintColor: Colors.transparent,
                   expandedHeight: headerHeight,
                   leading: Center(
                     child: GlassIconButton(
-                      icon: Icons.arrow_back_rounded,
+                      icon: AppIcons.back,
                       size: 40,
                       tooltip: 'Back',
                       onPressed: () => Navigator.of(context).maybePop(),
@@ -488,14 +498,14 @@ class _DetailsScreenState extends State<DetailsScreen> {
                       ? null
                       : [
                           GlassIconButton(
-                            icon: _saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                            icon: _saved ? AppIcons.bookmarked : AppIcons.bookmark,
                             size: 40,
                             tooltip: 'Save',
                             onPressed: _toggleSaved,
                           ),
                           const SizedBox(width: 8),
                           GlassIconButton(
-                            icon: Icons.share_outlined,
+                            icon: AppIcons.share,
                             size: 40,
                             tooltip: 'Share',
                             onPressed: _share,
@@ -579,7 +589,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                                 action.subtitle,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppText.caption(11, color: AppColors.muted),
+                                style: AppText.caption(11, color: AppColors.textMuted),
                               ),
                             ],
                           ),
@@ -614,7 +624,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
         label: 'Open',
         subtitle: 'Installed · v${app.versionName}',
         onPressed: _installOrOpen,
-        icon: const Icon(Icons.open_in_new_rounded),
+        icon: const Icon(AppIcons.openExternal),
       );
     }
     if (record != null && (record.status == DownloadRecord.running || record.status == DownloadRecord.queued)) {
@@ -625,7 +635,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
             ? 'Queued for download…'
             : 'Downloading $percent% · ${formatSize(record.sizeBytes)}',
         onPressed: () => _downloads.pause(record.id),
-        icon: const Icon(Icons.pause_rounded),
+        icon: const Icon(AppIcons.pause),
       );
     }
     if (record != null && record.status == DownloadRecord.paused) {
@@ -634,7 +644,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
         label: 'Resume',
         subtitle: 'Paused · $percent%',
         onPressed: _installOrOpen,
-        icon: const Icon(Icons.play_arrow_rounded),
+        icon: const Icon(AppIcons.play),
       );
     }
     if (record != null && record.status == DownloadRecord.failed) {
@@ -642,7 +652,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
         label: 'Retry',
         subtitle: record.message ?? 'Download failed',
         onPressed: _installOrOpen,
-        icon: const Icon(Icons.refresh_rounded),
+        icon: const Icon(AppIcons.retry),
       );
     }
     if (record != null && record.status == DownloadRecord.completed) {
@@ -650,7 +660,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
         label: 'Install APK',
         subtitle: 'Verified · ${formatSize(record.sizeBytes)}',
         onPressed: _installOrOpen,
-        icon: const Icon(Icons.install_mobile_rounded),
+        icon: const Icon(AppIcons.install),
       );
     }
     if (version == null) {
@@ -666,7 +676,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
       label: _installing ? 'Preparing…' : (installed != null ? 'Update' : 'Install'),
       subtitle: 'v${version.versionName.isNotEmpty ? version.versionName : app.versionName} · ${formatSize(size)}',
       onPressed: _installing ? null : _installOrOpen,
-      icon: const Icon(Icons.download_rounded),
+      icon: const Icon(AppIcons.download),
     );
   }
 
@@ -773,26 +783,35 @@ class _DetailsScreenState extends State<DetailsScreen> {
           SizedBox(
             height: 196,
             child: ListView.separated(
-              padding: EdgeInsets.fromLTRB(side, 12, side, 0),
+              physics: appHorizontalScrollPhysics,
+              padding: EdgeInsets.fromLTRB(side, AppSpacing.sm, side, 0),
               scrollDirection: Axis.horizontal,
               itemCount: _screenshots.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
               itemBuilder: (context, index) {
                 final shot = _screenshots[index];
-                return GestureDetector(
-                  onTap: () => _showScreenshot(shot),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: SizedBox(
-                      width: 280,
-                      child: CachedNetworkImage(
-                        imageUrl: shot.imageUrl,
-                        fit: BoxFit.cover,
-                        memCacheWidth: screenshotWidth,
-                        placeholder: (_, _) => const ColoredBox(color: AppColors.glassTint),
-                        errorWidget: (_, _, _) => const ColoredBox(
-                          color: AppColors.glassTint,
-                          child: Icon(Icons.broken_image_outlined, color: AppColors.faint),
+                return Semantics(
+                  button: true,
+                  label: 'Screenshot ${index + 1} of ${_screenshots.length}',
+                  child: GestureDetector(
+                    onTap: () => _showScreenshot(shot),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      child: SizedBox(
+                        width: 280,
+                        child: CachedNetworkImage(
+                          imageUrl: shot.imageUrl,
+                          fit: BoxFit.cover,
+                          memCacheWidth: screenshotWidth,
+                          fadeInDuration: const Duration(milliseconds: 220),
+                          fadeInCurve: Curves.easeOut,
+                          placeholder: (_, _) => const ColoredBox(color: AppColors.glassTint),
+                          errorWidget: (_, _, _) => const ColoredBox(
+                            color: AppColors.glassTint,
+                            child: ExcludeSemantics(
+                              child: Icon(AppIcons.brokenImage, color: AppColors.textFaint),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -836,7 +855,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 if (app.hasRatings)
                   RatingSummary(average: app.displayRating, count: app.displayRatingCount)
                 else
-                  Text('No ratings yet', style: AppText.sans(13, color: AppColors.muted)),
+                  Text('No ratings yet', style: AppText.sans(13, color: AppColors.textMuted)),
                 if (app.hasDemoStats) ...[
                   const SizedBox(width: 8),
                   const SampleBadge(dense: true),
@@ -847,14 +866,14 @@ class _DetailsScreenState extends State<DetailsScreen> {
               const SizedBox(height: 8),
               Text(
                 'Reviews marked “Sample review” are illustrative examples, not written by real users. They cannot be voted on.',
-                style: AppText.sans(12, weight: FontWeight.w500, color: AppColors.muted, height: 1.45),
+                style: AppText.sans(12, weight: FontWeight.w500, color: AppColors.textMuted, height: 1.45),
               ),
             ],
             const SizedBox(height: 12),
             if (_reviews.isEmpty)
               Text(
                 'No reviews yet. Be the first to share your thoughts.',
-                style: AppText.sans(13, color: AppColors.muted),
+                style: AppText.sans(13, color: AppColors.textMuted),
               ),
           ],
         ),
@@ -889,10 +908,11 @@ class _DetailsScreenState extends State<DetailsScreen> {
           SizedBox(
             height: relatedHeight,
             child: ListView.separated(
-              padding: EdgeInsets.fromLTRB(side, 12, side, 0),
+              physics: appHorizontalScrollPhysics,
+              padding: EdgeInsets.fromLTRB(side, AppSpacing.sm, side, 0),
               scrollDirection: Axis.horizontal,
               itemCount: _related.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
               itemBuilder: (context, index) {
                 final related = _related[index];
                 return SizedBox(
@@ -916,11 +936,17 @@ class _DetailsScreenState extends State<DetailsScreen> {
             child: const SectionHeader(title: 'Version history'),
           ),
         ),
-        SliverList.builder(
+        SliverList.separated(
           itemCount: _versions.length,
+          separatorBuilder: (context, index) => _constrained(
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: side),
+              child: const Divider(height: 1, color: AppColors.borderSubtle),
+            ),
+          ),
           itemBuilder: (context, index) => _constrained(
             Padding(
-              padding: EdgeInsets.fromLTRB(side, index == 0 ? 10 : 0, side, 10),
+              padding: EdgeInsets.fromLTRB(side, index == 0 ? AppSpacing.sm : 0, side, 0),
               child: _VersionTile(version: _versions[index]),
             ),
           ),
@@ -944,7 +970,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
       subtitle = 'Installed on this device · v${app.versionName}';
       mainButton = GlassButton(
         text: 'Open',
-        icon: const Icon(Icons.open_in_new_rounded),
+        icon: const Icon(AppIcons.openExternal),
         onPressed: _installOrOpen,
       );
     } else if (record != null &&
@@ -970,7 +996,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
       progress = record.progress;
       mainButton = GlassButton(
         text: 'Resume download',
-        icon: const Icon(Icons.play_arrow_rounded),
+        icon: const Icon(AppIcons.play),
         onPressed: _installOrOpen,
       );
       secondary = GlassButton(
@@ -983,7 +1009,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
       subtitle = record.message ?? 'Download failed. Please try again.';
       mainButton = GlassButton(
         text: 'Try again',
-        icon: const Icon(Icons.refresh_rounded),
+        icon: const Icon(AppIcons.retry),
         onPressed: _installOrOpen,
       );
       secondary = GlassButton(
@@ -997,7 +1023,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
       subtitle = 'Verified · ${formatSize(record.sizeBytes)} · ${message.isNotEmpty ? message : 'Ready to install'}';
       mainButton = GlassButton(
         text: 'Install APK',
-        icon: const Icon(Icons.install_mobile_rounded),
+        icon: const Icon(AppIcons.install),
         onPressed: _installOrOpen,
       );
     } else if (version == null) {
@@ -1012,7 +1038,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
           'Version ${version.versionName.isNotEmpty ? version.versionName : app.versionName} · ${formatSize(size)} · Android ${version.minSdk}+';
       mainButton = GlassButton(
         text: _installing ? 'Preparing…' : (installed != null ? 'Update' : 'Install'),
-        icon: const Icon(Icons.download_rounded),
+        icon: const Icon(AppIcons.download),
         onPressed: _installing ? null : _installOrOpen,
       );
     }
@@ -1026,7 +1052,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
           Row(
             children: [
               Expanded(
-                child: Text('Get ${app.name}', style: AppText.serif(18, weight: FontWeight.w600)),
+                child: Text('Install ${app.name}', style: AppText.serif(18, weight: FontWeight.w600)),
               ),
               if (record != null && record.status == DownloadRecord.completed)
                 LiquidGlass(
@@ -1042,7 +1068,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
             ],
           ),
           const SizedBox(height: 4),
-          Text(subtitle, style: AppText.caption(12, color: AppColors.muted)),
+          Text(subtitle, style: AppText.caption(12, color: AppColors.textMuted)),
           if (progress != null) ...[
             const SizedBox(height: 12),
             GlassProgressBar(value: progress > 0 ? progress.clamp(0.0, 1.0) : null),
@@ -1062,7 +1088,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
               }
               if (wide) {
                 return Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: SizedBox(width: math.min(340, constraints.maxWidth), child: mainButton),
                 );
               }
@@ -1087,7 +1113,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => Dialog(
-        backgroundColor: AppColors.white,
+        backgroundColor: AppColors.surface,
         insetPadding: const EdgeInsets.all(12),
         child: Stack(
           children: [
@@ -1102,17 +1128,17 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     memCacheWidth: decodeWidth(context, MediaQuery.sizeOf(context).width, max: 1600),
                     placeholder: (_, _) => const Center(child: CircularProgressIndicator()),
                     errorWidget: (_, _, _) => const Center(
-                      child: Icon(Icons.broken_image_outlined, color: AppColors.faint),
+                      child: Icon(Icons.broken_image_outlined, color: AppColors.textFaint),
                     ),
                   ),
                 ),
               ),
             ),
-            Positioned(
+            PositionedDirectional(
               top: 8,
-              right: 8,
+              end: 8,
               child: GlassIconButton(
-                icon: Icons.close_rounded,
+                icon: AppIcons.close,
                 size: 40,
                 tooltip: 'Close',
                 onPressed: () => Navigator.of(dialogContext).pop(),
@@ -1132,10 +1158,8 @@ class _VersionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LiquidGlass(
-      width: double.infinity,
-      radius: 18,
-      padding: const EdgeInsets.all(14),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1144,8 +1168,8 @@ class _VersionTile extends StatelessWidget {
             children: [
               Expanded(
                 child: Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xxs,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
@@ -1153,34 +1177,35 @@ class _VersionTile extends StatelessWidget {
                       style: AppText.sans(13, weight: FontWeight.w700),
                     ),
                     if (version.isCurrent)
-                      LiquidGlass(
-                        radius: 8,
-                        tone: LiquidGlassTone.light,
-                        elevated: false,
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: AppColors.successSurface,
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                        ),
                         child: Text('Current', style: AppText.label(9, color: AppColors.success)),
                       ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.xs),
               Flexible(
                 child: Text(
                   formatDate(version.releaseDate ?? version.createdAt),
-                  textAlign: TextAlign.right,
-                  style: AppText.caption(10, color: AppColors.muted),
+                  textAlign: TextAlign.end,
+                  style: AppText.caption(10, color: AppColors.textMuted),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.xxs),
           Text(
             'Code ${version.versionCode} · ${formatSize(version.downloadSize)} · Android ${version.minSdk}+',
-            style: AppText.caption(11, color: AppColors.muted),
+            style: AppText.caption(11, color: AppColors.textMuted),
           ),
           if ((version.releaseNotes ?? '').isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(version.releaseNotes!, style: AppText.sans(12, color: AppColors.inkSoft)),
+            Text(version.releaseNotes!, style: AppText.sans(12, color: AppColors.textSecondary)),
           ],
         ],
       ),

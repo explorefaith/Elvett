@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/app_services.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_scroll.dart';
 import '../../../core/theme/app_text.dart';
@@ -150,7 +151,7 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
     final sortExtent = 40 + 18 * scale;
 
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.surface,
       body: NotificationListener<ScrollNotification>(
         onNotification: (notification) {
           if (notification.metrics.pixels >= notification.metrics.maxScrollExtent - 600) _loadMore();
@@ -174,7 +175,7 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
                         left: side,
                         top: top + 10,
                         child: GlassIconButton(
-                          icon: Icons.arrow_back_rounded,
+                          icon: AppIcons.back,
                           size: 42,
                           tooltip: 'Back',
                           onPressed: () => Navigator.of(context).maybePop(),
@@ -195,7 +196,7 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
                                   subtitle,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: AppText.caption(13, color: AppColors.muted),
+                                  style: AppText.caption(13, color: AppColors.textMuted),
                                 ),
                               ),
                             ),
@@ -280,7 +281,7 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
                 const SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.symmetric(vertical: 20),
-                    child: Center(child: CircularProgressIndicator(color: AppColors.ink)),
+                    child: Center(child: CircularProgressIndicator(color: AppColors.textPrimary)),
                   ),
                 ),
             ],
@@ -330,7 +331,7 @@ class _SortBarDelegate extends SliverPersistentHeaderDelegate {
       child: SizedBox(
         height: extent,
         child: Align(
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           child: SingleChildScrollView(
             physics: appHorizontalScrollPhysics,
             scrollDirection: Axis.horizontal,

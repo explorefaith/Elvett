@@ -20,7 +20,7 @@ class StickyHeaderSurface extends StatelessWidget {
   final bool elevated;
 
   static const _shadow = [
-    BoxShadow(color: Color(0x12141414), blurRadius: 18, offset: Offset(0, 6), spreadRadius: -8),
+    BoxShadow(color: AppColors.stickyShadow, blurRadius: 18, offset: Offset(0, 6), spreadRadius: -8),
   ];
 
   @override
@@ -30,7 +30,7 @@ class StickyHeaderSurface extends StatelessWidget {
       duration: reduced ? Duration.zero : const Duration(milliseconds: 180),
       curve: AppMotion.ease,
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.surface,
         boxShadow: elevated ? _shadow : const <BoxShadow>[],
       ),
       child: child,
@@ -131,7 +131,7 @@ class StickyPageTitleHeader extends StatelessWidget {
                     if (showWordmark)
                       ClipRect(
                         child: Align(
-                          alignment: Alignment.bottomLeft,
+                          alignment: AlignmentDirectional.bottomStart,
                           heightFactor: factor,
                           child: Opacity(
                             opacity: factor,
@@ -155,7 +155,7 @@ class StickyPageTitleHeader extends StatelessWidget {
                     if (hasSubtitle)
                       ClipRect(
                         child: Align(
-                          alignment: Alignment.topLeft,
+                          alignment: AlignmentDirectional.topStart,
                           heightFactor: factor,
                           child: Opacity(
                             opacity: factor,
@@ -165,7 +165,7 @@ class StickyPageTitleHeader extends StatelessWidget {
                                 subtitle!,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppText.caption(12, color: AppColors.muted),
+                                style: AppText.caption(12, color: AppColors.textMuted),
                               ),
                             ),
                           ),

@@ -5,7 +5,7 @@ import 'app_colors.dart';
 class AppText {
   const AppText._();
 
-  static TextStyle serif(double size, {FontWeight weight = FontWeight.w500, Color color = AppColors.ink, double? height, double? letterSpacing}) {
+  static TextStyle serif(double size, {FontWeight weight = FontWeight.w500, Color color = AppColors.textPrimary, double? height, double? letterSpacing}) {
     return TextStyle(
       fontFamily: 'Newsreader',
       fontSize: size,
@@ -17,7 +17,7 @@ class AppText {
     );
   }
 
-  static TextStyle sans(double size, {FontWeight weight = FontWeight.w400, Color color = AppColors.ink, double? height, double? letterSpacing}) {
+  static TextStyle sans(double size, {FontWeight weight = FontWeight.w400, Color color = AppColors.textPrimary, double? height, double? letterSpacing}) {
     return TextStyle(
       fontFamily: 'Manrope',
       fontSize: size,
@@ -29,6 +29,6 @@ class AppText {
     );
   }
 
-  static TextStyle label(double size, {Color color = AppColors.muted}) => sans(size, weight: FontWeight.w600, color: color, letterSpacing: 0.2, height: 1.2);
-  static TextStyle caption(double size, {Color color = AppColors.muted}) => sans(size, weight: FontWeight.w500, color: color, height: 1.3);
+  static TextStyle label(double size, {Color color = AppColors.textMuted}) => sans(size, weight: FontWeight.w600, color: color, letterSpacing: 0.2, height: 1.2);
+  static TextStyle caption(double size, {Color color = AppColors.textMuted}) => sans(size, weight: FontWeight.w500, color: color, height: 1.3);
 }

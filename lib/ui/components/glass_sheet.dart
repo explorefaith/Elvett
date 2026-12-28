@@ -32,7 +32,7 @@ class GlassSheet extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 260),
         curve: Curves.easeOutCubic,
-        color: AppColors.white.withValues(alpha: 0.86),
+        color: AppColors.surface.withValues(alpha: 0.86),
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(

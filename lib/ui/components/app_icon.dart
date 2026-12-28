@@ -24,9 +24,11 @@ class AppIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final innerSize = size * 0.84;
+    final outerRadius = size * radiusRatio;
+    final innerRadius = outerRadius * 0.74;
     final cacheWidth = decodeWidth(context, innerSize, max: 512);
     final image = ClipRRect(
-      borderRadius: BorderRadius.circular(size * 0.2),
+      borderRadius: BorderRadius.circular(innerRadius),
       child: SizedBox(
         width: innerSize,
         height: innerSize,
@@ -46,25 +48,27 @@ class AppIcon extends StatelessWidget {
               ),
       ),
     );
-    final child = Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(size * 0.28),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.95), width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0x1F141414),
-            blurRadius: size * 0.18,
-            offset: Offset(0, size * 0.07),
-            spreadRadius: -size * 0.03,
-          ),
-          const BoxShadow(color: Color(0x0F000000), blurRadius: 2, offset: Offset(0, 1)),
-        ],
+    final child = ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: AppColors.surface.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(outerRadius),
+          border: Border.all(color: AppColors.glassRim.withValues(alpha: 0.95), width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.shadowMedium,
+              blurRadius: size * 0.18,
+              offset: Offset(0, size * 0.07),
+              spreadRadius: -size * 0.03,
+            ),
+            const BoxShadow(color: AppColors.shadowSoft, blurRadius: 2, offset: Offset(0, 1)),
+          ],
+        ),
+        alignment: Alignment.center,
+        child: image,
       ),
-      alignment: Alignment.center,
-      child: image,
     );
     if (heroTag == null) return child;
     return Hero(tag: heroTag!, child: child);
@@ -84,7 +88,7 @@ class _Fallback extends StatelessWidget {
       height: size,
       color: AppColors.glassTint,
       alignment: Alignment.center,
-      child: Text(letter, style: AppText.serif(size * 0.48, weight: FontWeight.w600, color: AppColors.bronze)),
+      child: Text(letter, style: AppText.serif(size * 0.48, weight: FontWeight.w600, color: AppColors.brand)),
     );
   }
 }

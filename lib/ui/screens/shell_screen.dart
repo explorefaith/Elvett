@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 
 import '../../core/app_services.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_scroll.dart';
 import '../../core/theme/app_text.dart';
@@ -116,7 +117,7 @@ class _ShellScreenState extends State<ShellScreen> with SingleTickerProviderStat
           ],
           child: Text(
             'Elvett only installs APKs whose checksum it has verified. Android needs your permission to install apps from Elvett. On the next screen, turn on “Allow from this source” and come back — installation continues automatically.',
-            style: AppText.sans(13, color: AppColors.inkSoft, height: 1.45),
+            style: AppText.sans(13, color: AppColors.textSecondary, height: 1.45),
           ),
         ),
       );
@@ -184,8 +185,9 @@ class _ShellScreenState extends State<ShellScreen> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 60;
     return Scaffold(
-      resizeToAvoidBottomInset: false,
+      resizeToAvoidBottomInset: true,
       body: AmbientBackdrop(
         child: NotificationListener<ScrollNotification>(
           onNotification: _onScroll,
@@ -212,20 +214,22 @@ class _ShellScreenState extends State<ShellScreen> with SingleTickerProviderStat
           ),
         ),
       ),
-      bottomNavigationBar: ValueListenableBuilder<bool>(
-        valueListenable: _dockTucked,
-        builder: (context, tucked, _) => GlassDock(
-          selectedIndex: _selectedIndex,
-          onChanged: _select,
-          tucked: tucked,
-          items: const [
-            GlassDockItem(icon: Icons.grid_view_outlined, selectedIcon: Icons.grid_view_rounded, label: 'Discover'),
-            GlassDockItem(icon: Icons.search_outlined, selectedIcon: Icons.search_rounded, label: 'Search'),
-            GlassDockItem(icon: Icons.download_outlined, selectedIcon: Icons.download_rounded, label: 'Downloads'),
-            GlassDockItem(icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded, label: 'Profile'),
-          ],
-        ),
-      ),
+      bottomNavigationBar: keyboardOpen
+          ? null
+          : ValueListenableBuilder<bool>(
+              valueListenable: _dockTucked,
+              builder: (context, tucked, _) => GlassDock(
+                selectedIndex: _selectedIndex,
+                onChanged: _select,
+                tucked: tucked,
+                items: const [
+                  GlassDockItem(icon: AppIcons.discover, selectedIcon: AppIcons.discoverSelected, label: 'Discover'),
+                  GlassDockItem(icon: AppIcons.search, selectedIcon: AppIcons.searchSelected, label: 'Search'),
+                  GlassDockItem(icon: AppIcons.downloads, selectedIcon: AppIcons.downloadsSelected, label: 'Downloads'),
+                  GlassDockItem(icon: AppIcons.profile, selectedIcon: AppIcons.profileSelected, label: 'Profile'),
+                ],
+              ),
+            ),
     );
   }
 }

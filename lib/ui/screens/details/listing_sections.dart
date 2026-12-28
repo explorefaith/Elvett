@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/haptics.dart';
@@ -65,7 +67,7 @@ class ListingHeader extends StatelessWidget {
         return Stack(
           fit: StackFit.expand,
           children: [
-            const ColoredBox(color: AppColors.white),
+            const ColoredBox(color: AppColors.surface),
             if (cover > 0)
               Positioned(
                 top: 0,
@@ -75,7 +77,7 @@ class ListingHeader extends StatelessWidget {
                 child: AppArtwork(app: app, iconScale: 0.66),
               ),
             Align(
-              alignment: Alignment.bottomLeft,
+              alignment: AlignmentDirectional.bottomStart,
               child: Padding(
                 padding: EdgeInsets.fromLTRB(side, 0, side, 16),
                 child: Row(
@@ -99,7 +101,7 @@ class ListingHeader extends StatelessWidget {
                             app.developerName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AppText.caption(12, color: AppColors.muted),
+                            style: AppText.caption(12, color: AppColors.textMuted),
                           ),
                           const SizedBox(height: 7),
                           Wrap(
@@ -110,7 +112,7 @@ class ListingHeader extends StatelessWidget {
                               if (app.hasRatings)
                                 RatingSummary(average: app.displayRating, count: app.displayRatingCount)
                               else
-                                Text('No ratings yet', style: AppText.sans(12, color: AppColors.ink)),
+                                Text('No ratings yet', style: AppText.sans(12, color: AppColors.textPrimary)),
                               if (app.hasDemoStats) const SampleBadge(dense: true),
                             ],
                           ),
@@ -146,14 +148,14 @@ class ListingStats extends StatelessWidget {
       _Stat(
         value: formatCount(app.displayDownloads),
         caption: _count(app.displayDownloads, 'download'),
-        icon: Icons.download_rounded,
+        icon: AppIcons.downloadsSelected,
       ),
       _Stat(
         value: formatCount(app.favouriteCount),
         caption: _count(app.favouriteCount, 'saved'),
-        icon: Icons.bookmark_rounded,
+        icon: AppIcons.bookmarked,
       ),
-      _Stat(value: formatSize(app.downloadSize), caption: 'download size', icon: Icons.inventory_2_outlined),
+      _Stat(value: formatSize(app.downloadSize), caption: 'download size', icon: Icons.inventory_2_rounded),
     ];
     return GlassCard(
       padding: const EdgeInsets.fromLTRB(8, 14, 8, 12),
@@ -195,14 +197,14 @@ class ListingStats extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Padding(
-                  padding: EdgeInsets.only(left: 6, top: 1),
+                  padding: EdgeInsetsDirectional.only(start: 6, top: 1),
                   child: SampleBadge(label: 'Sample data'),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'These figures are illustrative preview data, not real user activity.',
-                    style: AppText.sans(11.5, weight: FontWeight.w500, color: AppColors.muted, height: 1.4),
+                    style: AppText.sans(11.5, weight: FontWeight.w500, color: AppColors.textMuted, height: 1.4),
                   ),
                 ),
               ],
@@ -230,7 +232,7 @@ class _Stat extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Column(
           children: [
-            Icon(icon, size: 16, color: AppColors.bronze),
+            Icon(icon, size: 16, color: AppColors.brand),
             const SizedBox(height: 5),
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -246,7 +248,7 @@ class _Stat extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: AppText.caption(10.5, color: AppColors.muted).copyWith(height: 1.25),
+              style: AppText.caption(10.5, color: AppColors.textMuted).copyWith(height: 1.25),
             ),
           ],
         ),
@@ -280,19 +282,19 @@ class ListingDescription extends StatelessWidget {
           if (index > 0) const SizedBox(height: 10),
           if (blocks[index].isBullet)
             Padding(
-              padding: const EdgeInsets.only(left: 4),
+              padding: const EdgeInsetsDirectional.only(start: AppSpacing.xxs),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Padding(
                     padding: EdgeInsets.only(top: 7),
-                    child: Icon(Icons.circle, size: 5, color: AppColors.bronze),
+                    child: Icon(Icons.circle, size: 5, color: AppColors.brand),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       blocks[index].text,
-                      style: AppText.sans(13.5, color: AppColors.inkSoft, height: 1.5),
+                      style: AppText.sans(13.5, color: AppColors.textSecondary, height: 1.5),
                     ),
                   ),
                 ],
@@ -301,7 +303,7 @@ class ListingDescription extends StatelessWidget {
           else
             Text(
               blocks[index].text,
-              style: AppText.sans(14, color: AppColors.inkSoft, height: 1.55),
+              style: AppText.sans(14, color: AppColors.textSecondary, height: 1.55),
             ),
         ],
       ],
@@ -361,7 +363,7 @@ class FeatureList extends StatelessWidget {
                 children: [
                   const Padding(
                     padding: EdgeInsets.only(top: 1.5),
-                    child: Icon(Icons.check_circle_outline_rounded, size: 16, color: AppColors.bronze),
+                    child: Icon(AppIcons.feature, size: 16, color: AppColors.brand),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -422,7 +424,7 @@ class PressableChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 13, color: AppColors.bronze),
+              Icon(icon, size: 13, color: AppColors.brand),
               const SizedBox(width: 5),
             ],
             Flexible(
@@ -430,7 +432,7 @@ class PressableChip extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppText.caption(11.5, color: AppColors.ink).copyWith(fontWeight: FontWeight.w600),
+                style: AppText.caption(11.5, color: AppColors.textPrimary).copyWith(fontWeight: FontWeight.w600),
               ),
             ),
           ],
@@ -479,7 +481,7 @@ class _WhatsNewCardState extends State<WhatsNewCard> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(widget.versionName, style: AppText.sans(14, weight: FontWeight.w700)),
-                    Text('Latest', style: AppText.label(9.5, color: AppColors.bronze).copyWith(letterSpacing: 0.4)),
+                    Text('Latest', style: AppText.label(9.5, color: AppColors.brand).copyWith(letterSpacing: 0.4)),
                   ],
                 ),
               ),
@@ -490,8 +492,8 @@ class _WhatsNewCardState extends State<WhatsNewCard> {
                     if (date != null) formatDate(date),
                     if (widget.downloadSize > 0) formatSize(widget.downloadSize),
                   ].join(' · '),
-                  textAlign: TextAlign.right,
-                  style: AppText.caption(11, color: AppColors.muted),
+                  textAlign: TextAlign.end,
+                  style: AppText.caption(11, color: AppColors.textMuted),
                 ),
               ),
             ],
@@ -504,18 +506,21 @@ class _WhatsNewCardState extends State<WhatsNewCard> {
               widget.notes,
               maxLines: _expanded ? null : 5,
               overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
-              style: AppText.sans(13, color: AppColors.inkSoft, height: 1.5),
+              style: AppText.sans(13, color: AppColors.textSecondary, height: 1.5),
             ),
           ),
           const SizedBox(height: 6),
           Align(
-            alignment: Alignment.centerLeft,
-            child: GlassButton(
-              text: _expanded ? 'Show less' : 'Read more',
-              style: GlassButtonStyle.secondary,
-              width: 120,
-              height: 36,
-              onPressed: () => setState(() => _expanded = !_expanded),
+            alignment: AlignmentDirectional.centerStart,
+            child: Semantics(
+              expanded: _expanded,
+              child: GlassButton(
+                text: _expanded ? 'Show less' : 'Read more',
+                style: GlassButtonStyle.secondary,
+                width: 120,
+                height: 36,
+                onPressed: () => setState(() => _expanded = !_expanded),
+              ),
             ),
           ),
         ],
@@ -544,30 +549,33 @@ class DeveloperProfileCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ClipOval(
-                child: SizedBox(
-                  width: 60,
-                  height: 60,
-                  child: avatar.isEmpty
-                      ? ColoredBox(color: AppColors.glassTint, child: Center(child: _initial(app.developerName)))
-                      : CachedNetworkImage(
-                          imageUrl: avatar,
-                          fit: BoxFit.cover,
-                          memCacheWidth: decodeWidth(context, 60, max: 256),
-                          memCacheHeight: decodeWidth(context, 60, max: 256),
-                          fadeInDuration: const Duration(milliseconds: 180),
-                          placeholder: (_, _) => ColoredBox(
-                            color: AppColors.glassTint,
-                            child: Center(child: _initial(app.developerName)),
+              ExcludeSemantics(
+                child: ClipOval(
+                  child: SizedBox(
+                    width: 60,
+                    height: 60,
+                    child: avatar.isEmpty
+                        ? ColoredBox(color: AppColors.glassTint, child: Center(child: _initial(app.developerName)))
+                        : CachedNetworkImage(
+                            imageUrl: avatar,
+                            fit: BoxFit.cover,
+                            memCacheWidth: decodeWidth(context, 60, max: 256),
+                            memCacheHeight: decodeWidth(context, 60, max: 256),
+                            fadeInDuration: const Duration(milliseconds: 220),
+                            fadeInCurve: Curves.easeOut,
+                            placeholder: (_, _) => ColoredBox(
+                              color: AppColors.glassTint,
+                              child: Center(child: _initial(app.developerName)),
+                            ),
+                            errorWidget: (_, _, _) => ColoredBox(
+                              color: AppColors.glassTint,
+                              child: Center(child: _initial(app.developerName)),
+                            ),
                           ),
-                          errorWidget: (_, _, _) => ColoredBox(
-                            color: AppColors.glassTint,
-                            child: Center(child: _initial(app.developerName)),
-                          ),
-                        ),
+                  ),
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -582,7 +590,7 @@ class DeveloperProfileCard extends StatelessWidget {
                       const SizedBox(height: 1),
                       Text(
                         '@${developer!.githubUsername}',
-                        style: AppText.caption(11.5, color: AppColors.muted),
+                        style: AppText.caption(11.5, color: AppColors.textMuted),
                       ),
                     ],
                     const SizedBox(height: 5),
@@ -592,7 +600,7 @@ class DeveloperProfileCard extends StatelessWidget {
                           : 'Open-source developer on GitHub.',
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: AppText.sans(12.5, color: AppColors.inkSoft, height: 1.45),
+                      style: AppText.sans(12.5, color: AppColors.textSecondary, height: 1.45),
                     ),
                   ],
                 ),
@@ -607,19 +615,19 @@ class DeveloperProfileCard extends StatelessWidget {
               if ((profile ?? '').isNotEmpty)
                 PressableChip(
                   label: 'GitHub profile',
-                  icon: Icons.open_in_new_rounded,
+                  icon: AppIcons.openExternal,
                   onTap: () => onOpenUrl(profile),
                 ),
               if ((website ?? '').isNotEmpty)
                 PressableChip(
                   label: 'Website',
-                  icon: Icons.language_rounded,
+                  icon: AppIcons.website,
                   onTap: () => onOpenUrl(website),
                 ),
               if ((app.githubRepoFullName ?? '').isNotEmpty)
                 PressableChip(
                   label: 'Source code',
-                  icon: Icons.code_rounded,
+                  icon: AppIcons.source,
                   onTap: () => onOpenUrl('https://github.com/${app.githubRepoFullName}'),
                 ),
             ],
@@ -631,7 +639,7 @@ class DeveloperProfileCard extends StatelessWidget {
 
   Widget _initial(String name) => Text(
         name.trim().isEmpty ? 'E' : name.trim()[0].toUpperCase(),
-        style: AppText.serif(24, weight: FontWeight.w600, color: AppColors.bronze),
+        style: AppText.serif(24, weight: FontWeight.w600, color: AppColors.brand),
       );
 }
 
@@ -676,7 +684,7 @@ class CompatibilityCard extends StatelessWidget {
               label: 'SHA-256',
               value: shortHash(checksum),
               trailing: GlassIconButton(
-                icon: Icons.copy_rounded,
+                icon: AppIcons.copy,
                 size: 34,
                 tooltip: 'Copy checksum',
                 onPressed: onCopy,
@@ -694,13 +702,13 @@ class CompatibilityCard extends StatelessWidget {
                 if (repo.isNotEmpty)
                   PressableChip(
                     label: repo,
-                    icon: Icons.code_rounded,
+                    icon: AppIcons.source,
                     onTap: () => onOpenUrl('https://github.com/$repo'),
                   ),
                 if ((app.privacyPolicyUrl ?? '').isNotEmpty)
                   PressableChip(
                     label: 'Privacy policy',
-                    icon: Icons.privacy_tip_outlined,
+                    icon: AppIcons.privacy,
                     onTap: () => onOpenUrl(app.privacyPolicyUrl),
                   ),
               ],
@@ -724,7 +732,7 @@ class InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = AppText.sans(12.5, weight: emphasized ? FontWeight.w700 : FontWeight.w500, color: AppColors.ink);
+    final style = AppText.sans(12.5, weight: emphasized ? FontWeight.w700 : FontWeight.w500, color: AppColors.textPrimary);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: LayoutBuilder(
@@ -737,14 +745,14 @@ class InfoRow extends StatelessWidget {
                 width: labelWidth,
                 child: Padding(
                   padding: const EdgeInsets.only(top: 1),
-                  child: Text(label, style: AppText.caption(12, color: AppColors.muted)),
+                  child: Text(label, style: AppText.caption(12, color: AppColors.textMuted)),
                 ),
               ),
               const SizedBox(width: 6),
               Expanded(
                 child: selectable
-                    ? SelectableText(value, textAlign: TextAlign.right, style: style)
-                    : Text(value, textAlign: TextAlign.right, style: style),
+                    ? SelectableText(value, textAlign: TextAlign.end, style: style)
+                    : Text(value, textAlign: TextAlign.end, style: style),
               ),
               if (trailing != null) trailing!,
             ],
@@ -776,28 +784,33 @@ class _PermissionsRowState extends State<_PermissionsRow> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-        InkWell(
-          onTap: () {
-            AppHaptics.select();
-            setState(() => _open = !_open);
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 7),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: labelWidth,
-                  child: Text('Permissions', style: AppText.caption(12, color: AppColors.muted)),
-                ),
-                Expanded(
-                  child: Text(
-                    _open ? 'Hide' : '$count requested',
-                    textAlign: TextAlign.right,
-                    style: AppText.sans(12.5, weight: FontWeight.w500, color: AppColors.ink),
+        Semantics(
+          button: true,
+          expanded: _open,
+          label: 'Permissions, $count requested',
+          child: InkWell(
+            onTap: () {
+              AppHaptics.select();
+              setState(() => _open = !_open);
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: labelWidth,
+                    child: Text('Permissions', style: AppText.caption(12, color: AppColors.textMuted)),
                   ),
-                ),
-                Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 18, color: AppColors.muted),
-              ],
+                  Expanded(
+                    child: Text(
+                      _open ? 'Hide' : '$count requested',
+                      textAlign: TextAlign.end,
+                      style: AppText.sans(12.5, weight: FontWeight.w500, color: AppColors.textPrimary),
+                    ),
+                  ),
+                  Icon(_open ? AppIcons.collapse : AppIcons.expand, size: 18, color: AppColors.textMuted),
+                ],
+              ),
             ),
           ),
         ),
@@ -806,7 +819,7 @@ class _PermissionsRowState extends State<_PermissionsRow> {
           alignment: Alignment.topCenter,
           child: _open
               ? Padding(
-                  padding: const EdgeInsets.only(left: 16, bottom: 8),
+                  padding: const EdgeInsetsDirectional.only(start: AppSpacing.md, bottom: AppSpacing.xs),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -815,7 +828,7 @@ class _PermissionsRowState extends State<_PermissionsRow> {
                           padding: const EdgeInsets.symmetric(vertical: 1.5),
                           child: SelectableText(
                             permission,
-                            style: AppText.sans(11.5, color: AppColors.inkSoft, height: 1.4),
+                            style: AppText.sans(11.5, color: AppColors.textSecondary, height: 1.4),
                           ),
                         ),
                     ],
@@ -832,14 +845,14 @@ class _PermissionsRowState extends State<_PermissionsRow> {
 
 /// A liquid-glass card for listing details.
 class GlassCard extends StatelessWidget {
-  const GlassCard({super.key, required this.child, this.padding = const EdgeInsets.all(16)});
+  const GlassCard({super.key, required this.child, this.padding = AppSpacing.cardPadding});
 
   final Widget child;
   final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
-    return GlassPanel(padding: padding, radius: 20, child: child);
+    return GlassPanel(padding: padding, radius: AppRadius.lg, child: child);
   }
 }
 

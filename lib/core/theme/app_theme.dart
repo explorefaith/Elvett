@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import './app_colors.dart';
 import './app_motion.dart';
+import './app_spacing.dart';
 import './app_text.dart';
 
 const _pageTransitions = PageTransitionsTheme(
@@ -21,7 +22,7 @@ ThemeData buildThemeData() => ThemeData(
   pageTransitionsTheme: _pageTransitions,
   colorScheme: const ColorScheme.light(
     primary: AppColors.ink,
-    secondary: AppColors.bronze,
+    secondary: AppColors.brand,
     surface: AppColors.white,
     error: AppColors.danger,
     onPrimary: AppColors.white,
@@ -54,7 +55,7 @@ ThemeData buildThemeData() => ThemeData(
       elevation: 0,
       minimumSize: const Size(double.infinity, 56),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      side: const BorderSide(color: AppColors.line),
+      side: const BorderSide(color: AppColors.border),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
     ),
   ),
@@ -78,13 +79,13 @@ ThemeData buildThemeData() => ThemeData(
     ),
   ),
   inputDecorationTheme: InputDecorationTheme(
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppColors.line)),
-    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppColors.line)),
-    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppColors.ink, width: 1.2)),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md), borderSide: const BorderSide(color: AppColors.border)),
+    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md), borderSide: const BorderSide(color: AppColors.border)),
+    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md), borderSide: const BorderSide(color: AppColors.focus, width: 1.2)),
     filled: true,
     fillColor: AppColors.white,
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-    hintStyle: AppText.caption(12, color: AppColors.faint),
+    hintStyle: AppText.caption(12, color: AppColors.textFaint),
   ),
   snackBarTheme: SnackBarThemeData(
     behavior: SnackBarBehavior.floating,
@@ -96,7 +97,7 @@ ThemeData buildThemeData() => ThemeData(
       side: const BorderSide(color: AppColors.line),
     ),
   ),
-  progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.ink),
+  progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.textPrimary),
 );
 
 ThemeData build() => buildThemeData();

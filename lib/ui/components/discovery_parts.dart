@@ -16,19 +16,19 @@ class AppBadgeInfo {
   final IconData icon;
 
   Color get foreground => switch (kind) {
-        AppBadgeKind.trending || AppBadgeKind.newRelease => const Color(0xFF1B6FE8),
-        AppBadgeKind.popular || AppBadgeKind.openSource => const Color(0xFF6A45E8),
-        AppBadgeKind.editorsPick || AppBadgeKind.topRated => const Color(0xFF1F8A4C),
-        AppBadgeKind.recentlyUpdated => const Color(0xFF0E7490),
-        AppBadgeKind.version => const Color(0xFF5B6472),
+        AppBadgeKind.trending || AppBadgeKind.newRelease => AppColors.info,
+        AppBadgeKind.popular || AppBadgeKind.openSource => AppColors.accent,
+        AppBadgeKind.editorsPick || AppBadgeKind.topRated => AppColors.success,
+        AppBadgeKind.recentlyUpdated => AppColors.info,
+        AppBadgeKind.version => AppColors.neutral,
       };
 
   Color get background => switch (kind) {
-        AppBadgeKind.trending || AppBadgeKind.newRelease => const Color(0xFFE4F1FF),
-        AppBadgeKind.popular || AppBadgeKind.openSource => const Color(0xFFEFE8FF),
-        AppBadgeKind.editorsPick || AppBadgeKind.topRated => const Color(0xFFE1F6E8),
-        AppBadgeKind.recentlyUpdated => const Color(0xFFE2F5F8),
-        AppBadgeKind.version => const Color(0xFFEEF1F5),
+        AppBadgeKind.trending || AppBadgeKind.newRelease => AppColors.infoSurface,
+        AppBadgeKind.popular || AppBadgeKind.openSource => AppColors.accentSurface,
+        AppBadgeKind.editorsPick || AppBadgeKind.topRated => AppColors.successSurface,
+        AppBadgeKind.recentlyUpdated => AppColors.infoSurface,
+        AppBadgeKind.version => AppColors.neutralSurface,
       };
 }
 
@@ -106,7 +106,7 @@ class ContextBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: info.background,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 1),
+        border: Border.all(color: AppColors.glassRim.withValues(alpha: 0.7), width: 1),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -133,16 +133,16 @@ class AppTypeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = isGame ? const Color(0xFFB25E2A) : AppColors.inkSoft;
-    final background = isGame ? const Color(0xFFFFF1DF) : Colors.white.withValues(alpha: 0.72);
+    final foreground = isGame ? AppColors.gameAccent : AppColors.textSecondary;
+    final background = isGame ? AppColors.gameAccentSurface : AppColors.surface.withValues(alpha: 0.72);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: fontSize * 0.85, vertical: fontSize * 0.42),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.9), width: 1),
+        border: Border.all(color: AppColors.glassRim.withValues(alpha: 0.9), width: 1),
         boxShadow: const [
-          BoxShadow(color: Color(0x0D000000), blurRadius: 6, offset: Offset(0, 2)),
+          BoxShadow(color: AppColors.shadowSoft, blurRadius: 6, offset: Offset(0, 2)),
         ],
       ),
       child: Text(

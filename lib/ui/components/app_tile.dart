@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_motion.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/responsive.dart';
@@ -26,12 +28,12 @@ class AppStats extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rating = app.displayRating;
-    final textStyle = AppText.sans(fontSize, weight: FontWeight.w600, color: const Color(0xFF5F6470), height: 1.1);
+    final textStyle = AppText.sans(fontSize, weight: FontWeight.w600, color: AppColors.neutral, height: 1.1);
     final iconSize = fontSize + 2.5;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.star_rounded, size: iconSize + 1, color: const Color(0xFFD99A2B)),
+        Icon(Icons.star_rounded, size: iconSize + 1, color: AppColors.star),
         const SizedBox(width: 3),
         Text(app.hasRatings ? rating.toStringAsFixed(1) : 'New', style: textStyle),
         if (showDownloads) ...[
@@ -39,10 +41,10 @@ class AppStats extends StatelessWidget {
           Container(
             width: 2.5,
             height: 2.5,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.faint.withValues(alpha: 0.85)),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.textFaint.withValues(alpha: 0.85)),
           ),
           SizedBox(width: fontSize * 0.4),
-          Icon(Icons.download_rounded, size: iconSize, color: AppColors.muted),
+          Icon(AppIcons.downloadsSelected, size: iconSize, color: AppColors.textMuted),
           const SizedBox(width: 2.5),
           Text(formatCount(app.displayDownloads), style: textStyle),
         ],
@@ -115,7 +117,7 @@ class AppTile extends StatelessWidget {
               child: AppCardSurface(
                 seed: app.id,
                 hint: '${app.name} ${app.categoryName} ${app.appType}',
-                radius: 24,
+                radius: AppRadius.xl,
                 padding: EdgeInsets.all(padding),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,10 +140,10 @@ class AppTile extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Align(
-                            alignment: Alignment.topRight,
+                            alignment: AlignmentDirectional.topEnd,
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
-                              alignment: Alignment.topRight,
+                              alignment: AlignmentDirectional.topEnd,
                               child: AppTypeBadge(isGame: app.isGame, fontSize: categorySize),
                             ),
                           ),
@@ -165,7 +167,7 @@ class AppTile extends StatelessWidget {
                       app.developerName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppText.sans(devSize, weight: FontWeight.w500, color: AppColors.muted, height: 1.25),
+                      style: AppText.sans(devSize, weight: FontWeight.w500, color: AppColors.textMuted, height: 1.25),
                     ),
                     const Spacer(),
                     LayoutBuilder(
@@ -174,10 +176,10 @@ class AppTile extends StatelessWidget {
                           children: [
                             Expanded(
                               child: Align(
-                                alignment: Alignment.centerLeft,
+                                alignment: AlignmentDirectional.centerStart,
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
+                                  alignment: AlignmentDirectional.centerStart,
                                   child: AppStats(app: app, fontSize: statsSize),
                                 ),
                               ),
@@ -187,10 +189,10 @@ class AppTile extends StatelessWidget {
                               ConstrainedBox(
                                 constraints: BoxConstraints(maxWidth: rowConstraints.maxWidth * 0.52),
                                 child: Align(
-                                  alignment: Alignment.centerRight,
+                                  alignment: AlignmentDirectional.centerEnd,
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerRight,
+                                    alignment: AlignmentDirectional.centerEnd,
                                     child: badgeWidget,
                                   ),
                                 ),
@@ -236,7 +238,7 @@ class WideAppTile extends StatelessWidget {
             width: width,
             seed: app.id,
             hint: '${app.name} ${app.categoryName} ${app.appType}',
-            radius: 24,
+            radius: AppRadius.xl,
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
@@ -246,7 +248,7 @@ class WideAppTile extends StatelessWidget {
                   curve: AppMotion.ease,
                   child: AppIcon(url: app.displayIcon, name: app.name, size: 58, radiusRatio: 0.27, heroTag: heroTag),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -275,17 +277,17 @@ class WideAppTile extends StatelessWidget {
                         app.developerName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppText.sans(12, weight: FontWeight.w500, color: AppColors.muted, height: 1.25),
+                        style: AppText.sans(12, weight: FontWeight.w500, color: AppColors.textMuted, height: 1.25),
                       ),
                       const SizedBox(height: 8),
                       Row(
                         children: [
                           Expanded(
                             child: Align(
-                              alignment: Alignment.centerLeft,
+                              alignment: AlignmentDirectional.centerStart,
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
+                                alignment: AlignmentDirectional.centerStart,
                                 child: AppStats(app: app, fontSize: 11.5),
                               ),
                             ),
@@ -296,7 +298,7 @@ class WideAppTile extends StatelessWidget {
                               constraints: const BoxConstraints(maxWidth: 92),
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerRight,
+                                alignment: AlignmentDirectional.centerEnd,
                                 child: ContextBadge(info: badge, fontSize: 10.5, dense: true),
                               ),
                             ),
@@ -350,7 +352,7 @@ class RankedAppTile extends StatelessWidget {
           child: AppCardSurface(
             seed: app.id,
             hint: '${app.name} ${app.categoryName} ${app.appType}',
-            radius: 24,
+            radius: AppRadius.xl,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
               children: [
@@ -360,7 +362,7 @@ class RankedAppTile extends StatelessWidget {
                     '$rank',
                     textAlign: TextAlign.center,
                     maxLines: 1,
-                    style: AppText.serif(20, weight: FontWeight.w600, color: AppColors.bronze),
+                    style: AppText.serif(20, weight: FontWeight.w600, color: AppColors.brand),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -389,7 +391,7 @@ class RankedAppTile extends StatelessWidget {
                         app.developerName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppText.sans(11.5, weight: FontWeight.w500, color: AppColors.muted, height: 1.25),
+                        style: AppText.sans(11.5, weight: FontWeight.w500, color: AppColors.textMuted, height: 1.25),
                       ),
                     ],
                   ),
@@ -416,7 +418,7 @@ class RankedAppTile extends StatelessWidget {
                           const SizedBox(height: 4),
                           FittedBox(
                             fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
+                            alignment: AlignmentDirectional.centerEnd,
                             child: ContextBadge(info: badge, fontSize: 10, dense: true),
                           ),
                         ],
@@ -449,7 +451,7 @@ SliverGridDelegateWithFixedCrossAxisCount appGridDelegate(BuildContext context) 
           : width < 1360
               ? 3
               : 4;
-  const gap = 14.0;
+  const gap = AppSpacing.md;
   final side = pageSideInset(context);
   final usable = width - side * 2 - gap * (columns - 1);
   final cell = math.max(80.0, usable / columns);

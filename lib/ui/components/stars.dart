@@ -25,12 +25,12 @@ class Stars extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: List.generate(count, (i) {
         if (i < filled) {
-          return Icon(Icons.star_rounded, size: size, color: AppColors.bronze);
+          return Icon(Icons.star_rounded, size: size, color: AppColors.star);
         }
         if (showHalf && i == filled) {
-          return Icon(Icons.star_half_rounded, size: size, color: AppColors.bronze);
+          return Icon(Icons.star_half_rounded, size: size, color: AppColors.star);
         }
-        return Icon(Icons.star_outline_rounded, size: size, color: const Color(0xFFE2E5EA));
+        return Icon(Icons.star_outline_rounded, size: size, color: AppColors.starEmpty);
       }),
     );
   }

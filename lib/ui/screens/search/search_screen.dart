@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/app_services.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_scroll.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../data/models/models.dart';
@@ -38,6 +41,7 @@ class _SearchScreenState extends State<SearchScreen> {
   List<AppCategory> _categories = [];
   List<Application> _results = [];
   bool _loading = true;
+  bool _searching = false;
 
   @override
   void initState() {
@@ -74,6 +78,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Future<void> _search(String value) async {
     final requestId = ++_requestId;
+    if (mounted && !_loading) setState(() => _searching = true);
     // Keep the previous results on screen while the next query resolves, so
     // typing never flashes back to skeletons.
     final results = await _catalog.searchApplications(
@@ -85,6 +90,7 @@ class _SearchScreenState extends State<SearchScreen> {
     setState(() {
       _results = results;
       _loading = false;
+      _searching = false;
     });
   }
 
@@ -136,11 +142,11 @@ class _SearchScreenState extends State<SearchScreen> {
       textInputAction: TextInputAction.search,
       onChanged: _onChanged,
       onSubmitted: _submit,
-      prefixIcon: const Icon(Icons.search_rounded),
+      prefixIcon: const Icon(AppIcons.searchSelected),
       suffixIcon: _query.isEmpty
           ? null
           : GlassIconButton(
-              icon: Icons.close_rounded,
+              icon: AppIcons.searchClear,
               size: 30,
               tooltip: 'Clear search',
               onPressed: _clear,
@@ -249,6 +255,18 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
           ),
         ),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: 2,
+            child: _searching
+                ? const LinearProgressIndicator(
+                    minHeight: 2,
+                    backgroundColor: Colors.transparent,
+                    color: AppColors.brand,
+                  )
+                : null,
+          ),
+        ),
         if (_loading)
           SliverPadding(
             padding: EdgeInsets.fromLTRB(side, 20, side, 0),
@@ -272,7 +290,7 @@ class _SearchScreenState extends State<SearchScreen> {
           )
         else
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(side, 18, side, 0),
+            padding: EdgeInsets.fromLTRB(side, AppSpacing.md, side, 0),
             sliver: SliverGrid(
               gridDelegate: appGridDelegate(context),
               delegate: SliverChildBuilderDelegate(

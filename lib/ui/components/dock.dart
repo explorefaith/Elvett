@@ -147,12 +147,16 @@ class _DockLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.ink : AppColors.muted;
+    final color = selected ? AppColors.textPrimary : AppColors.textMuted;
     return Column(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(selected ? item.selectedIcon : item.icon, size: 21, color: selected ? AppColors.ink : AppColors.inkSoft),
+        Icon(
+          selected ? item.selectedIcon : item.icon,
+          size: 21,
+          color: selected ? AppColors.textPrimary : AppColors.textSecondary,
+        ),
         const SizedBox(height: 2),
         Flexible(
           child: FittedBox(

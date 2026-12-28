@@ -5,7 +5,9 @@ import 'package:flutter/rendering.dart';
 
 import '../../../core/app_services.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_scroll.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
@@ -216,8 +218,8 @@ class _HomeScreenState extends State<HomeScreen> {
             animation: notifications,
             builder: (context, _) {
               if (!AppServices.instance.auth.isSignedIn) {
-                return const Center(
-                  child: Text('Sign in to see notifications.', style: TextStyle(color: AppColors.muted)),
+                return Center(
+                  child: Text('Sign in to see notifications.', style: AppText.sans(13, color: AppColors.textMuted)),
                 );
               }
               final items = notifications.notifications;
@@ -249,12 +251,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 8),
                   Expanded(
                     child: items.isEmpty
-                        ? const Center(
-                            child: Text('Nothing new right now.', style: TextStyle(color: AppColors.muted)),
+                        ? Center(
+                            child: Text('Nothing new right now.', style: AppText.sans(13, color: AppColors.textMuted)),
                           )
                         : ListView.separated(
                             itemCount: items.length,
-                            separatorBuilder: (_, __) => const Divider(height: 1, color: AppColors.line),
+                            separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.border),
                             itemBuilder: (context, index) {
                               final item = items[index];
                               return ListTile(
@@ -263,11 +265,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                   item.title,
                                   style: AppText.sans(13, weight: item.isRead ? FontWeight.w500 : FontWeight.w700),
                                 ),
-                                subtitle: Text(item.body, style: AppText.caption(12, color: AppColors.muted)),
+                                subtitle: Text(item.body, style: AppText.caption(12, color: AppColors.textMuted)),
                                 trailing: item.isRead
                                     ? null
                                     : GlassIconButton(
-                                        icon: Icons.done_rounded,
+                                        icon: AppIcons.done,
                                         size: 34,
                                         tooltip: 'Mark read',
                                         onPressed: () => notifications.markRead(item.id),
@@ -321,7 +323,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         )
                       else ...[
-                        if (_has('featured')) ..._row('featured', 'Featured Apps', 'Hand-picked releases worth a home screen', side, scale, featured: true),
+                        if (_has('featured')) ..._row('featured', 'Featured Apps', 'Hand-picked releases', side, scale, featured: true),
                         if (_categories.isNotEmpty) ...[
                           _headingSliver(
                             'categories',
@@ -331,16 +333,16 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           _categoriesRow(side, scale),
                         ],
-                        if (_has('trending')) ..._row('trending', 'Trending Apps', 'Recently updated and already picking up steam', side, scale),
-                        if (_has('editors_pick')) ..._row('editors_pick', "Editor's Picks", 'Standouts for craft and care', side, scale, grid: true),
-                        if (_has('popular')) ..._row('popular', 'Popular Apps', 'The most rated listings', side, scale, grid: true),
-                        if (_has('recommended')) ..._row('recommended', 'Recommended for You', 'Picked from across the catalogue', side, scale, grid: true),
+                        if (_has('trending')) ..._row('trending', 'Trending Apps', 'Updated recently', side, scale),
+                        if (_has('editors_pick')) ..._row('editors_pick', "Editor's Picks", 'Craft and care picks', side, scale, grid: true),
+                        if (_has('popular')) ..._row('popular', 'Popular Apps', 'Most rated', side, scale, grid: true),
+                        if (_has('recommended')) ..._row('recommended', 'Recommended for You', 'From across the catalogue', side, scale, grid: true),
                         if (_has('new')) ..._row('new', 'Recently Published', 'New on Elvett', side, scale),
                         if (_has('most_downloaded')) ...[
                           _headingSliver('most_downloaded', 'Most Downloaded', 'Ranked by downloads', side),
                           _rankedRow(side, scale),
                         ],
-                        if (_has('recently_updated')) ..._row('recently_updated', 'Recently Updated', 'Fresh releases from active developers', side, scale),
+                        if (_has('recently_updated')) ..._row('recently_updated', 'Recently Updated', 'Fresh from active developers', side, scale),
                       ],
                       SliverToBoxAdapter(child: SizedBox(height: pageBottomInset(context, base: 28))),
                     ],
@@ -373,9 +375,9 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Container(
             height: extent,
             decoration: const BoxDecoration(
-              color: AppColors.white,
+              color: AppColors.surface,
               boxShadow: [
-                BoxShadow(color: Color(0x11141414), blurRadius: 16, offset: Offset(0, 6), spreadRadius: -6),
+                BoxShadow(color: AppColors.stickyShadow, blurRadius: 16, offset: Offset(0, 6), spreadRadius: -6),
               ],
             ),
             padding: EdgeInsets.symmetric(horizontal: side),
@@ -384,7 +386,7 @@ class _HomeScreenState extends State<HomeScreen> {
               switchInCurve: AppMotion.ease,
               switchOutCurve: AppMotion.ease,
               layoutBuilder: (current, previous) => Stack(
-                alignment: Alignment.bottomLeft,
+                alignment: AlignmentDirectional.bottomStart,
                 children: [...previous, if (current != null) current],
               ),
               transitionBuilder: (child, animation) => FadeTransition(
@@ -625,22 +627,22 @@ class _HomeScreenState extends State<HomeScreen> {
           duration: reduced ? Duration.zero : const Duration(milliseconds: 200),
           curve: AppMotion.ease,
           decoration: BoxDecoration(
-            color: AppColors.white,
+            color: AppColors.surface,
             boxShadow: scrolled
                 ? const [
-                    BoxShadow(color: Color(0x10141414), blurRadius: 18, offset: Offset(0, 6), spreadRadius: -8),
+                    BoxShadow(color: AppColors.stickyShadow, blurRadius: 18, offset: Offset(0, 6), spreadRadius: -8),
                   ]
                 : const <BoxShadow>[],
           ),
           child: SafeArea(
             bottom: false,
             child: Padding(
-              padding: EdgeInsets.fromLTRB(side, 8, side, 8),
+              padding: EdgeInsets.fromLTRB(side, AppSpacing.xs, side, AppSpacing.xs),
               child: Row(
                 children: [
                   const Expanded(
                     child: Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: ElvettWordmark(size: 22),
@@ -652,7 +654,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     animation: AppServices.instance.notifications,
                     builder: (context, _) {
                       return GlassIconButton(
-                        icon: Icons.notifications_none_rounded,
+                        icon: AppIcons.notifications,
+                        tooltip: 'Notifications',
                         badge: AppServices.instance.notifications.unreadCount,
                         onPressed: _showNotifications,
                       );
@@ -674,7 +677,7 @@ class _HomeScreenState extends State<HomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'A quiet marketplace for Android.',
+            'Discover apps and games',
             style: AppText.serif(
               screenWidth(context) < 340 ? 24 : (screenWidth(context) < 600 ? 27 : 30),
               weight: FontWeight.w500,
@@ -753,8 +756,8 @@ class _CategoryCard extends StatelessWidget {
       onTap: onTap,
       child: LiquidGlass(
         width: width,
-        radius: 20,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        radius: AppRadius.lg,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: AppSpacing.sm),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
@@ -768,7 +771,7 @@ class _CategoryCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               isGame ? _plural(count, 'game') : _plural(count, 'app'),
-              style: AppText.caption(11, color: AppColors.muted),
+              style: AppText.caption(11, color: AppColors.textMuted),
             ),
           ],
         ),
@@ -813,7 +816,7 @@ class _FeaturedCard extends StatelessWidget {
             height: height,
             seed: app.id,
             hint: '${app.name} ${app.categoryName} ${app.appType}',
-            radius: 28,
+            radius: AppRadius.xxl,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -826,29 +829,29 @@ class _FeaturedCard extends StatelessWidget {
                   height: coverHeight,
                   child: AppArtwork(app: app),
                 ),
-                Positioned(
+                PositionedDirectional(
                   top: 10,
-                  left: 10,
+                  start: 10,
                   child: GlassPanel(
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                     radius: 10,
                     elevated: false,
-                    child: Text('Featured', style: AppText.label(9.5, color: AppColors.ink)),
+                    child: Text('Featured', style: AppText.label(9.5, color: AppColors.textPrimary)),
                   ),
                 ),
                 if (badge != null)
-                  Positioned(
+                  PositionedDirectional(
                     top: 10,
-                    right: 10,
+                    end: 10,
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: ContextBadge(info: badge, fontSize: 10.5, dense: true),
                     ),
                   ),
                 Align(
-                  alignment: Alignment.bottomLeft,
+                  alignment: AlignmentDirectional.bottomStart,
                   child: Padding(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(AppSpacing.sm),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -875,12 +878,12 @@ class _FeaturedCard extends StatelessWidget {
                                 app.developerName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppText.sans(12, weight: FontWeight.w500, color: AppColors.muted, height: 1.25),
+                                style: AppText.sans(12, weight: FontWeight.w500, color: AppColors.textMuted, height: 1.25),
                               ),
                               const SizedBox(height: 5),
                               FittedBox(
                                 fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
+                                alignment: AlignmentDirectional.centerStart,
                                 child: AppStats(app: app, fontSize: 11.5),
                               ),
                             ],

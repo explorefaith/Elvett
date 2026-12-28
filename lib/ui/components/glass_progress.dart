@@ -20,8 +20,8 @@ class GlassProgressBar extends StatelessWidget {
         borderRadius: borderRadius,
         child: LinearProgressIndicator(
           minHeight: height,
-          backgroundColor: AppColors.line,
-          color: AppColors.ink,
+          backgroundColor: AppColors.border,
+          color: AppColors.textPrimary,
         ),
       );
     }
@@ -34,8 +34,8 @@ class GlassProgressBar extends StatelessWidget {
         child: LinearProgressIndicator(
           value: animated,
           minHeight: height,
-          backgroundColor: AppColors.line,
-          color: AppColors.ink,
+          backgroundColor: AppColors.border,
+          color: AppColors.textPrimary,
         ),
       ),
     );

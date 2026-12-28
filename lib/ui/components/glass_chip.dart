@@ -24,7 +24,7 @@ class GlassChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = selected && color != null ? color! : AppColors.ink;
+    final foreground = selected && color != null ? color! : AppColors.textPrimary;
     final tone = selected ? LiquidGlassTone.strong : LiquidGlassTone.light;
     return Pressable(
       onTap: onTap,

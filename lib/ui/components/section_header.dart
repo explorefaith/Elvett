@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import 'liquid_glass.dart';
 import 'pressable.dart';
@@ -30,7 +31,7 @@ class SectionHeader extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.serif(22, weight: FontWeight.w600, color: AppColors.ink),
+                  style: AppText.serif(22, weight: FontWeight.w600, color: AppColors.textPrimary),
                 ),
                 if (subtitle != null) ...[
                   const SizedBox(height: 2),
@@ -38,30 +39,30 @@ class SectionHeader extends StatelessWidget {
                     subtitle!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppText.caption(12, color: AppColors.muted),
+                    style: AppText.caption(12, color: AppColors.textMuted),
                   ),
                 ],
               ],
             ),
           ),
           if (action != null) ...[
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.xs),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 132),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: Pressable(
                   onTap: onAction,
                   child: LiquidGlass(
                     radius: 16,
                     tone: LiquidGlassTone.light,
                     elevated: false,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
                     child: Text(
                       action!,
                       maxLines: 1,
-                      style: AppText.label(12, color: AppColors.ink).copyWith(fontWeight: FontWeight.w600),
+                      style: AppText.label(12, color: AppColors.textPrimary).copyWith(fontWeight: FontWeight.w600),
                     ),
                   ),
                 ),
@@ -118,17 +119,17 @@ class StickySectionHeaderDelegate extends SliverPersistentHeaderDelegate {
       duration: reduced ? Duration.zero : const Duration(milliseconds: 180),
       curve: AppMotion.ease,
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.surface,
         boxShadow: pinned
             ? const [
-                BoxShadow(color: Color(0x11141414), blurRadius: 16, offset: Offset(0, 6), spreadRadius: -6),
+                BoxShadow(color: AppColors.stickyShadow, blurRadius: 16, offset: Offset(0, 6), spreadRadius: -6),
               ]
             : const <BoxShadow>[],
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(side, 0, side, 0),
         child: Align(
-          alignment: Alignment.bottomLeft,
+          alignment: AlignmentDirectional.bottomStart,
           child: AnimatedScale(
             scale: pinned && !reduced ? 0.985 : 1,
             alignment: Alignment.centerLeft,

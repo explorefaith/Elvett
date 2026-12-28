@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/app_services.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/responsive.dart';
@@ -81,11 +83,11 @@ class _AuthScreenState extends State<AuthScreen> {
         child: SafeArea(
           child: Stack(
             children: [
-              Positioned(
-                top: 4,
-                left: 8,
+              PositionedDirectional(
+                top: AppSpacing.xxs,
+                start: AppSpacing.xs,
                 child: GlassIconButton(
-                  icon: Icons.arrow_back_rounded,
+                  icon: AppIcons.back,
                   size: 42,
                   tooltip: 'Back',
                   onPressed: () => Navigator.of(context).maybePop(),
@@ -93,6 +95,7 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               Center(
                 child: SingleChildScrollView(
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: EdgeInsets.fromLTRB(side, 60, side, 28),
                   child: ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: isWide ? 460 : double.infinity),
@@ -105,36 +108,34 @@ class _AuthScreenState extends State<AuthScreen> {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Center(child: ElvettMark(size: 64)),
-                            const SizedBox(height: 14),
-                            Center(
-                              child: Text(
-                                _showSignup ? 'Create your account' : 'Welcome back',
-                                style: AppText.serif(compact ? 22 : 24, weight: FontWeight.w600),
-                              ),
+                            const Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: ExcludeSemantics(child: ElvettMark(size: 64)),
                             ),
-                            const SizedBox(height: 6),
-                            Center(
-                              child: Text(
-                                _showSignup
-                                    ? 'Save apps, write reviews and keep your downloads in one place.'
-                                    : 'Sign in to sync your saved apps and reviews.',
-                                textAlign: TextAlign.center,
-                                style: AppText.caption(12, color: AppColors.muted),
-                              ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              _showSignup ? 'Create your account' : 'Welcome back',
+                              style: AppText.serif(compact ? 22 : 24, weight: FontWeight.w600),
                             ),
-                            const SizedBox(height: 22),
+                            const SizedBox(height: AppSpacing.xxs),
+                            Text(
+                              _showSignup
+                                  ? 'Save apps, write reviews and track downloads.'
+                                  : 'Sign in to sync your saved apps and reviews.',
+                              style: AppText.caption(12, color: AppColors.textMuted),
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
                             if (!auth.isConfigured) ...[
                               Padding(
-                                padding: const EdgeInsets.only(bottom: 14),
+                                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                                 child: LiquidGlass(
                                   width: double.infinity,
                                   radius: 14,
                                   elevated: false,
-                                  padding: const EdgeInsets.all(12),
+                                  padding: const EdgeInsets.all(AppSpacing.sm),
                                   child: Text(
                                     'Elvett is running without a backend. Browsing works, but signing in is disabled in this build.',
-                                    style: AppText.caption(11, color: AppColors.inkSoft),
+                                    style: AppText.caption(11, color: AppColors.textSecondary),
                                   ),
                                 ),
                               ),
@@ -151,7 +152,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 return null;
                               },
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpacing.sm),
                             GlassTextField(
                               label: 'Password',
                               hint: 'At least 6 characters',
@@ -165,10 +166,10 @@ class _AuthScreenState extends State<AuthScreen> {
                               },
                             ),
                             if (_showSignup) ...[
-                              const SizedBox(height: 12),
+                              const SizedBox(height: AppSpacing.sm),
                               GlassTextField(
                                 label: 'Display name',
-                                hint: 'How should we call you?',
+                                hint: 'Name shown on reviews',
                                 controller: _nameCtrl,
                                 textInputAction: TextInputAction.done,
                                 onSubmitted: (_) => _submit(),
@@ -180,23 +181,51 @@ class _AuthScreenState extends State<AuthScreen> {
                               ),
                             ],
                             if (_error.isNotEmpty) ...[
-                              const SizedBox(height: 12),
-                              LiquidGlass(
-                                width: double.infinity,
-                                radius: 14,
-                                elevated: false,
-                                padding: const EdgeInsets.all(10),
-                                child: Text(_error, style: AppText.caption(11, color: AppColors.danger)),
+                              const SizedBox(height: AppSpacing.sm),
+                              Semantics(
+                                liveRegion: true,
+                                child: LiquidGlass(
+                                  width: double.infinity,
+                                  radius: AppRadius.sm,
+                                  elevated: false,
+                                  padding: const EdgeInsets.all(10),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Padding(
+                                        padding: EdgeInsets.only(top: 1),
+                                        child: Icon(AppIcons.error, size: 15, color: AppColors.danger),
+                                      ),
+                                      const SizedBox(width: AppSpacing.xs),
+                                      Expanded(
+                                        child: Text(
+                                          _error,
+                                          style: AppText.caption(11, color: AppColors.danger),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ],
-                            const SizedBox(height: 20),
+                            const SizedBox(height: AppSpacing.md),
                             GlassButton(
                               text: _submitting
                                   ? (_showSignup ? 'Creating account…' : 'Signing in…')
                                   : (_showSignup ? 'Create account' : 'Sign in'),
+                              icon: _submitting
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    )
+                                  : null,
                               onPressed: _submitting || !auth.isConfigured ? null : _submit,
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: AppSpacing.xs),
                             GlassButton(
                               text: _showSignup
                                   ? 'Already have an account? Sign in'

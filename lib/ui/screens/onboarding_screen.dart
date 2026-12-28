@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_services.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/utils/responsive.dart';
@@ -25,6 +26,7 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _controller = PageController();
   int _page = 0;
+  bool _finishing = false;
 
   static const _slides = [
     _Slide(
@@ -51,6 +53,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _finish() async {
+    if (_finishing) return;
+    setState(() => _finishing = true);
     await AppServices.instance.preferences.completeOnboarding();
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
@@ -83,7 +87,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       children: [
                         const Expanded(
                           child: Align(
-                            alignment: Alignment.centerLeft,
+                            alignment: AlignmentDirectional.centerStart,
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: ElvettWordmark(size: 20),
@@ -96,7 +100,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           style: GlassButtonStyle.glass,
                           width: 90,
                           height: 44,
-                          onPressed: _finish,
+                          onPressed: _finishing ? null : _finish,
                         ),
                       ],
                     ),
@@ -132,7 +136,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                               radius: 28,
                                               elevated: false,
                                               child: Center(
-                                                child: Icon(slide.icon, size: narrow ? 34 : 38, color: AppColors.bronze),
+                                                child: ExcludeSemantics(
+                                                child: Icon(slide.icon, size: narrow ? 34 : 38, color: AppColors.brand),
+                                              ),
                                               ),
                                             ),
                                             SizedBox(height: narrow ? 16 : 22),
@@ -144,11 +150,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                                 weight: FontWeight.w600,
                                               ),
                                             ),
-                                            const SizedBox(height: 10),
+                                            const SizedBox(height: AppSpacing.sm),
                                             Text(
                                               slide.body,
                                               textAlign: TextAlign.center,
-                                              style: AppText.sans(14, color: AppColors.inkSoft, height: 1.45),
+                                              style: AppText.sans(14, color: AppColors.textSecondary, height: 1.45),
                                             ),
                                           ],
                                         ),
@@ -172,17 +178,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         children: List.generate(
                           _slides.length,
                           (index) => AnimatedContainer(
-                            duration: AppMotion.normal,
+                            duration: AppMotion.reduced(context) ? Duration.zero : AppMotion.normal,
                             curve: AppMotion.ease,
                             margin: const EdgeInsets.symmetric(horizontal: 3),
                             width: index == _page ? 22 : 7,
                             height: 7,
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: index == _page
-                                    ? const [Color(0xFF2B2D33), Color(0xFF141414)]
-                                    : const [Color(0xFFE9EDF4), AppColors.glassTint],
-                              ),
+                              color: index == _page ? AppColors.textPrimary : AppColors.starEmpty,
                               borderRadius: BorderRadius.circular(4),
                             ),
                           ),
@@ -194,7 +196,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       constraints: const BoxConstraints(maxWidth: 420),
                       child: GlassButton(
                         text: _page >= _slides.length - 1 ? 'Get started' : 'Continue',
-                        onPressed: _next,
+                        onPressed: _finishing ? null : _next,
                       ),
                     ),
                   ],
