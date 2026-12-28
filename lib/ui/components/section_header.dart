@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import 'liquid_glass.dart';
+import 'pressable.dart';
 
 class SectionHeader extends StatelessWidget {
   const SectionHeader({super.key, required this.title, this.subtitle, this.action, this.onAction});
@@ -29,11 +31,23 @@ class SectionHeader extends StatelessWidget {
               ],
             ),
           ),
-          if (action != null)
-            GestureDetector(
+          if (action != null) ...[
+            const SizedBox(width: 10),
+            Pressable(
               onTap: onAction,
-              child: Text(action!, style: AppText.label(12, color: AppColors.ink).copyWith(fontWeight: FontWeight.w600)),
+              child: LiquidGlass(
+                radius: 16,
+                tone: LiquidGlassTone.light,
+                elevated: false,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                child: Text(
+                  action!,
+                  maxLines: 1,
+                  style: AppText.label(12, color: AppColors.ink).copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
             ),
+          ],
         ],
       ),
     );

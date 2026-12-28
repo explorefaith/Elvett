@@ -14,7 +14,7 @@ export function ReleasePlate({ release }: { release: ReleaseInfo }) {
 
       <div className="plate__mark">
         <Mark className="plate__mark-svg" />
-        <span className="plate__word">elvett</span>
+        <span className="plate__word">Elvett</span>
       </div>
       <ReleaseSeal className="plate__seal" />
 

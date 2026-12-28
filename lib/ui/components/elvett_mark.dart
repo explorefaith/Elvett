@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 
+/// The Elvett seal: an ink disc with an "E" cut out of it and a bronze pearl
+/// set in the counter. The cut-out lets whatever paper it sits on show through.
 class ElvettMark extends StatelessWidget {
-  const ElvettMark({super.key, this.size = 32, this.color = AppColors.ink, this.accent = AppColors.bronze});
+  const ElvettMark({super.key, this.size = 32, this.color = AppColors.ink, this.accent = AppColors.bronzeBright});
 
   final double size;
   final Color color;
@@ -23,32 +25,26 @@ class _MarkPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final scale = size.width / 40;
-    final stroke = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.2 * scale
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final r = RRect.fromRectAndRadius(
-      Rect.fromLTWH(2 * scale, 2 * scale, 36 * scale, 36 * scale),
-      Radius.circular(8 * scale),
-    );
-    canvas.drawRRect(r, stroke);
-    final line = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.8 * scale
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(7 * scale, 13 * scale), Offset(33 * scale, 13 * scale), line);
-    canvas.drawLine(Offset(7 * scale, 20 * scale), Offset(25 * scale, 20 * scale), line);
-    canvas.drawLine(Offset(7 * scale, 27 * scale), Offset(33 * scale, 27 * scale), line);
-    final dot = Paint()..color = accent..style = PaintingStyle.fill;
-    canvas.drawCircle(Offset(30.5 * scale, 19.5 * scale), 2.6 * scale, dot);
+    final scale = size.width / 108;
+    canvas.save();
+    canvas.scale(scale);
+
+    final cutout = Path()
+      ..addRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(38, 34, 7.5, 40), const Radius.circular(3.75)))
+      ..addRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(38, 34, 30, 7.5), const Radius.circular(3.75)))
+      ..addRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(38, 50.5, 18, 7), const Radius.circular(3.5)))
+      ..addRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(38, 66.5, 30, 7.5), const Radius.circular(3.75)))
+      ..addOval(Rect.fromCircle(center: const Offset(69, 54), radius: 6.2));
+    final disc = Path()..addOval(Rect.fromCircle(center: const Offset(54, 54), radius: 35));
+    final seal = Path.combine(PathOperation.difference, disc, cutout);
+
+    canvas.drawPath(seal, Paint()..color = color);
+    canvas.drawCircle(const Offset(69, 54), 4.6, Paint()..color = accent);
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant _MarkPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _MarkPainter oldDelegate) => oldDelegate.color != color || oldDelegate.accent != accent;
 }
 
 class ElvettWordmark extends StatelessWidget {
@@ -61,9 +57,9 @@ class ElvettWordmark extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ElvettMark(size: size * 1.5, color: color),
-        SizedBox(width: size * 0.45),
-        Text('Elvett', style: AppText.sans(size, weight: FontWeight.w700, color: color, letterSpacing: -0.8)),
+        ElvettMark(size: size * 1.85, color: color),
+        SizedBox(width: size * 0.42),
+        Text('Elvett', style: AppText.serif(size, weight: FontWeight.w600, color: color, letterSpacing: -0.4)),
       ],
     );
   }

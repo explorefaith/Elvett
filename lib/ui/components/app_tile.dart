@@ -8,6 +8,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/utils/responsive.dart';
 import '../../data/models/models.dart';
 import 'app_icon.dart';
+import 'liquid_glass.dart';
 import 'pressable.dart';
 import 'sample_badge.dart';
 import 'stars.dart';
@@ -61,13 +62,9 @@ class AppTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onTap,
-      child: Container(
+      child: LiquidGlass(
+        radius: 20,
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.cream,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.line, width: 1),
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -120,14 +117,10 @@ class WideAppTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onTap,
-      child: Container(
+      child: LiquidGlass(
         width: width,
+        radius: 20,
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.cream,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.line, width: 1),
-        ),
         child: Row(
           children: [
             AppIcon(url: app.displayIcon, name: app.name, size: 56, radiusRatio: 0.26),
@@ -187,13 +180,9 @@ class RankedAppTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onTap,
-      child: Container(
+      child: LiquidGlass(
+        radius: 20,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppColors.cream,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.line, width: 1),
-        ),
         child: Row(
           children: [
             SizedBox(
@@ -201,6 +190,7 @@ class RankedAppTile extends StatelessWidget {
               child: Text(
                 '$rank',
                 textAlign: TextAlign.center,
+                maxLines: 1,
                 style: AppText.serif(20, weight: FontWeight.w600, color: AppColors.bronze),
               ),
             ),
@@ -208,6 +198,7 @@ class RankedAppTile extends StatelessWidget {
             AppIcon(url: app.displayIcon, name: app.name, size: 46, radiusRatio: 0.26),
             const SizedBox(width: 12),
             Expanded(
+              flex: 3,
               child: Text(
                 app.name,
                 maxLines: 1,
@@ -215,18 +206,30 @@ class RankedAppTile extends StatelessWidget {
                 style: AppText.sans(14, weight: FontWeight.w700),
               ),
             ),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(metric(app), style: AppText.sans(12.5, weight: FontWeight.w700)),
-                const SizedBox(height: 2),
-                AppStats(app: app, starSize: 11, showDownloads: false),
-                if (app.hasDemoStats) ...[
-                  const SizedBox(height: 4),
-                  const SampleBadge(dense: true),
-                ],
-              ],
+            const SizedBox(width: 8),
+            Flexible(
+              flex: 2,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 150),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      metric(app),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.sans(12.5, weight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 2),
+                    AppStats(app: app, starSize: 11, showDownloads: false),
+                    if (app.hasDemoStats) ...[
+                      const SizedBox(height: 4),
+                      const SampleBadge(dense: true),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ],
         ),
@@ -242,12 +245,11 @@ class _TypePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return LiquidGlass(
+      radius: 9,
+      tone: LiquidGlassTone.light,
+      elevated: false,
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: isGame ? AppColors.bronze.withValues(alpha: 0.12) : AppColors.ink.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(8),
-      ),
       child: Text(
         isGame ? 'Game' : 'App',
         style: AppText.label(9, color: isGame ? AppColors.bronze : AppColors.inkSoft),
@@ -260,11 +262,13 @@ class _TypePill extends StatelessWidget {
 /// on wider screens, and a tile height that always fits the card's content.
 SliverGridDelegateWithFixedCrossAxisCount appGridDelegate(BuildContext context) {
   final width = screenWidth(context);
-  final scale = textScale(context).clamp(1.0, 1.4);
-  final columns = width < 480 ? 2 : width < 700 ? 3 : width < 1000 ? 4 : 5;
+  final scale = textScale(context).clamp(1.0, 2.0);
+  final columns = width < 300 ? 1 : width < 480 ? 2 : width < 700 ? 3 : width < 1000 ? 4 : 5;
   final page = math.min(width, 1180.0);
-  final cell = (page - 40 - 12.0 * (columns - 1)) / columns;
-  final height = (cell * 1.1).clamp(176.0 * scale, 236.0 * scale);
+  final side = width > 1260 ? (width - 1180) / 2 : 20.0;
+  final usable = page - side * 2 - 12.0 * (columns - 1);
+  final cell = math.max(80.0, usable / columns);
+  final height = math.max(cell * 1.08, 168.0 + 72.0 * (scale - 1.0));
   return SliverGridDelegateWithFixedCrossAxisCount(
     crossAxisCount: columns,
     crossAxisSpacing: 12,

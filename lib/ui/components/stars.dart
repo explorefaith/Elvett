@@ -30,7 +30,7 @@ class Stars extends StatelessWidget {
         if (showHalf && i == filled) {
           return Icon(Icons.star_half_rounded, size: size, color: AppColors.bronze);
         }
-        return Icon(Icons.star_outline_rounded, size: size, color: const Color(0xFFE1D8D4));
+        return Icon(Icons.star_outline_rounded, size: size, color: const Color(0xFFE2E5EA));
       }),
     );
   }

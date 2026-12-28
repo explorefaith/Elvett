@@ -14,6 +14,8 @@ import '../../components/elvett_mark.dart';
 import '../../components/glass_button.dart';
 import '../../components/glass_field.dart';
 import '../../components/glass_panel.dart';
+import '../../components/glass_snackbar.dart';
+import '../../components/liquid_glass.dart';
 import '../../components/section_header.dart';
 import '../../components/skeleton.dart';
 import '../auth/auth_screen.dart';
@@ -33,7 +35,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   List<Application> _saved = [];
   bool _loadingSaved = false;
-  String _versionName = '0.4.0';
+  String _versionName = '0.5.0';
+  String _downloadsSummary = '';
 
   @override
   void initState() {
@@ -58,7 +61,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _onDownloadsChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    // Progress ticks change bytes, not these counts; only rebuild when the
+    // visible summary actually changes.
+    final summary = '${_downloads.records.length}|${_downloads.activeCount}';
+    if (summary == _downloadsSummary) return;
+    _downloadsSummary = summary;
+    setState(() {});
   }
 
   Future<void> _loadVersion() async {
@@ -94,26 +103,62 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final bioCtrl = TextEditingController(text: profile?.bio ?? '');
     final saved = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.white,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: Text('Edit profile', style: AppText.serif(20, weight: FontWeight.w600)),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              GlassTextField(label: 'Display name', controller: nameCtrl),
-              const SizedBox(height: 10),
-              GlassTextField(label: 'Bio', hint: 'A few words about you', controller: bioCtrl, maxLines: 3),
-            ],
+      builder: (dialogContext) {
+        final maxHeight = MediaQuery.sizeOf(dialogContext).height * 0.82;
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: 440, maxHeight: maxHeight),
+            child: GlassPanel(
+              tone: LiquidGlassTone.strong,
+              radius: 26,
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Edit profile', style: AppText.serif(20, weight: FontWeight.w600)),
+                  const SizedBox(height: 12),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          GlassTextField(label: 'Display name', controller: nameCtrl),
+                          const SizedBox(height: 10),
+                          GlassTextField(label: 'Bio', hint: 'A few words about you', controller: bioCtrl, maxLines: 3),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: GlassButton(
+                          text: 'Cancel',
+                          style: GlassButtonStyle.secondary,
+                          height: 44,
+                          onPressed: () => Navigator.of(dialogContext).pop(false),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: GlassButton(
+                          text: 'Save',
+                          height: 44,
+                          onPressed: () => Navigator.of(dialogContext).pop(true),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Save')),
-        ],
-      ),
+        );
+      },
     );
     if (saved != true) return;
     final error = await _auth.updateProfile(
@@ -141,15 +186,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _toast(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(text),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.ink,
-        ),
-      );
+    showGlassSnackBar(context, text);
   }
 
   @override
@@ -182,13 +219,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   if (!signedIn)
                     GlassPanel(
                       padding: const EdgeInsets.all(20),
-                      color: AppColors.cream.withValues(alpha: 0.9),
-                      blur: false,
-                      borderColor: AppColors.line,
                       child: Column(
                         children: [
-                          const Icon(Icons.person_outline_rounded, size: 42, color: AppColors.bronze),
-                          const SizedBox(height: 10),
+                          const LiquidGlass(
+                            width: 72,
+                            height: 72,
+                            radius: 24,
+                            elevated: false,
+                            child: Center(child: Icon(Icons.person_outline_rounded, size: 34, color: AppColors.bronze)),
+                          ),
+                          const SizedBox(height: 12),
                           Text('Welcome to Elvett', style: AppText.serif(19, weight: FontWeight.w600)),
                           const SizedBox(height: 6),
                           Text(
@@ -207,24 +247,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   else
                     GlassPanel(
                       padding: const EdgeInsets.all(18),
-                      color: AppColors.cream.withValues(alpha: 0.9),
-                      blur: false,
-                      borderColor: AppColors.line,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
-                              Container(
+                              LiquidGlass(
                                 width: 54,
                                 height: 54,
-                                decoration: const BoxDecoration(color: AppColors.bronzeSoft, shape: BoxShape.circle),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  _initial(profile?.displayName.isNotEmpty == true
-                                      ? profile!.displayName
-                                      : (_auth.email ?? 'E')),
-                                  style: AppText.serif(22, weight: FontWeight.w600, color: AppColors.bronze),
+                                radius: 27,
+                                elevated: false,
+                                child: Center(
+                                  child: Text(
+                                    _initial(profile?.displayName.isNotEmpty == true
+                                        ? profile!.displayName
+                                        : (_auth.email ?? 'E')),
+                                    style: AppText.serif(22, weight: FontWeight.w600, color: AppColors.bronze),
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -260,26 +299,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Row(
                             children: [
                               Expanded(
-                                child: OutlinedButton(
+                                child: GlassButton(
+                                  text: 'Edit profile',
+                                  style: GlassButtonStyle.secondary,
+                                  height: 42,
                                   onPressed: _editProfile,
-                                  style: OutlinedButton.styleFrom(
-                                    minimumSize: const Size(0, 42),
-                                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                  ),
-                                  child: const Text('Edit profile'),
                                 ),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
-                                child: OutlinedButton(
+                                child: GlassButton(
+                                  text: 'Sign out',
+                                  style: GlassButtonStyle.secondary,
+                                  height: 42,
                                   onPressed: _signOut,
-                                  style: OutlinedButton.styleFrom(
-                                    minimumSize: const Size(0, 42),
-                                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                  ),
-                                  child: const Text('Sign out'),
                                 ),
                               ),
                             ],
@@ -319,14 +352,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
             sliver: SliverGrid(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 0.86,
-              ),
+              gridDelegate: appGridDelegate(context),
               delegate: SliverChildBuilderDelegate(
-                (_, __) => const Skeleton(height: 170, radius: 18),
+                (_, _) => const Skeleton(height: double.infinity, radius: 20),
                 childCount: 2,
               ),
             ),
@@ -345,12 +373,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
             sliver: SliverGrid(
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: MediaQuery.of(context).size.width < 560 ? 2 : 3,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 0.86,
-              ),
+              gridDelegate: appGridDelegate(context),
               delegate: SliverChildBuilderDelegate(
                 (context, index) => AppTile(
                   app: _saved[index],
@@ -367,9 +390,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             padding: const EdgeInsets.fromLTRB(20, 26, 20, 0),
             child: GlassPanel(
               padding: const EdgeInsets.all(16),
-              color: AppColors.white,
-              blur: false,
-              borderColor: AppColors.line,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -379,14 +399,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     'Elvett $_versionName · A quiet marketplace for Android apps and games.',
                     style: AppText.caption(12, color: AppColors.muted),
                   ),
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      onPressed: () => _openUrl('https://elvett.vercel.app'),
-                      style: TextButton.styleFrom(minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: 8)),
-                      child: const Text('Visit elvett.vercel.app'),
-                    ),
+                  const SizedBox(height: 10),
+                  GlassButton(
+                    text: 'Visit elvett.vercel.app',
+                    style: GlassButtonStyle.secondary,
+                    height: 40,
+                    onPressed: () => _openUrl('https://elvett.vercel.app'),
                   ),
                 ],
               ),

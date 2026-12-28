@@ -41,14 +41,17 @@ class _SplashScreenState extends State<SplashScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const ElvettMark(size: 76),
-              const SizedBox(height: 16),
+              const ElvettMark(size: 96),
+              const SizedBox(height: 18),
               Text('Elvett', style: AppText.serif(30, weight: FontWeight.w600, letterSpacing: -0.6)),
               const SizedBox(height: 6),
-              Text(
-                'A quiet marketplace for Android apps and games.',
-                textAlign: TextAlign.center,
-                style: AppText.caption(12, color: AppColors.muted),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: Text(
+                  'A quiet marketplace for Android apps and games.',
+                  textAlign: TextAlign.center,
+                  style: AppText.caption(12, color: AppColors.muted),
+                ),
               ),
             ],
           ),

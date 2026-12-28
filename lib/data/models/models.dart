@@ -387,6 +387,10 @@ class Application {
   String get categoryName => category?.name ?? (isGame ? 'Games' : 'Apps');
   String get categorySlug => category?.slug ?? '';
   String get displayIcon => (iconUrl != null && iconUrl!.isNotEmpty) ? iconUrl! : (featureGraphicUrl ?? '');
+
+  /// True when the listing ships a cover graphic, including the GitHub
+  /// repository preview many catalogue listings use as their cover.
+  bool get hasArtwork => (featureGraphicUrl ?? '').trim().isNotEmpty;
   DateTime? get updatedDate => lastUpdatedAt ?? updatedAt ?? createdAt;
 
   factory Application.fromJson(Map<String, dynamic> json) {

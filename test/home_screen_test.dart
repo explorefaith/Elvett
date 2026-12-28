@@ -68,6 +68,12 @@ void main() {
     expect(find.text('Sample figures'), findsWidgets);
   });
 
+  testWidgets('scrolling surfaces avoid backdrop blur layers', (tester) async {
+    await pumpHome(tester, const Size(390, 900));
+    expect(find.byType(BackdropFilter), findsNothing);
+    expect(find.byType(ImageFiltered), findsNothing);
+  });
+
   testWidgets('the type filter narrows the page to games', (tester) async {
     await pumpHome(tester, const Size(390, 900));
     await tester.tap(find.text('Games'));

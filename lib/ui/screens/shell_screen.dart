@@ -16,6 +16,7 @@ class ShellScreen extends StatefulWidget {
 
 class _ShellScreenState extends State<ShellScreen> {
   int _selectedIndex = 0;
+  final Set<int> _visited = {0};
   static const _pages = [
     HomeScreen(),
     SearchScreen(),
@@ -28,11 +29,22 @@ class _ShellScreenState extends State<ShellScreen> {
     return Scaffold(
       resizeToAvoidBottomInset: false,
       body: AmbientBackdrop(
-        child: IndexedStack(index: _selectedIndex, children: _pages),
+        // Tabs are built when first opened, so launching the app does not also
+        // fetch or lay out Search, Downloads and Profile behind the home page.
+        child: IndexedStack(
+          index: _selectedIndex,
+          children: [
+            for (var index = 0; index < _pages.length; index += 1)
+              _visited.contains(index) ? _pages[index] : const SizedBox.shrink(),
+          ],
+        ),
       ),
       bottomNavigationBar: GlassDock(
         selectedIndex: _selectedIndex,
-        onChanged: (i) => setState(() => _selectedIndex = i),
+        onChanged: (i) => setState(() {
+          _selectedIndex = i;
+          _visited.add(i);
+        }),
         items: const [
           GlassDockItem(icon: Icons.grid_view_outlined, selectedIcon: Icons.grid_view_rounded, label: 'Discover'),
           GlassDockItem(icon: Icons.search_outlined, selectedIcon: Icons.search_rounded, label: 'Search'),

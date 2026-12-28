@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/app_services.dart';
@@ -9,14 +8,17 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../data/models/models.dart';
 import '../../../data/repositories/catalog_repository.dart';
+import '../../components/app_artwork.dart';
 import '../../components/app_icon.dart';
 import '../../components/app_tile.dart';
 import '../../components/empty_state.dart';
 import '../../components/elvett_mark.dart';
+import '../../components/glass_button.dart';
 import '../../components/glass_chip.dart';
 import '../../components/glass_icon_button.dart';
 import '../../components/glass_panel.dart';
 import '../../components/glass_sheet.dart';
+import '../../components/liquid_glass.dart';
 import '../../components/pressable.dart';
 import '../../components/section_header.dart';
 import '../../components/skeleton.dart';
@@ -158,13 +160,24 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Row(
                     children: [
-                      Text('Notifications', style: AppText.serif(20, weight: FontWeight.w600)),
-                      const Spacer(),
-                      if (notifications.unreadCount > 0)
-                        TextButton(
-                          onPressed: notifications.markAllRead,
-                          child: const Text('Mark all read'),
+                      Expanded(
+                        child: Text(
+                          'Notifications',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.serif(20, weight: FontWeight.w600),
                         ),
+                      ),
+                      if (notifications.unreadCount > 0) ...[
+                        const SizedBox(width: 8),
+                        GlassButton(
+                          text: 'Mark all read',
+                          style: GlassButtonStyle.glass,
+                          width: 118,
+                          height: 36,
+                          onPressed: notifications.markAllRead,
+                        ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -187,9 +200,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                 subtitle: Text(item.body, style: AppText.caption(12, color: AppColors.muted)),
                                 trailing: item.isRead
                                     ? null
-                                    : GestureDetector(
-                                        onTap: () => notifications.markRead(item.id),
-                                        child: const Icon(Icons.done_rounded, size: 18),
+                                    : GlassIconButton(
+                                        icon: Icons.done_rounded,
+                                        size: 34,
+                                        tooltip: 'Mark read',
+                                        onPressed: () => notifications.markRead(item.id),
                                       ),
                               );
                             },
@@ -283,9 +298,9 @@ class _HomeScreenState extends State<HomeScreen> {
       else
         _scrollingRow(
           side,
-          featured ? 222 * scale : 104 * scale,
+          featured ? 150 + 86 * scale : 104 * scale,
           itemBuilder: (context, index) => featured
-              ? _FeaturedCard(app: apps[index], height: 222 * scale, onTap: () => _open(apps[index]))
+              ? _FeaturedCard(app: apps[index], height: 150 + 86 * scale, onTap: () => _open(apps[index]))
               : WideAppTile(app: apps[index], onTap: () => _open(apps[index])),
           count: apps.length,
         ),
@@ -366,8 +381,16 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.fromLTRB(20, 14, 16, 0),
         child: Row(
           children: [
-            const ElvettWordmark(size: 22),
-            const Spacer(),
+            const Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: ElvettWordmark(size: 22),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
             AnimatedBuilder(
               animation: AppServices.instance.notifications,
               builder: (context, _) {
@@ -392,12 +415,12 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           Text('A quiet marketplace for Android.', style: AppText.serif(28, weight: FontWeight.w500, height: 1.14)),
           const SizedBox(height: 12),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               _typeChip('All', null),
-              const SizedBox(width: 8),
               _typeChip('Apps', 'app'),
-              const SizedBox(width: 8),
               _typeChip('Games', 'game'),
             ],
           ),
@@ -461,7 +484,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return width > 1260 ? (width - 1180) / 2 : 20;
   }
 
-  static double _textScale(BuildContext context) => textScale(context).clamp(1.0, 1.35);
+  static double _textScale(BuildContext context) => textScale(context).clamp(1.0, 2.0);
 }
 
 class _CategoryCard extends StatelessWidget {
@@ -476,14 +499,10 @@ class _CategoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onTap,
-      child: Container(
+      child: LiquidGlass(
         width: 138,
+        radius: 20,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppColors.cream,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.line, width: 1),
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
@@ -511,6 +530,9 @@ class _CategoryCard extends StatelessWidget {
 class _FeaturedCard extends StatelessWidget {
   const _FeaturedCard({required this.app, required this.height, required this.onTap});
 
+  /// Height of the 2:1 cover area at the top of the 300px card.
+  static const double _coverHeight = 150;
+
   final Application app;
   final double height;
   final VoidCallback onTap;
@@ -519,56 +541,30 @@ class _FeaturedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onTap,
-      child: Container(
+      child: LiquidGlass(
         width: 300,
         height: height,
-        decoration: BoxDecoration(
-          color: AppColors.cream,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: AppColors.line, width: 1),
-          boxShadow: const [
-            BoxShadow(color: AppColors.shadow, blurRadius: 18, offset: Offset(0, 8)),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
+        radius: 24,
+        padding: EdgeInsets.zero,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if ((app.featureGraphicUrl ?? '').isNotEmpty)
-              CachedNetworkImage(
-                imageUrl: app.featureGraphicUrl!,
-                fit: BoxFit.cover,
-                alignment: Alignment.topCenter,
-                placeholder: (_, __) => const ColoredBox(color: AppColors.bronzeSoft),
-                errorWidget: (_, __, ___) => const ColoredBox(color: AppColors.bronzeSoft),
-              )
-            else
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [AppColors.bronzeSoft, AppColors.cream],
-                  ),
-                ),
-              ),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0x33FFFFFF), Color(0xE6FFFFFF)],
-                  stops: [0.25, 1],
-                ),
-              ),
+            // The cover keeps its own aspect ratio at the top of the card, so
+            // the whole GitHub image stays visible above the label row.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: _coverHeight,
+              child: AppArtwork(app: app),
             ),
-            // Real glass: the label blurs the artwork passing beneath it.
             Positioned(
               top: 10,
               left: 10,
               child: GlassPanel(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 radius: 10,
+                elevated: false,
                 child: Text('Featured', style: AppText.label(9.5, color: AppColors.ink)),
               ),
             ),
@@ -579,6 +575,7 @@ class _FeaturedCard extends StatelessWidget {
                 child: GlassPanel(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   radius: 10,
+                  elevated: false,
                   child: const Text(
                     'Sample figures',
                     style: TextStyle(color: AppColors.muted, fontSize: 9.5, fontWeight: FontWeight.w600),

@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../../../core/app_services.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_text.dart';
-import '../../../core/utils/responsive.dart';
 import '../../../data/models/models.dart';
 import '../../../data/repositories/catalog_repository.dart';
 import '../../components/app_tile.dart';
@@ -13,6 +12,7 @@ import '../../components/elvett_mark.dart';
 import '../../components/empty_state.dart';
 import '../../components/glass_chip.dart';
 import '../../components/glass_field.dart';
+import '../../components/glass_icon_button.dart';
 import '../../components/skeleton.dart';
 import '../details/details_screen.dart';
 
@@ -110,10 +110,10 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final crossAxisCount = _crossAxisCount(context);
     final visibleCategories = _categories
         .where((c) => _filters.type == null || c.appType == _filters.type)
         .toList();
+    final chipHeight = 16 + MediaQuery.textScalerOf(context).scale(30);
 
     return CustomScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -143,9 +143,10 @@ class _SearchScreenState extends State<SearchScreen> {
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffixIcon: _query.isEmpty
                         ? null
-                        : IconButton(
-                            padding: EdgeInsets.zero,
-                            icon: const Icon(Icons.close_rounded, size: 18),
+                        : GlassIconButton(
+                            icon: Icons.close_rounded,
+                            size: 30,
+                            tooltip: 'Clear search',
                             onPressed: _clear,
                           ),
                   ),
@@ -155,47 +156,52 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
         ),
         SliverToBoxAdapter(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                GlassChip(
-                  label: 'All',
-                  selected: _filters.type == null,
-                  onTap: () => _updateFilters(_filters.copyWith(clearType: true)),
-                ),
-                const SizedBox(width: 8),
-                GlassChip(
-                  label: 'Apps',
-                  selected: _filters.type == 'app',
-                  onTap: () => _updateFilters(_filters.copyWith(type: 'app', clearCategory: true)),
-                ),
-                const SizedBox(width: 8),
-                GlassChip(
-                  label: 'Games',
-                  selected: _filters.type == 'game',
-                  onTap: () => _updateFilters(_filters.copyWith(type: 'game', clearCategory: true)),
-                ),
-                const SizedBox(width: 8),
-                GlassChip(
-                  label: 'Free only',
-                  selected: _filters.freeOnly,
-                  onTap: () => _updateFilters(_filters.copyWith(freeOnly: !_filters.freeOnly)),
-                ),
-                for (final category in visibleCategories) ...[
-                  const SizedBox(width: 8),
-                  GlassChip(
-                    label: category.appCount > 0 ? '${category.name} · ${category.appCount}' : category.name,
-                    selected: _filters.categorySlug == category.slug,
-                    onTap: () => _updateFilters(
-                      _filters.categorySlug == category.slug
-                          ? _filters.copyWith(clearCategory: true)
-                          : _filters.copyWith(categorySlug: category.slug),
-                    ),
-                  ),
-                ],
-              ],
+          child: SizedBox(
+            height: chipHeight,
+            child: ListView.separated(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+              scrollDirection: Axis.horizontal,
+              itemCount: visibleCategories.length + 4,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                switch (index) {
+                  case 0:
+                    return GlassChip(
+                      label: 'All',
+                      selected: _filters.type == null,
+                      onTap: () => _updateFilters(_filters.copyWith(clearType: true)),
+                    );
+                  case 1:
+                    return GlassChip(
+                      label: 'Apps',
+                      selected: _filters.type == 'app',
+                      onTap: () => _updateFilters(_filters.copyWith(type: 'app', clearCategory: true)),
+                    );
+                  case 2:
+                    return GlassChip(
+                      label: 'Games',
+                      selected: _filters.type == 'game',
+                      onTap: () => _updateFilters(_filters.copyWith(type: 'game', clearCategory: true)),
+                    );
+                  case 3:
+                    return GlassChip(
+                      label: 'Free only',
+                      selected: _filters.freeOnly,
+                      onTap: () => _updateFilters(_filters.copyWith(freeOnly: !_filters.freeOnly)),
+                    );
+                  default:
+                    final category = visibleCategories[index - 4];
+                    return GlassChip(
+                      label: category.appCount > 0 ? '${category.name} · ${category.appCount}' : category.name,
+                      selected: _filters.categorySlug == category.slug,
+                      onTap: () => _updateFilters(
+                        _filters.categorySlug == category.slug
+                            ? _filters.copyWith(clearCategory: true)
+                            : _filters.copyWith(categorySlug: category.slug),
+                      ),
+                    );
+                }
+              },
             ),
           ),
         ),
@@ -224,12 +230,7 @@ class _SearchScreenState extends State<SearchScreen> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
             sliver: SliverGrid(
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: crossAxisCount,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 0.86,
-              ),
+              gridDelegate: appGridDelegate(context),
               delegate: SliverChildBuilderDelegate(
                 (context, index) => AppTile(
                   app: _results[index],
@@ -244,10 +245,4 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  int _crossAxisCount(BuildContext context) {
-    final w = screenWidth(context);
-    if (w < 560) return 2;
-    if (w < 860) return 3;
-    return 4;
-  }
 }

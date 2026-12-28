@@ -19,7 +19,7 @@ function Landing() {
         <div className="shell header__inner">
           <a className="brand" href="#top" aria-label="Elvett home">
             <Mark className="brand__mark" />
-            <span>elvett</span>
+            <span>Elvett</span>
           </a>
           <nav className="nav" aria-label="Main">
             <a href="#app">The app</a>
@@ -186,7 +186,7 @@ function Landing() {
           <div>
             <a className="brand" href="#top" aria-label="Elvett home">
               <Mark className="brand__mark" />
-              <span>elvett</span>
+              <span>Elvett</span>
             </a>
             <p>Preview software, made carefully. Elvett is in active development.</p>
           </div>

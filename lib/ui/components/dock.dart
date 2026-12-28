@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_text.dart';
+import 'liquid_glass.dart';
 
 class GlassDock extends StatelessWidget {
   const GlassDock({
@@ -59,56 +60,66 @@ class _DockSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return LiquidGlass(
       height: 74,
-      decoration: BoxDecoration(
-        color: AppColors.glassFillStrong,
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: AppColors.glassRim, width: 1),
-        boxShadow: const [
-          BoxShadow(color: AppColors.shadowStrong, blurRadius: 26, offset: Offset(0, 10)),
-        ],
-      ),
+      radius: 30,
+      tone: LiquidGlassTone.light,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: List.generate(items.length, (index) {
           final item = items[index];
           final selected = index == selectedIndex;
+          final child = _DockLabel(item: item, selected: selected);
           return Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => onChanged(index),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 260),
-                curve: AppMotion.ease,
-                margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.ink.withValues(alpha: 0.08) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      selected ? item.selectedIcon : item.icon,
-                      size: 22,
-                      color: selected ? AppColors.ink : AppColors.muted,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      item.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.caption(10, color: selected ? AppColors.ink : AppColors.muted)
-                          .copyWith(fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
-                    ),
-                  ],
-                ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
+                child: selected
+                    ? LiquidGlass(
+                        radius: 22,
+                        tone: LiquidGlassTone.strong,
+                        elevated: false,
+                        padding: EdgeInsets.zero,
+                        child: Center(child: child),
+                      )
+                    : Center(child: child),
               ),
             ),
           );
         }),
       ),
+    );
+  }
+}
+
+class _DockLabel extends StatelessWidget {
+  const _DockLabel({required this.item, required this.selected});
+  final GlassDockItem item;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? AppColors.ink : AppColors.muted;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(selected ? item.selectedIcon : item.icon, size: 21, color: selected ? AppColors.ink : AppColors.inkSoft),
+        const SizedBox(height: 2),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              item.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.caption(10, color: color).copyWith(fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

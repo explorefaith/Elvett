@@ -10,6 +10,9 @@ import '../../../data/repositories/download_controller.dart';
 import '../../components/app_icon.dart';
 import '../../components/empty_state.dart';
 import '../../components/elvett_mark.dart';
+import '../../components/glass_icon_button.dart';
+import '../../components/glass_snackbar.dart';
+import '../../components/liquid_glass.dart';
 import '../../components/pressable.dart';
 import '../details/details_screen.dart';
 
@@ -73,15 +76,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
 
   void _toast(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(text),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.ink,
-        ),
-      );
+    showGlassSnackBar(context, text);
   }
 
   @override
@@ -145,13 +140,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final isRunning = record.status == DownloadRecord.running || record.status == DownloadRecord.queued;
     final isPaused = record.status == DownloadRecord.paused;
 
-    return Container(
+    return LiquidGlass(
+      radius: 20,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.cream,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.line, width: 1),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -177,15 +168,17 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                   ],
                 ),
               ),
-              if (record.applicationId.isNotEmpty)
-                IconButton(
+              if (record.applicationId.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                GlassIconButton(
+                  icon: Icons.chevron_right_rounded,
+                  size: 38,
                   tooltip: 'Open app page',
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.chevron_right_rounded, size: 22),
                   onPressed: () => Navigator.of(context).push(
                     ElvettPageRoute(builder: (_) => DetailsScreen(applicationId: record.applicationId)),
                   ),
                 ),
+              ],
             ],
           ),
           if (isRunning || isPaused) ...[
@@ -317,16 +310,14 @@ class _SmallButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onTap,
-      child: Container(
+      child: LiquidGlass(
+        radius: 16,
+        tone: primary ? LiquidGlassTone.strong : LiquidGlassTone.light,
+        elevated: primary,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: primary ? AppColors.ink : AppColors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: primary ? AppColors.ink : AppColors.line, width: 1),
-        ),
         child: Text(
           label,
-          style: AppText.label(11, color: primary ? AppColors.white : AppColors.ink),
+          style: AppText.label(11, color: AppColors.ink),
         ),
       ),
     );

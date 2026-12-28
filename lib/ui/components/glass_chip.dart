@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import 'liquid_glass.dart';
 import 'pressable.dart';
 
 class GlassChip extends StatelessWidget {
@@ -22,28 +23,25 @@ class GlassChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = color ?? AppColors.ink;
+    final foreground = selected && color != null ? color! : AppColors.ink;
+    final tone = selected ? LiquidGlassTone.strong : LiquidGlassTone.light;
     return Pressable(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: selected ? base : AppColors.cream,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: selected ? base : AppColors.faint, width: 1),
-        ),
+      child: LiquidGlass(
+        radius: 20,
+        tone: tone,
+        elevated: selected,
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 14, color: selected ? AppColors.white : AppColors.ink),
+              Icon(icon, size: 14, color: foreground),
               const SizedBox(width: 4),
             ],
             Text(
               label,
-              style: AppText.caption(11, color: selected ? AppColors.white : AppColors.ink)
-                  .copyWith(fontWeight: FontWeight.w600),
+              style: AppText.caption(11, color: foreground).copyWith(fontWeight: FontWeight.w600),
             ),
           ],
         ),

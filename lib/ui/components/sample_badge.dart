@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import 'liquid_glass.dart';
 
 /// Marks figures and reviews that are sample data.
 ///
@@ -16,13 +17,11 @@ class SampleBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return LiquidGlass(
+      radius: 10,
+      tone: LiquidGlassTone.light,
+      elevated: false,
       padding: EdgeInsets.symmetric(horizontal: dense ? 6 : 8, vertical: dense ? 2 : 3),
-      decoration: BoxDecoration(
-        color: AppColors.cream.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: AppColors.faint.withValues(alpha: 0.55)),
-      ),
       child: Text(
         label,
         style: AppText.label(dense ? 8.5 : 9.5, color: AppColors.muted).copyWith(letterSpacing: 0.3),

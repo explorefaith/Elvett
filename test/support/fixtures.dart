@@ -53,6 +53,7 @@ Map<String, dynamic> appPayload({
   int ratingCount = 0,
   int downloadCount = 0,
   int favouriteCount = 0,
+  String? featureGraphic,
 }) {
   final features = [
     'Hourly forecasts with rain alerts',
@@ -72,7 +73,7 @@ Map<String, dynamic> appPayload({
         '$name is a $categoryName app for Android.\n\nIt keeps things simple and does them well.\n\nHighlights:\n• Hourly forecasts with rain alerts\n• Widgets for the home screen\n• Offline maps for whole regions',
     'app_type': appType,
     'icon_url': 'https://example.org/icons/$slug.png',
-    'feature_graphic_url': 'https://example.org/graphics/$slug.png',
+    'feature_graphic_url': featureGraphic ?? 'https://example.org/graphics/$slug.png',
     'privacy_policy_url': 'https://example.org/$slug/privacy',
     'website_url': 'https://example.org/$slug',
     'status': 'published',
@@ -193,6 +194,8 @@ List<Application> sampleApps() {
       demoRatingCount: 40 + index * 7,
       demoDownloads: 300 + index * 45,
       demoFavourites: 70 + index * 4,
+      // The first app carries a GitHub repository cover, like most of the catalogue.
+      featureGraphic: index == 0 ? 'https://opengraph.githubassets.com/1/example/$slug' : null,
     )));
   }
   return apps;

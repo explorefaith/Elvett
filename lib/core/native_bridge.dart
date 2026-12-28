@@ -23,10 +23,10 @@ class NativeBridge {
       return DeviceInfo(
         sdkInt: (map['sdkInt'] as num?)?.toInt() ?? 35,
         abis: (map['abis'] as List?)?.map((e) => e.toString()).toList() ?? [],
-        versionName: map['versionName']?.toString() ?? '0.4.0',
+        versionName: map['versionName']?.toString() ?? '0.5.0',
       );
     } catch (_) {
-      return const DeviceInfo(sdkInt: 35, abis: ['arm64-v8a'], versionName: '0.4.0');
+      return const DeviceInfo(sdkInt: 35, abis: ['arm64-v8a'], versionName: '0.5.0');
     }
   }
 

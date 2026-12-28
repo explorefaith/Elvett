@@ -47,6 +47,18 @@ void main() {
       expect(app.displayIcon, 'https://example.org/icons/reader.png');
       expect(app.featureGraphicUrl, 'https://example.org/graphics/reader.png');
       expect(app.abiList, ['arm64-v8a', 'armeabi-v7a']);
+      expect(app.hasArtwork, isTrue);
+    });
+
+    test('GitHub repository covers count as artwork, blank graphics do not', () {
+      final app = Application.fromJson(appPayload(
+        id: 'app-2b',
+        name: 'Card',
+        featureGraphic: 'https://opengraph.githubassets.com/1/example/card',
+      ));
+      expect(app.hasArtwork, isTrue);
+      final plain = Application.fromJson(appPayload(id: 'app-2c', name: 'Plain', featureGraphic: ''));
+      expect(plain.hasArtwork, isFalse);
     });
 
     test('a listing without sample data reports no ratings or downloads', () {

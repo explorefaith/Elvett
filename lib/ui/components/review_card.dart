@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/utils/responsive.dart';
 import '../../data/models/models.dart';
+import 'liquid_glass.dart';
+import 'pressable.dart';
 import 'sample_badge.dart';
 import 'stars.dart';
 
@@ -34,13 +37,9 @@ class ReviewCard extends StatelessWidget {
     final developerReply = review.developerReply;
     final avatarUrl = review.avatarUrl;
 
-    return Container(
+    return LiquidGlass(
+      radius: 20,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.line, width: 1),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -87,50 +86,62 @@ class ReviewCard extends StatelessWidget {
           ],
           if (developerReply != null && developerReply.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(12)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Developer reply',
-                    style: AppText.label(11, color: AppColors.bronze).copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(developerReply, style: AppText.sans(12)),
-                ],
+              LiquidGlass(
+                radius: 14,
+                tone: LiquidGlassTone.strong,
+                elevated: false,
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Developer reply',
+                      style: AppText.label(11, color: AppColors.bronze).copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(developerReply, style: AppText.sans(12)),
+                  ],
+                ),
               ),
-            ),
           ],
           // Sample reviews cannot be voted on: nobody wrote them.
           if (!review.isDemo) ...[
             const SizedBox(height: 10),
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 6,
               children: [
-                _VoteButton(
-                  icon: Icons.thumb_up_outlined,
-                  count: review.helpfulCount,
-                  selected: review.myVote == 1,
-                  onTap: onHelpful,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _VoteButton(
+                      icon: Icons.thumb_up_outlined,
+                      count: review.helpfulCount,
+                      selected: review.myVote == 1,
+                      onTap: onHelpful,
+                    ),
+                    const SizedBox(width: 12),
+                    _VoteButton(
+                      icon: Icons.thumb_down_outlined,
+                      count: review.notHelpfulCount,
+                      selected: review.myVote == -1,
+                      onTap: onNotHelpful,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                _VoteButton(
-                  icon: Icons.thumb_down_outlined,
-                  count: review.notHelpfulCount,
-                  selected: review.myVote == -1,
-                  onTap: onNotHelpful,
-                ),
-                const Spacer(),
-                if (onEdit != null)
-                  TextButton(onPressed: onEdit, child: const Text('Edit')),
-                if (onDelete != null)
-                  TextButton(
-                    onPressed: onDelete,
-                    child: const Text('Delete', style: TextStyle(color: AppColors.danger)),
+                if (onEdit != null || onDelete != null || onReply != null)
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      if (onEdit != null) _GlassPill(label: 'Edit', onTap: onEdit!),
+                      if (onDelete != null)
+                        _GlassPill(label: 'Delete', onTap: onDelete!, color: AppColors.danger),
+                      if (onReply != null) _GlassPill(label: 'Reply', onTap: onReply!),
+                    ],
                   ),
-                if (onReply != null)
-                  TextButton(onPressed: onReply, child: const Text('Reply')),
               ],
             ),
           ],
@@ -160,29 +171,41 @@ class _Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const size = 36.0;
+    const inner = 30.0;
     final fallback = Container(
-      width: size,
-      height: size,
-      decoration: const BoxDecoration(color: AppColors.bronzeSoft, shape: BoxShape.circle),
+      width: inner,
+      height: inner,
+      decoration: const BoxDecoration(color: AppColors.glassTint, shape: BoxShape.circle),
       alignment: Alignment.center,
       child: Text(
         name.isNotEmpty ? name[0].toUpperCase() : 'E',
-        style: AppText.serif(16, weight: FontWeight.w600, color: AppColors.bronze),
+        style: AppText.serif(14, weight: FontWeight.w600, color: AppColors.bronze),
       ),
     );
-    if (url.trim().isEmpty) return fallback;
-    return ClipOval(
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: CachedNetworkImage(
-          imageUrl: url,
-          fit: BoxFit.cover,
-          fadeInDuration: const Duration(milliseconds: 180),
-          placeholder: (_, __) => fallback,
-          errorWidget: (_, __, ___) => fallback,
-        ),
-      ),
+    final picture = url.trim().isEmpty
+        ? fallback
+        : ClipOval(
+            child: SizedBox(
+              width: inner,
+              height: inner,
+              child: CachedNetworkImage(
+                imageUrl: url,
+                fit: BoxFit.cover,
+                memCacheWidth: decodeWidth(context, inner, max: 160),
+                memCacheHeight: decodeWidth(context, inner, max: 160),
+                fadeInDuration: const Duration(milliseconds: 180),
+                placeholder: (_, _) => fallback,
+                errorWidget: (_, _, _) => fallback,
+              ),
+            ),
+          );
+    return LiquidGlass(
+      width: size,
+      height: size,
+      radius: size / 2,
+      tone: LiquidGlassTone.light,
+      elevated: false,
+      child: Center(child: picture),
     );
   }
 }
@@ -207,6 +230,28 @@ class _TintedBadge extends StatelessWidget {
   }
 }
 
+class _GlassPill extends StatelessWidget {
+  const _GlassPill({required this.label, required this.onTap, this.color});
+
+  final String label;
+  final VoidCallback onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      child: LiquidGlass(
+        radius: 14,
+        tone: LiquidGlassTone.light,
+        elevated: false,
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        child: Text(label, style: AppText.label(11, color: color ?? AppColors.ink)),
+      ),
+    );
+  }
+}
+
 class _VoteButton extends StatelessWidget {
   const _VoteButton({required this.icon, required this.count, required this.selected, this.onTap});
   final IconData icon;
@@ -216,19 +261,25 @@ class _VoteButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return Pressable(
       onTap: onTap,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: selected ? AppColors.ink : AppColors.muted),
-          const SizedBox(width: 4),
-          Text(
-            '$count',
-            style: AppText.caption(11, color: selected ? AppColors.ink : AppColors.muted)
-                .copyWith(fontWeight: selected ? FontWeight.w600 : FontWeight.w500),
-          ),
-        ],
+      child: LiquidGlass(
+        radius: 14,
+        tone: LiquidGlassTone.light,
+        elevated: false,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: selected ? AppColors.ink : AppColors.muted),
+            const SizedBox(width: 4),
+            Text(
+              '$count',
+              style: AppText.caption(11, color: selected ? AppColors.ink : AppColors.muted)
+                  .copyWith(fontWeight: selected ? FontWeight.w600 : FontWeight.w500),
+            ),
+          ],
+        ),
       ),
     );
   }

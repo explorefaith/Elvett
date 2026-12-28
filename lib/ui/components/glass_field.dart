@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import 'liquid_glass.dart';
 
 class GlassTextField extends StatelessWidget {
   const GlassTextField({
@@ -46,12 +47,11 @@ class GlassTextField extends StatelessWidget {
       children: [
         Text(label, style: AppText.caption(11, color: AppColors.ink)),
         const SizedBox(height: 6),
-        Container(
-          decoration: BoxDecoration(
-            color: AppColors.bronzeSoft,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.faint, width: 1),
-          ),
+        LiquidGlass(
+          radius: 16,
+          tone: LiquidGlassTone.strong,
+          elevated: false,
+          padding: EdgeInsets.zero,
           child: TextFormField(
             autofocus: autofocus,
             focusNode: focusNode,
@@ -63,6 +63,7 @@ class GlassTextField extends StatelessWidget {
             keyboardType: keyboardType,
             textInputAction: textInputAction,
             maxLines: obscureText ? 1 : maxLines,
+            cursorColor: AppColors.ink,
             style: AppText.sans(14, color: AppColors.ink),
             decoration: InputDecoration(
               hintText: hint,
@@ -75,6 +76,7 @@ class GlassTextField extends StatelessWidget {
               errorBorder: InputBorder.none,
               focusedErrorBorder: InputBorder.none,
               errorStyle: AppText.caption(10, color: AppColors.danger),
+              errorMaxLines: 2,
               prefixIcon: prefixIcon == null
                   ? null
                   : Padding(

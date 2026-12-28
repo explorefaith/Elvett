@@ -1,9 +1,12 @@
+import { useId } from 'react';
+
 type MarkProps = {
   className?: string;
   title?: string;
 };
 
 export function Mark({ className, title }: MarkProps) {
+  const maskId = `elvett-mark-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
     <svg
       className={className}
@@ -14,14 +17,19 @@ export function Mark({ className, title }: MarkProps) {
       aria-label={title}
       aria-hidden={title ? undefined : true}
     >
-      <rect x="25" y="25" width="58" height="58" rx="14" stroke="currentColor" strokeWidth="4" />
-      <path
-        d="M41 42H67M41 54H57.5M41 66H67"
-        stroke="currentColor"
-        strokeWidth="5.5"
-        strokeLinecap="round"
-      />
-      <circle cx="66" cy="54" r="3" fill="#b98156" />
+      <defs>
+        <mask id={maskId}>
+          <rect width="108" height="108" fill="black" />
+          <circle cx="54" cy="54" r="35" fill="white" />
+          <rect x="38" y="34" width="7.5" height="40" rx="3.75" fill="black" />
+          <rect x="38" y="34" width="30" height="7.5" rx="3.75" fill="black" />
+          <rect x="38" y="50.5" width="18" height="7" rx="3.5" fill="black" />
+          <rect x="38" y="66.5" width="30" height="7.5" rx="3.75" fill="black" />
+          <circle cx="69" cy="54" r="6.2" fill="black" />
+        </mask>
+      </defs>
+      <rect width="108" height="108" fill="currentColor" mask={`url(#${maskId})`} />
+      <circle cx="69" cy="54" r="4.6" fill="#c08a60" />
     </svg>
   );
 }
@@ -50,8 +58,14 @@ export function ReleaseSeal({ className }: { className?: string }) {
       </defs>
       <circle cx="70" cy="70" r="65" stroke="currentColor" strokeWidth="1.2" />
       <circle cx="70" cy="70" r="47" stroke="currentColor" strokeWidth="1.2" />
-      <path d="M55 56h30M55 70h18M55 84h30" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
-      <circle cx="80" cy="70" r="2.4" fill="currentColor" />
+      <path
+        d="M58 56.5V83.5M58 56.5H82M58 70H72.5M58 83.5H82"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="81" cy="70" r="2.4" fill="currentColor" />
       <text fill="currentColor" fontSize="9.4" fontFamily="Manrope Variable, Manrope, sans-serif" fontWeight="600" letterSpacing="2.2">
         <textPath href="#seal-ring" startOffset="2%">ELVETT · PREVIEW RELEASE · ELVETT · ANDROID ·</textPath>
       </text>

@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/responsive.dart';
 import '../../../data/models/models.dart';
 import '../../../data/repositories/catalog_repository.dart';
 import '../../../data/repositories/download_controller.dart';
@@ -16,7 +17,11 @@ import '../../components/app_tile.dart';
 import '../../components/error_state.dart';
 import '../../components/glass_button.dart';
 import '../../components/glass_field.dart';
+import '../../components/glass_icon_button.dart';
 import '../../components/glass_panel.dart';
+import '../../components/glass_snackbar.dart';
+import '../../components/liquid_glass.dart';
+import '../../components/pressable.dart';
 import '../../components/rating_summary.dart';
 import '../../components/review_card.dart';
 import '../../components/sample_badge.dart';
@@ -54,25 +59,22 @@ class _DetailsScreenState extends State<DetailsScreen> {
   @override
   void initState() {
     super.initState();
-    _downloads.addListener(_onServicesChanged);
-    AppServices.instance.wishlistStore.addListener(_onServicesChanged);
+    AppServices.instance.wishlistStore.addListener(_onWishlistChanged);
     _load();
   }
 
   @override
   void dispose() {
-    _downloads.removeListener(_onServicesChanged);
-    AppServices.instance.wishlistStore.removeListener(_onServicesChanged);
+    AppServices.instance.wishlistStore.removeListener(_onWishlistChanged);
     _scroll.dispose();
     super.dispose();
   }
 
-  void _onServicesChanged() {
+  void _onWishlistChanged() {
     if (!mounted) return;
     final app = _app;
-    setState(() {
-      _saved = app != null && AppServices.instance.wishlistStore.contains('saved', app.id);
-    });
+    final saved = app != null && AppServices.instance.wishlistStore.contains('saved', app.id);
+    if (saved != _saved) setState(() => _saved = saved);
   }
 
   Future<void> _load() async {
@@ -274,65 +276,109 @@ class _DetailsScreenState extends State<DetailsScreen> {
     final submitted = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          backgroundColor: AppColors.white,
-          surfaceTintColor: Colors.transparent,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          title: Text('Review ${app.name}', style: AppText.serif(20, weight: FontWeight.w600)),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Your rating', style: AppText.caption(11, color: AppColors.muted)),
-                const SizedBox(height: 4),
-                Row(
-                  children: List.generate(5, (i) {
-                    final selected = i < rating;
-                    return IconButton(
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => setDialogState(() => rating = i + 1),
-                      icon: Icon(
-                        selected ? Icons.star_rounded : Icons.star_outline_rounded,
-                        color: AppColors.bronze,
-                        size: 28,
+        builder: (dialogContext, setDialogState) {
+          final maxHeight = MediaQuery.sizeOf(dialogContext).height * 0.82;
+          return Dialog(
+            backgroundColor: Colors.transparent,
+            insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: 440, maxHeight: maxHeight),
+              child: GlassPanel(
+                tone: LiquidGlassTone.strong,
+                radius: 26,
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Review ${app.name}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.serif(20, weight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 12),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Your rating', style: AppText.caption(11, color: AppColors.muted)),
+                            const SizedBox(height: 4),
+                            Wrap(
+                              spacing: 4,
+                              children: List.generate(5, (i) {
+                                final selected = i < rating;
+                                return Pressable(
+                                  onTap: () => setDialogState(() => rating = i + 1),
+                                  child: LiquidGlass(
+                                    width: 40,
+                                    height: 40,
+                                    radius: 20,
+                                    tone: LiquidGlassTone.light,
+                                    elevated: false,
+                                    child: Center(
+                                      child: Icon(
+                                        selected ? Icons.star_rounded : Icons.star_outline_rounded,
+                                        color: AppColors.bronze,
+                                        size: 24,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ),
+                            const SizedBox(height: 8),
+                            GlassTextField(label: 'Title (optional)', controller: titleCtrl),
+                            const SizedBox(height: 10),
+                            GlassTextField(
+                              label: 'Your review',
+                              hint: 'Tell others what you think (min. 5 characters)',
+                              controller: bodyCtrl,
+                              maxLines: 4,
+                            ),
+                            if (error.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              Text(error, style: AppText.caption(11, color: AppColors.danger)),
+                            ],
+                          ],
+                        ),
                       ),
-                    );
-                  }),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GlassButton(
+                            text: 'Cancel',
+                            style: GlassButtonStyle.secondary,
+                            height: 44,
+                            onPressed: () => Navigator.of(dialogContext).pop(false),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: GlassButton(
+                            text: 'Submit',
+                            height: 44,
+                            onPressed: () {
+                              if (bodyCtrl.text.trim().length < 5) {
+                                setDialogState(() => error = 'Review must be at least 5 characters.');
+                                return;
+                              }
+                              Navigator.of(dialogContext).pop(true);
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                GlassTextField(label: 'Title (optional)', controller: titleCtrl),
-                const SizedBox(height: 10),
-                GlassTextField(
-                  label: 'Your review',
-                  hint: 'Tell others what you think (min. 5 characters)',
-                  controller: bodyCtrl,
-                  maxLines: 4,
-                ),
-                if (error.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Text(error, style: AppText.caption(11, color: AppColors.danger)),
-                ],
-              ],
+              ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                if (bodyCtrl.text.trim().length < 5) {
-                  setDialogState(() => error = 'Review must be at least 5 characters.');
-                  return;
-                }
-                Navigator.of(dialogContext).pop(true);
-              },
-              child: const Text('Submit'),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
 
@@ -366,15 +412,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
   void _toast(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(text),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.ink,
-        ),
-      );
+    showGlassSnackBar(context, text);
   }
 
   @override
@@ -393,10 +431,14 @@ class _DetailsScreenState extends State<DetailsScreen> {
             scrolledUnderElevation: 0,
             backgroundColor: AppColors.white,
             surfaceTintColor: Colors.transparent,
-            expandedHeight: 264,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded, color: AppColors.ink),
-              onPressed: () => Navigator.of(context).maybePop(),
+            expandedHeight: ListingHeader.heightFor(context),
+            leading: Center(
+              child: GlassIconButton(
+                icon: Icons.arrow_back_rounded,
+                size: 40,
+                tooltip: 'Back',
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
             ),
             title: Text(
               app?.name ?? 'Details',
@@ -407,21 +449,24 @@ class _DetailsScreenState extends State<DetailsScreen> {
             actions: app == null
                 ? null
                 : [
-                    IconButton(
-                      icon: Icon(_saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded),
+                    GlassIconButton(
+                      icon: _saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                      size: 40,
                       tooltip: 'Save',
                       onPressed: _toggleSaved,
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.share_outlined),
+                    const SizedBox(width: 8),
+                    GlassIconButton(
+                      icon: Icons.share_outlined,
+                      size: 40,
                       tooltip: 'Share',
                       onPressed: _share,
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 12),
                   ],
             flexibleSpace: FlexibleSpaceBar(
               collapseMode: CollapseMode.parallax,
-              background: app == null ? const ColoredBox(color: AppColors.cream) : ListingHeader(app: app),
+              background: app == null ? const ColoredBox(color: AppColors.glassTint) : ListingHeader(app: app),
             ),
           ),
           if (_loading)
@@ -434,15 +479,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
               hasScrollBody: false,
               child: ErrorState(message: _error!, retry: _load),
             )
-          else if (app != null)
-            SliverToBoxAdapter(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 860),
-                  child: _buildBody(app),
-                ),
-              ),
-            ),
+          else if (app != null) ..._buildBody(context, app),
           const SliverToBoxAdapter(child: SizedBox(height: 36)),
         ],
         ),
@@ -477,20 +514,35 @@ class _DetailsScreenState extends State<DetailsScreen> {
     _toast('SHA-256 copied to the clipboard.');
   }
 
-  Widget _section(String title, Widget child, {String? action, VoidCallback? onAction}) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 26, 20, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SectionHeader(title: title, action: action, onAction: onAction),
-          child,
-        ],
+  Widget _constrained(Widget child) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 860),
+        child: child,
       ),
     );
   }
 
-  Widget _buildBody(Application app) {
+  Widget _sliverBox(Widget child) {
+    return SliverToBoxAdapter(child: _constrained(child));
+  }
+
+  Widget _sectionSliver(String title, Widget child, {String? action, VoidCallback? onAction}) {
+    return _sliverBox(
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 26, 20, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SectionHeader(title: title, action: action, onAction: onAction),
+            child,
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildBody(BuildContext context, Application app) {
     final version = _latestVersion;
     final notes = (version?.releaseNotes ?? '').trim().isNotEmpty
         ? version!.releaseNotes!.trim()
@@ -498,35 +550,48 @@ class _DetailsScreenState extends State<DetailsScreen> {
     final tags = _tagLabels(app);
     final hasSampleReview = _reviews.any((review) => review.isDemo);
     final about = _aboutText(app);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+    final screenshotWidth = decodeWidth(context, 280, max: 1080);
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
+    final relatedHeight = 188 + 46 * (textScale - 1);
+    return [
+      _sliverBox(
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-          child: _buildInstallCard(app),
+          // Only the install card follows download progress, so the rest of
+          // the page is not rebuilt on every chunk.
+          child: AnimatedBuilder(
+            animation: _downloads,
+            builder: (context, _) => _buildInstallCard(app),
+          ),
         ),
+      ),
+      _sliverBox(
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
           child: ListingStats(app: app),
         ),
-        _section(
-          'About this app',
-          ListingDescription(text: about.isNotEmpty ? about : app.shortDescription),
-        ),
-        if (app.features.isNotEmpty) _section('Features', FeatureList(features: app.features)),
-        if (tags.isNotEmpty) _section('Tags', TagRow(labels: tags, onTag: _openTag)),
-        if (_screenshots.isNotEmpty) ...[
+      ),
+      _sectionSliver(
+        'About this app',
+        ListingDescription(text: about.isNotEmpty ? about : app.shortDescription),
+      ),
+      if (app.features.isNotEmpty) _sectionSliver('Features', FeatureList(features: app.features)),
+      if (tags.isNotEmpty) _sectionSliver('Tags', TagRow(labels: tags, onTag: _openTag)),
+      if (_screenshots.isNotEmpty) ...[
+        _sliverBox(
           const Padding(
             padding: EdgeInsets.fromLTRB(20, 26, 20, 0),
             child: SectionHeader(title: 'Screenshots'),
           ),
+        ),
+        _sliverBox(
           SizedBox(
             height: 196,
             child: ListView.separated(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
               scrollDirection: Axis.horizontal,
               itemCount: _screenshots.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (context, index) {
                 final shot = _screenshots[index];
                 return GestureDetector(
@@ -538,9 +603,10 @@ class _DetailsScreenState extends State<DetailsScreen> {
                       child: CachedNetworkImage(
                         imageUrl: shot.imageUrl,
                         fit: BoxFit.cover,
-                        placeholder: (_, __) => const ColoredBox(color: AppColors.cream),
-                        errorWidget: (_, __, ___) => const ColoredBox(
-                          color: AppColors.cream,
+                        memCacheWidth: screenshotWidth,
+                        placeholder: (_, _) => const ColoredBox(color: AppColors.glassTint),
+                        errorWidget: (_, _, _) => const ColoredBox(
+                          color: AppColors.glassTint,
                           child: Icon(Icons.broken_image_outlined, color: AppColors.faint),
                         ),
                       ),
@@ -550,85 +616,95 @@ class _DetailsScreenState extends State<DetailsScreen> {
               },
             ),
           ),
-        ],
-        if (notes.isNotEmpty)
-          _section(
-            "What's New",
-            WhatsNewCard(
-              versionName: (version?.versionName ?? '').isNotEmpty ? version!.versionName : app.versionName,
-              notes: notes,
-              date: version?.releaseDate ?? app.releaseDate ?? app.updatedDate,
-              downloadSize: version?.downloadSize ?? app.downloadSize,
-            ),
-          ),
-        _section('Developer', DeveloperProfileCard(app: app, onOpenUrl: _openUrl)),
-        _section(
-          'Compatibility',
-          CompatibilityCard(
-            app: app,
-            currentVersion: version,
-            onOpenUrl: _openUrl,
-            onCopy: () => _copyChecksum(app),
+        ),
+      ],
+      if (notes.isNotEmpty)
+        _sectionSliver(
+          "What's New",
+          WhatsNewCard(
+            versionName: (version?.versionName ?? '').isNotEmpty ? version!.versionName : app.versionName,
+            notes: notes,
+            date: version?.releaseDate ?? app.releaseDate ?? app.updatedDate,
+            downloadSize: version?.downloadSize ?? app.downloadSize,
           ),
         ),
-        _section(
-          'Ratings & reviews',
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  if (app.hasRatings)
-                    RatingSummary(average: app.displayRating, count: app.displayRatingCount)
-                  else
-                    Text('No ratings yet', style: AppText.sans(13, color: AppColors.muted)),
-                  if (app.hasDemoStats) ...[
-                    const SizedBox(width: 8),
-                    const SampleBadge(dense: true),
-                  ],
+      _sectionSliver('Developer', DeveloperProfileCard(app: app, onOpenUrl: _openUrl)),
+      _sectionSliver(
+        'Compatibility',
+        CompatibilityCard(
+          app: app,
+          currentVersion: version,
+          onOpenUrl: _openUrl,
+          onCopy: () => _copyChecksum(app),
+        ),
+      ),
+      _sectionSliver(
+        'Ratings & reviews',
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                if (app.hasRatings)
+                  RatingSummary(average: app.displayRating, count: app.displayRatingCount)
+                else
+                  Text('No ratings yet', style: AppText.sans(13, color: AppColors.muted)),
+                if (app.hasDemoStats) ...[
+                  const SizedBox(width: 8),
+                  const SampleBadge(dense: true),
                 ],
-              ),
-              if (hasSampleReview) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Reviews marked “Sample review” are illustrative examples, not written by real users. They cannot be voted on.',
-                  style: AppText.sans(12, weight: FontWeight.w500, color: AppColors.muted, height: 1.45),
-                ),
               ],
-              const SizedBox(height: 12),
-              if (_reviews.isEmpty)
-                Text(
-                  'No reviews yet. Be the first to share your thoughts.',
-                  style: AppText.sans(13, color: AppColors.muted),
-                )
-              else
-                ..._reviews.map(
-                  (review) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: ReviewCard(
-                      review: review,
-                      onHelpful: () => _vote(review, true),
-                      onNotHelpful: () => _vote(review, false),
-                    ),
-                  ),
-                ),
+            ),
+            if (hasSampleReview) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Reviews marked “Sample review” are illustrative examples, not written by real users. They cannot be voted on.',
+                style: AppText.sans(12, weight: FontWeight.w500, color: AppColors.muted, height: 1.45),
+              ),
             ],
-          ),
-          action: 'Write a review',
-          onAction: _openReviewDialog,
+            const SizedBox(height: 12),
+            if (_reviews.isEmpty)
+              Text(
+                'No reviews yet. Be the first to share your thoughts.',
+                style: AppText.sans(13, color: AppColors.muted),
+              ),
+          ],
         ),
-        if (_related.isNotEmpty) ...[
+        action: 'Write a review',
+        onAction: _openReviewDialog,
+      ),
+      if (_reviews.isNotEmpty)
+        SliverList.builder(
+          itemCount: _reviews.length,
+          itemBuilder: (context, index) {
+            final review = _reviews[index];
+            return _constrained(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                child: ReviewCard(
+                  review: review,
+                  onHelpful: () => _vote(review, true),
+                  onNotHelpful: () => _vote(review, false),
+                ),
+              ),
+            );
+          },
+        ),
+      if (_related.isNotEmpty) ...[
+        _sliverBox(
           const Padding(
             padding: EdgeInsets.fromLTRB(20, 26, 20, 0),
             child: SectionHeader(title: 'You might also like'),
           ),
+        ),
+        _sliverBox(
           SizedBox(
-            height: 188,
+            height: relatedHeight,
             child: ListView.separated(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
               scrollDirection: Axis.horizontal,
               itemCount: _related.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (context, index) {
                 final related = _related[index];
                 return SizedBox(
@@ -643,26 +719,26 @@ class _DetailsScreenState extends State<DetailsScreen> {
               },
             ),
           ),
-        ],
-        if (_versions.isNotEmpty) ...[
+        ),
+      ],
+      if (_versions.isNotEmpty) ...[
+        _sliverBox(
           const Padding(
             padding: EdgeInsets.fromLTRB(20, 26, 20, 0),
             child: SectionHeader(title: 'Version history'),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-            child: Column(
-              children: _versions
-                  .map((version) => Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: _VersionTile(version: version),
-                      ))
-                  .toList(),
+        ),
+        SliverList.builder(
+          itemCount: _versions.length,
+          itemBuilder: (context, index) => _constrained(
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, index == 0 ? 10 : 0, 20, 10),
+              child: _VersionTile(version: _versions[index]),
             ),
           ),
-        ],
+        ),
       ],
-    );
+    ];
   }
 
   Widget _buildInstallCard(Application app) {
@@ -754,9 +830,6 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
     return GlassPanel(
       padding: const EdgeInsets.all(16),
-      color: AppColors.glassFill,
-      blur: true,
-      borderColor: AppColors.glassRim,
       radius: 20,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -767,12 +840,11 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 child: Text('Get ${app.name}', style: AppText.serif(18, weight: FontWeight.w600)),
               ),
               if (record != null && record.status == DownloadRecord.completed)
-                Container(
+                LiquidGlass(
+                  radius: 10,
+                  tone: LiquidGlassTone.light,
+                  elevated: false,
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: AppColors.success.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
                   child: Text(
                     'Verified',
                     style: AppText.caption(10, color: AppColors.success).copyWith(fontWeight: FontWeight.w700),
@@ -809,7 +881,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => Dialog(
-        backgroundColor: Colors.black,
+        backgroundColor: AppColors.white,
         insetPadding: const EdgeInsets.all(12),
         child: Stack(
           children: [
@@ -817,12 +889,15 @@ class _DetailsScreenState extends State<DetailsScreen> {
               child: SizedBox(
                 width: double.infinity,
                 height: MediaQuery.of(context).size.height * 0.7,
-                child: CachedNetworkImage(
-                  imageUrl: shot.imageUrl,
-                  fit: BoxFit.contain,
-                  placeholder: (_, __) => const Center(child: CircularProgressIndicator()),
-                  errorWidget: (_, __, ___) => const Center(
-                    child: Icon(Icons.broken_image_outlined, color: Colors.white54),
+                child: Builder(
+                  builder: (context) => CachedNetworkImage(
+                    imageUrl: shot.imageUrl,
+                    fit: BoxFit.contain,
+                    memCacheWidth: decodeWidth(context, MediaQuery.sizeOf(context).width, max: 1600),
+                    placeholder: (_, _) => const Center(child: CircularProgressIndicator()),
+                    errorWidget: (_, _, _) => const Center(
+                      child: Icon(Icons.broken_image_outlined, color: AppColors.faint),
+                    ),
                   ),
                 ),
               ),
@@ -830,8 +905,10 @@ class _DetailsScreenState extends State<DetailsScreen> {
             Positioned(
               top: 8,
               right: 8,
-              child: IconButton(
-                icon: const Icon(Icons.close_rounded, color: Colors.white),
+              child: GlassIconButton(
+                icon: Icons.close_rounded,
+                size: 40,
+                tooltip: 'Close',
                 onPressed: () => Navigator.of(dialogContext).pop(),
               ),
             ),
@@ -849,39 +926,45 @@ class _VersionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return LiquidGlass(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.cream,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.line, width: 1),
-      ),
+      radius: 18,
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                version.versionName.isNotEmpty ? version.versionName : 'Version ${version.versionCode}',
-                style: AppText.sans(13, weight: FontWeight.w700),
-              ),
-              if (version.isCurrent) ...[
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppColors.success.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    'Current',
-                    style: AppText.label(9, color: AppColors.success),
-                  ),
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      version.versionName.isNotEmpty ? version.versionName : 'Version ${version.versionCode}',
+                      style: AppText.sans(13, weight: FontWeight.w700),
+                    ),
+                    if (version.isCurrent)
+                      LiquidGlass(
+                        radius: 8,
+                        tone: LiquidGlassTone.light,
+                        elevated: false,
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        child: Text('Current', style: AppText.label(9, color: AppColors.success)),
+                      ),
+                  ],
                 ),
-              ],
-              const Spacer(),
-              Text(formatDate(version.releaseDate ?? version.createdAt), style: AppText.caption(10, color: AppColors.muted)),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  formatDate(version.releaseDate ?? version.createdAt),
+                  textAlign: TextAlign.right,
+                  style: AppText.caption(10, color: AppColors.muted),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 4),

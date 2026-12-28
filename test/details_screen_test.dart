@@ -86,14 +86,14 @@ void main() {
 
   testWidgets('developer profile shows the GitHub name, avatar and links', (tester) async {
     await pumpDetails(tester, const Size(390, 900));
-    expect(find.text('Dev of ${app.name}'), findsWidgets);
-    expect(find.text('@dev_weather_app_1'), findsOneWidget);
-    expect(find.text(app.developer!.description!), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsNothing);
+    expect(find.byType(ImageFiltered), findsNothing);
     final scrollable = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(find.text('@dev_weather_app_1'), 200, scrollable: scrollable);
     await tester.pump();
-    expect(find.text('@dev_weather_app_1'), findsOneWidget);
     expect(find.text('Dev of ${app.name}'), findsWidgets);
+    expect(find.text('@dev_weather_app_1'), findsOneWidget);
+    expect(find.text(app.developer!.description!), findsOneWidget);
     await tester.scrollUntilVisible(find.text('GitHub profile'), 160, scrollable: scrollable);
     await tester.pump();
     expect(find.text('GitHub profile'), findsOneWidget);

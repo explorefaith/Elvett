@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../components/glass_panel.dart';
+import 'glass_panel.dart';
+import 'liquid_glass.dart';
 
 class GlassSheet extends StatelessWidget {
   const GlassSheet({
@@ -30,7 +31,7 @@ class GlassSheet extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 260),
         curve: Curves.easeOutCubic,
-        color: AppColors.cream.withValues(alpha: 0.8),
+        color: AppColors.white.withValues(alpha: 0.86),
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(
@@ -42,7 +43,7 @@ class GlassSheet extends StatelessWidget {
               ),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                child: GlassPanel(child: child),
+                child: GlassPanel(tone: LiquidGlassTone.strong, radius: 26, child: child),
               ),
             ),
           ),

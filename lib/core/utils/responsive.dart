@@ -6,6 +6,15 @@ double screenHeight(BuildContext context) => MediaQuery.of(context).size.height;
 double pixelRatio(BuildContext context) => MediaQuery.of(context).devicePixelRatio;
 double textScale(BuildContext context) => MediaQuery.textScalerOf(context).scale(1.0);
 
+/// Pixel width to decode a network image at for a display box of [logicalWidth].
+///
+/// Decoding at the size actually shown keeps memory and raster work small on
+/// long scrolling lists of icons and covers.
+int decodeWidth(BuildContext context, double logicalWidth, {int max = 1280}) {
+  final pixelWidth = (logicalWidth * MediaQuery.devicePixelRatioOf(context)).round();
+  return pixelWidth.clamp(1, max);
+}
+
 /// Layout breakpoints
 double breakpoint(BuildContext context, {required double small, required double medium, required double large}) {
   final w = screenWidth(context);

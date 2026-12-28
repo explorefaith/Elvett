@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import 'glass_button.dart';
+import 'liquid_glass.dart';
 
 class EmptyState extends StatelessWidget {
   const EmptyState({super.key, required this.title, this.subtitle, this.actionLabel, this.onAction});
@@ -17,7 +19,13 @@ class EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.inbox_outlined, size: 48, color: AppColors.faint),
+          LiquidGlass(
+            width: 72,
+            height: 72,
+            radius: 24,
+            elevated: false,
+            child: const Center(child: Icon(Icons.inbox_outlined, size: 34, color: AppColors.faint)),
+          ),
           const SizedBox(height: 12),
           Text(title, style: AppText.serif(18, weight: FontWeight.w600), textAlign: TextAlign.center),
           if (subtitle != null) ...[
@@ -26,7 +34,13 @@ class EmptyState extends StatelessWidget {
           ],
           if (actionLabel != null && onAction != null) ...[
             const SizedBox(height: 16),
-            TextButton(onPressed: onAction, child: Text(actionLabel!)),
+            GlassButton(
+              text: actionLabel!,
+              style: GlassButtonStyle.secondary,
+              width: 180,
+              height: 44,
+              onPressed: onAction,
+            ),
           ],
         ],
       ),

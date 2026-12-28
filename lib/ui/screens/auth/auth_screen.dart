@@ -7,7 +7,9 @@ import '../../components/ambient_backdrop.dart';
 import '../../components/elvett_mark.dart';
 import '../../components/glass_button.dart';
 import '../../components/glass_field.dart';
+import '../../components/glass_icon_button.dart';
 import '../../components/glass_panel.dart';
+import '../../components/liquid_glass.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -72,27 +74,28 @@ class _AuthScreenState extends State<AuthScreen> {
               Positioned(
                 top: 4,
                 left: 8,
-                child: IconButton(
-                  icon: const Icon(Icons.arrow_back_rounded, color: AppColors.ink),
-                  onPressed: () => Navigator.of(context).maybePop(),
+                child: GlassIconButton(
+                  icon: Icons.arrow_back_rounded,
+                  size: 42,
                   tooltip: 'Back',
+                  onPressed: () => Navigator.of(context).maybePop(),
                 ),
               ),
               Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 56, 20, 28),
+                  padding: const EdgeInsets.fromLTRB(20, 60, 20, 28),
                   child: ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: isWide ? 460 : double.infinity),
                     child: GlassPanel(
                       padding: const EdgeInsets.all(22),
-                      elevation: 1,
+                      radius: 26,
                       child: Form(
                         key: _formKey,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Center(child: ElvettMark(size: 52)),
+                            const Center(child: ElvettMark(size: 64)),
                             const SizedBox(height: 14),
                             Center(
                               child: Text(
@@ -112,17 +115,17 @@ class _AuthScreenState extends State<AuthScreen> {
                             ),
                             const SizedBox(height: 22),
                             if (!auth.isConfigured) ...[
-                              Container(
-                                width: double.infinity,
-                                margin: const EdgeInsets.only(bottom: 14),
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: AppColors.bronzeSoft,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  'Elvett is running without a backend. Browsing works, but signing in is disabled in this build.',
-                                  style: AppText.caption(11, color: AppColors.inkSoft),
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 14),
+                                child: LiquidGlass(
+                                  width: double.infinity,
+                                  radius: 14,
+                                  elevated: false,
+                                  padding: const EdgeInsets.all(12),
+                                  child: Text(
+                                    'Elvett is running without a backend. Browsing works, but signing in is disabled in this build.',
+                                    style: AppText.caption(11, color: AppColors.inkSoft),
+                                  ),
                                 ),
                               ),
                             ],
@@ -168,13 +171,11 @@ class _AuthScreenState extends State<AuthScreen> {
                             ],
                             if (_error.isNotEmpty) ...[
                               const SizedBox(height: 12),
-                              Container(
+                              LiquidGlass(
                                 width: double.infinity,
+                                radius: 14,
+                                elevated: false,
                                 padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: AppColors.danger.withValues(alpha: 0.08),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
                                 child: Text(_error, style: AppText.caption(11, color: AppColors.danger)),
                               ),
                             ],
@@ -186,20 +187,18 @@ class _AuthScreenState extends State<AuthScreen> {
                               onPressed: _submitting || !auth.isConfigured ? null : _submit,
                             ),
                             const SizedBox(height: 10),
-                            Center(
-                              child: TextButton(
-                                onPressed: _submitting
-                                    ? null
-                                    : () => setState(() {
-                                          _showSignup = !_showSignup;
-                                          _error = '';
-                                        }),
-                                child: Text(
-                                  _showSignup
-                                      ? 'Already have an account? Sign in'
-                                      : 'New to Elvett? Create an account',
-                                ),
-                              ),
+                            GlassButton(
+                              text: _showSignup
+                                  ? 'Already have an account? Sign in'
+                                  : 'New to Elvett? Create an account',
+                              style: GlassButtonStyle.glass,
+                              height: 46,
+                              onPressed: _submitting
+                                  ? null
+                                  : () => setState(() {
+                                        _showSignup = !_showSignup;
+                                        _error = '';
+                                      }),
                             ),
                           ],
                         ),

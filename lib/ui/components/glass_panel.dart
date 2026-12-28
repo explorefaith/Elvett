@@ -1,80 +1,50 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import 'liquid_glass.dart';
 
+/// A liquid-glass surface in the app's style.
 class GlassPanel extends StatelessWidget {
   const GlassPanel({
     super.key,
     required this.child,
-    this.color = AppColors.glassFill,
-    this.borderColor = AppColors.glassRim,
-    this.borderWidth = 1.0,
-    this.blur = true,
-    this.clipBehavior = Clip.antiAlias,
     this.padding,
+    this.radius = 20,
+    this.tone = LiquidGlassTone.light,
+    this.elevated = true,
+    this.width,
+    this.height,
     this.minHeight,
     this.maxHeight,
     this.minWidth,
     this.maxWidth,
-    this.elevation = 0,
-    this.radius = 20,
   });
 
   final Widget child;
-  final Color color;
-  final Color borderColor;
-  final double borderWidth;
-  final bool blur;
-  final Clip clipBehavior;
-  final EdgeInsets? padding;
+  final EdgeInsetsGeometry? padding;
+  final double radius;
+  final LiquidGlassTone tone;
+  final bool elevated;
+  final double? width;
+  final double? height;
   final double? minHeight;
   final double? maxHeight;
   final double? minWidth;
   final double? maxWidth;
-  final double elevation;
-  final double radius;
 
   @override
   Widget build(BuildContext context) {
-    Widget content = Container(
+    return LiquidGlass(
       padding: padding ?? const EdgeInsets.all(16),
-      constraints: BoxConstraints(
-        minHeight: minHeight ?? 0,
-        maxHeight: maxHeight ?? double.infinity,
-        minWidth: minWidth ?? 0,
-        maxWidth: maxWidth ?? double.infinity,
-      ),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: borderColor, width: borderWidth),
-        boxShadow: elevation > 0
-            ? [
-                BoxShadow(
-                  color: AppColors.shadowStrong,
-                  blurRadius: elevation * 6,
-                  spreadRadius: elevation * 2,
-                  offset: Offset(0, elevation * 2),
-                ),
-              ]
-            : null,
-      ),
+      radius: radius,
+      tone: tone,
+      elevated: elevated,
+      width: width,
+      height: height,
+      minHeight: minHeight,
+      maxHeight: maxHeight,
+      minWidth: minWidth,
+      maxWidth: maxWidth,
       child: child,
-    );
-
-    if (blur) {
-      content = BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: content,
-      );
-    }
-
-    return ClipRRect(
-      clipBehavior: clipBehavior,
-      borderRadius: BorderRadius.circular(radius),
-      child: content,
     );
   }
 }

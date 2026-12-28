@@ -10,6 +10,7 @@ import '../../../data/repositories/catalog_repository.dart';
 import '../../components/app_tile.dart';
 import '../../components/empty_state.dart';
 import '../../components/glass_chip.dart';
+import '../../components/glass_icon_button.dart';
 import '../../components/skeleton.dart';
 import '../details/details_screen.dart';
 
@@ -206,14 +207,18 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.arrow_back_rounded, color: AppColors.ink),
-                tooltip: 'Back',
-                onPressed: () => Navigator.of(context).maybePop(),
-              ),
-            ],
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Row(
+              children: [
+                GlassIconButton(
+                  icon: Icons.arrow_back_rounded,
+                  size: 42,
+                  tooltip: 'Back',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+              ],
+            ),
           ),
           if (subtitle != null && subtitle.isNotEmpty) ...[
             Text(subtitle, style: AppText.caption(13, color: AppColors.muted)),

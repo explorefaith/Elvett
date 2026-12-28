@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/utils/responsive.dart';
+import 'liquid_glass.dart';
 
 class AppIcon extends StatelessWidget {
   const AppIcon({
@@ -22,20 +24,35 @@ class AppIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = size * radiusRatio;
-    final child = ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: url.isEmpty
-          ? _Fallback(name: name, size: size)
-          : CachedNetworkImage(
-              imageUrl: url,
-              width: size,
-              height: size,
-              fit: BoxFit.cover,
-              fadeInDuration: const Duration(milliseconds: 180),
-              errorWidget: (_, __, ___) => _Fallback(name: name, size: size),
-              placeholder: (_, __) => _Fallback(name: name, size: size),
-            ),
+    final innerSize = size * 0.84;
+    final cacheWidth = decodeWidth(context, innerSize, max: 512);
+    final image = ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.2),
+      child: SizedBox(
+        width: innerSize,
+        height: innerSize,
+        child: url.isEmpty
+            ? _Fallback(name: name, size: innerSize)
+            : CachedNetworkImage(
+                imageUrl: url,
+                width: innerSize,
+                height: innerSize,
+                fit: BoxFit.cover,
+                memCacheWidth: cacheWidth,
+                memCacheHeight: cacheWidth,
+                fadeInDuration: const Duration(milliseconds: 140),
+                errorWidget: (_, _, _) => _Fallback(name: name, size: innerSize),
+                placeholder: (_, _) => _Fallback(name: name, size: innerSize),
+              ),
+      ),
+    );
+    final child = LiquidGlass(
+      width: size,
+      height: size,
+      radius: size * 0.3,
+      tone: LiquidGlassTone.light,
+      elevated: false,
+      child: Center(child: image),
     );
     if (heroTag == null) return child;
     return Hero(tag: heroTag!, child: child);
@@ -53,7 +70,7 @@ class _Fallback extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      color: AppColors.bronzeSoft,
+      color: AppColors.glassTint,
       alignment: Alignment.center,
       child: Text(letter, style: AppText.serif(size * 0.48, weight: FontWeight.w600, color: AppColors.bronze)),
     );

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -5,9 +7,14 @@ import 'package:flutter/services.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/responsive.dart';
 import '../../../data/models/models.dart';
+import '../../components/app_artwork.dart';
 import '../../components/app_icon.dart';
+import '../../components/glass_button.dart';
+import '../../components/glass_icon_button.dart';
 import '../../components/glass_panel.dart';
+import '../../components/liquid_glass.dart';
 import '../../components/rating_summary.dart';
 import '../../components/sample_badge.dart';
 
@@ -21,91 +28,96 @@ import '../../components/sample_badge.dart';
 class ListingHeader extends StatelessWidget {
   const ListingHeader({super.key, required this.app});
 
+  /// Space below the cover for the icon, title and rating row. It grows with
+  /// the system text scale so a wrapped title never sits over the cover.
+  static double _titleBand(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
+    return 16 + math.max(76.0, 88.0 * scale);
+  }
+
+  /// Height the header needs to show the cover whole above the title band.
+  ///
+  /// GitHub's repository preview is 2:1, so the cover area follows half the
+  /// width (within sensible bounds) instead of cropping the image.
+  static double heightFor(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    return (width * 0.5).clamp(160.0, 260.0) + _titleBand(context);
+  }
+
   final Application app;
 
   @override
   Widget build(BuildContext context) {
-    final graphic = app.featureGraphicUrl ?? '';
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        if (graphic.isNotEmpty)
-          CachedNetworkImage(
-            imageUrl: graphic,
-            fit: BoxFit.cover,
-            placeholder: (_, __) => const ColoredBox(color: AppColors.bronzeSoft),
-            errorWidget: (_, __, ___) => const ColoredBox(color: AppColors.bronzeSoft),
-          )
-        else
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppColors.bronzeSoft, AppColors.cream],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth.isFinite ? constraints.maxWidth : MediaQuery.sizeOf(context).width;
+        final total = constraints.maxHeight.isFinite ? constraints.maxHeight : heightFor(context);
+        final band = _titleBand(context);
+        final cover = math.max(0.0, math.min(width * 0.5, total - band));
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            const ColoredBox(color: AppColors.white),
+            if (cover > 0)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: cover,
+                child: AppArtwork(app: app, iconScale: 0.66),
               ),
-            ),
-          ),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Colors.transparent, Color(0xE6FFFFFF), AppColors.white],
-              stops: [0.1, 0.92, 1],
-            ),
-          ),
-        ),
-        Align(
-          alignment: Alignment.bottomLeft,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                AppIcon(url: app.displayIcon, name: app.name, size: 76, radiusRatio: 0.24),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        app.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.serif(22, weight: FontWeight.w600),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        app.developerName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.caption(12, color: AppColors.muted),
-                      ),
-                      const SizedBox(height: 7),
-                      Row(
+            Align(
+              alignment: Alignment.bottomLeft,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    AppIcon(url: app.displayIcon, name: app.name, size: 76, radiusRatio: 0.24),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (app.hasRatings) ...[
-                            Flexible(
-                              child: RatingSummary(average: app.displayRating, count: app.displayRatingCount),
-                            ),
-                          ] else
-                            Text('No ratings yet', style: AppText.sans(12, color: AppColors.ink)),
-                          if (app.hasDemoStats) ...[
-                            const SizedBox(width: 8),
-                            const SampleBadge(dense: true),
-                          ],
+                          Text(
+                            app.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.serif(22, weight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            app.developerName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.caption(12, color: AppColors.muted),
+                          ),
+                          const SizedBox(height: 7),
+                          Row(
+                            children: [
+                              if (app.hasRatings) ...[
+                                Flexible(
+                                  child: RatingSummary(average: app.displayRating, count: app.displayRatingCount),
+                                ),
+                              ] else
+                                Text('No ratings yet', style: AppText.sans(12, color: AppColors.ink)),
+                              if (app.hasDemoStats) ...[
+                                const SizedBox(width: 8),
+                                const SampleBadge(dense: true),
+                              ],
+                            ],
+                          ),
                         ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 }
@@ -364,13 +376,11 @@ class PressableChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: LiquidGlass(
+        radius: 14,
+        tone: LiquidGlassTone.light,
+        elevated: false,
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-        decoration: BoxDecoration(
-          color: AppColors.cream,
-          borderRadius: BorderRadius.circular(13),
-          border: Border.all(color: AppColors.faint.withValues(alpha: 0.55)),
-        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -378,11 +388,13 @@ class PressableChip extends StatelessWidget {
               Icon(icon, size: 13, color: AppColors.bronze),
               const SizedBox(width: 5),
             ],
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.caption(11.5, color: AppColors.ink).copyWith(fontWeight: FontWeight.w600),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.caption(11.5, color: AppColors.ink).copyWith(fontWeight: FontWeight.w600),
+              ),
             ),
           ],
         ),
@@ -421,17 +433,29 @@ class _WhatsNewCardState extends State<WhatsNewCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(widget.versionName, style: AppText.sans(14, weight: FontWeight.w700)),
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(widget.versionName, style: AppText.sans(14, weight: FontWeight.w700)),
+                    Text('Latest', style: AppText.label(9.5, color: AppColors.bronze).copyWith(letterSpacing: 0.4)),
+                  ],
+                ),
+              ),
               const SizedBox(width: 8),
-              Text('Latest', style: AppText.label(9.5, color: AppColors.bronze).copyWith(letterSpacing: 0.4)),
-              const Spacer(),
-              Text(
-                [
-                  if (date != null) formatDate(date),
-                  if (widget.downloadSize > 0) formatSize(widget.downloadSize),
-                ].join(' · '),
-                style: AppText.caption(11, color: AppColors.muted),
+              Flexible(
+                child: Text(
+                  [
+                    if (date != null) formatDate(date),
+                    if (widget.downloadSize > 0) formatSize(widget.downloadSize),
+                  ].join(' · '),
+                  textAlign: TextAlign.right,
+                  style: AppText.caption(11, color: AppColors.muted),
+                ),
               ),
             ],
           ),
@@ -446,10 +470,16 @@ class _WhatsNewCardState extends State<WhatsNewCard> {
               style: AppText.sans(13, color: AppColors.inkSoft, height: 1.5),
             ),
           ),
-          TextButton(
-            style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 32), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-            onPressed: () => setState(() => _expanded = !_expanded),
-            child: Text(_expanded ? 'Show less' : 'Read more'),
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: GlassButton(
+              text: _expanded ? 'Show less' : 'Read more',
+              style: GlassButtonStyle.secondary,
+              width: 120,
+              height: 36,
+              onPressed: () => setState(() => _expanded = !_expanded),
+            ),
           ),
         ],
       ),
@@ -482,17 +512,19 @@ class DeveloperProfileCard extends StatelessWidget {
                   width: 60,
                   height: 60,
                   child: avatar.isEmpty
-                      ? ColoredBox(color: AppColors.bronzeSoft, child: Center(child: _initial(app.developerName)))
+                      ? ColoredBox(color: AppColors.glassTint, child: Center(child: _initial(app.developerName)))
                       : CachedNetworkImage(
                           imageUrl: avatar,
                           fit: BoxFit.cover,
+                          memCacheWidth: decodeWidth(context, 60, max: 256),
+                          memCacheHeight: decodeWidth(context, 60, max: 256),
                           fadeInDuration: const Duration(milliseconds: 180),
-                          placeholder: (_, __) => ColoredBox(
-                            color: AppColors.bronzeSoft,
+                          placeholder: (_, _) => ColoredBox(
+                            color: AppColors.glassTint,
                             child: Center(child: _initial(app.developerName)),
                           ),
-                          errorWidget: (_, __, ___) => ColoredBox(
-                            color: AppColors.bronzeSoft,
+                          errorWidget: (_, _, _) => ColoredBox(
+                            color: AppColors.glassTint,
                             child: Center(child: _initial(app.developerName)),
                           ),
                         ),
@@ -606,10 +638,10 @@ class CompatibilityCard extends StatelessWidget {
             InfoRow(
               label: 'SHA-256',
               value: shortHash(checksum),
-              trailing: IconButton(
+              trailing: GlassIconButton(
+                icon: Icons.copy_rounded,
+                size: 34,
                 tooltip: 'Copy checksum',
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.copy_rounded, size: 16, color: AppColors.muted),
                 onPressed: onCopy,
               ),
             ),
@@ -747,7 +779,7 @@ class _PermissionsRowState extends State<_PermissionsRow> {
   }
 }
 
-/// A card that is real glass: a translucent fill that blurs whatever is behind it.
+/// A liquid-glass card for listing details.
 class GlassCard extends StatelessWidget {
   const GlassCard({super.key, required this.child, this.padding = const EdgeInsets.all(16)});
 
@@ -756,15 +788,7 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassPanel(
-      padding: padding,
-      color: const Color(0xA6FFFFFF),
-      borderColor: AppColors.glassRim,
-      blur: true,
-      radius: 20,
-      elevation: 0.5,
-      child: child,
-    );
+    return GlassPanel(padding: padding, radius: 20, child: child);
   }
 }
 

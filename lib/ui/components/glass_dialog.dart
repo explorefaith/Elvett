@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_text.dart';
 import 'glass_panel.dart';
+import 'liquid_glass.dart';
 
 class GlassDialog extends StatelessWidget {
   const GlassDialog({
@@ -25,6 +26,8 @@ class GlassDialog extends StatelessWidget {
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: GlassPanel(
+        tone: LiquidGlassTone.strong,
+        radius: 26,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

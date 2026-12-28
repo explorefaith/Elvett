@@ -17,7 +17,7 @@ export function PortalPage() {
         <div className="shell portal-top__inner">
           <a className="brand" href="/" aria-label="Elvett home">
             <Mark className="brand__mark" />
-            <span>elvett</span>
+            <span>Elvett</span>
           </a>
           <span className="portal-top__label">Developer studio</span>
           <a className="portal-top__back" href="/">

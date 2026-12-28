@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/app_services.dart';
@@ -8,6 +10,7 @@ import '../../ui/components/ambient_backdrop.dart';
 import '../../ui/components/elvett_mark.dart';
 import '../../ui/components/glass_button.dart';
 import '../../ui/components/glass_panel.dart';
+import '../../ui/components/liquid_glass.dart';
 import 'shell_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -72,65 +75,100 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               children: [
                 Row(
                   children: [
-                    const ElvettWordmark(size: 20),
-                    const Spacer(),
-                    TextButton(onPressed: _finish, child: const Text('Skip')),
+                    const Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: ElvettWordmark(size: 20),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    GlassButton(
+                      text: 'Skip',
+                      style: GlassButtonStyle.glass,
+                      width: 82,
+                      height: 38,
+                      onPressed: _finish,
+                    ),
                   ],
                 ),
                 Expanded(
-                  child: PageView.builder(
-                    controller: _controller,
-                    itemCount: _slides.length,
-                    onPageChanged: (index) => setState(() => _page = index),
-                    itemBuilder: (context, index) {
-                      final slide = _slides[index];
-                      return Center(
-                        child: GlassPanel(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 84,
-                                height: 84,
-                                decoration: BoxDecoration(
-                                  color: AppColors.bronzeSoft,
-                                  borderRadius: BorderRadius.circular(26),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      return PageView.builder(
+                        controller: _controller,
+                        itemCount: _slides.length,
+                        onPageChanged: (index) => setState(() => _page = index),
+                        itemBuilder: (context, index) {
+                          final slide = _slides[index];
+                          return SingleChildScrollView(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(minHeight: math.max(0, constraints.maxHeight - 28)),
+                              child: Center(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 520),
+                                  child: GlassPanel(
+                                    padding: const EdgeInsets.all(24),
+                                    radius: 28,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        LiquidGlass(
+                                          width: 84,
+                                          height: 84,
+                                          radius: 28,
+                                          elevated: false,
+                                          child: Center(child: Icon(slide.icon, size: 38, color: AppColors.bronze)),
+                                        ),
+                                        const SizedBox(height: 22),
+                                        Text(
+                                          slide.title,
+                                          textAlign: TextAlign.center,
+                                          style: AppText.serif(26, weight: FontWeight.w600),
+                                        ),
+                                        const SizedBox(height: 10),
+                                        Text(
+                                          slide.body,
+                                          textAlign: TextAlign.center,
+                                          style: AppText.sans(14, color: AppColors.inkSoft, height: 1.45),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
-                                child: Icon(slide.icon, size: 38, color: AppColors.bronze),
                               ),
-                              const SizedBox(height: 22),
-                              Text(
-                                slide.title,
-                                textAlign: TextAlign.center,
-                                style: AppText.serif(26, weight: FontWeight.w600),
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                slide.body,
-                                textAlign: TextAlign.center,
-                                style: AppText.sans(14, color: AppColors.inkSoft, height: 1.45),
-                              ),
-                            ],
-                          ),
-                        ),
+                            ),
+                          );
+                        },
                       );
                     },
                   ),
                 ),
                 const SizedBox(height: 14),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(
-                    _slides.length,
-                    (index) => AnimatedContainer(
-                      duration: AppMotion.fast,
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      width: index == _page ? 22 : 7,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        color: index == _page ? AppColors.ink : AppColors.faint,
-                        borderRadius: BorderRadius.circular(4),
+                LiquidGlass(
+                  radius: 999,
+                  elevated: false,
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: List.generate(
+                      _slides.length,
+                      (index) => AnimatedContainer(
+                        duration: AppMotion.fast,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        width: index == _page ? 22 : 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: index == _page
+                                ? const [Color(0xFF2B2D33), Color(0xFF141414)]
+                                : const [Color(0xFFE9EDF4), AppColors.glassTint],
+                          ),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
                       ),
                     ),
                   ),
