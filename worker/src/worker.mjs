@@ -13,6 +13,7 @@ import { createClient } from '@supabase/supabase-js';
 import { loadEnvFile, getEnv, requireEnv } from './env.mjs';
 import { BUILD_BUCKETS, BuildError, LIMITS } from './constants.mjs';
 import { buildProject, createWorkspace, removeWorkspace } from './build.mjs';
+import { startHealthServer } from './health.mjs';
 
 loadEnvFile();
 
@@ -322,6 +323,11 @@ function startJob(job) {
 
 async function main() {
   console.log(`Elvett APK worker ${WORKER_ID} started (concurrency ${CONCURRENCY}, poll ${POLL_MS}ms).`);
+  const portValue = Number(getEnv('PORT', '0'));
+  const healthServer = Number.isInteger(portValue) && portValue > 0
+    ? startHealthServer({ port: portValue, workerId: WORKER_ID, isStopping: () => stopping })
+    : null;
+  if (healthServer) console.log(`Health endpoint listening on 0.0.0.0:${portValue}.`);
   await recoverStaleJobs();
   const recoveryTimer = setInterval(recoverStaleJobs, 5 * 60 * 1000);
   if (typeof recoveryTimer.unref === 'function') recoveryTimer.unref();
@@ -338,6 +344,7 @@ async function main() {
   }
   clearInterval(recoveryTimer);
   await Promise.allSettled([...active]);
+  if (healthServer) await new Promise((resolve) => healthServer.close(resolve));
   console.log('Worker stopped.');
 }
 

@@ -36,4 +36,5 @@ RUN mkdir -p /var/lib/elvett-worker/keys /var/lib/elvett-worker/builds \
   && chown -R worker:worker /app /var/lib/elvett-worker
 
 USER worker
+EXPOSE 10000
 CMD ["node", "src/worker.mjs"]
