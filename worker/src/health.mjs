@@ -16,7 +16,7 @@ export function startHealthServer({ port, workerId, isStopping }) {
       response.end(
         JSON.stringify({
           ok: true,
-          service: 'elvett-apk-worker',
+          service: 'meowpack-apk-worker',
           workerId,
           stopping: Boolean(isStopping()),
           time: new Date().toISOString(),

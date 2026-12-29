@@ -62,7 +62,7 @@ class NativeBridge {
     return directory.path;
   }
 
-  /// True when Android allows Elvett to install unknown app packages.
+  /// True when Android allows MeowPack to install unknown app packages.
   Future<bool> canInstallPackages() async {
     try {
       final result = await _channel.invokeMethod<bool>('canInstallPackages');
@@ -72,7 +72,7 @@ class NativeBridge {
     }
   }
 
-  /// Opens Android's "Install unknown apps" screen for Elvett. Returns true
+  /// Opens Android's "Install unknown apps" screen for MeowPack. Returns true
   /// when Settings was opened, false when permission is already granted or the
   /// platform does not need it.
   Future<bool> requestInstallPermission({String? path}) async {

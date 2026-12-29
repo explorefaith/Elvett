@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => {
   const supabaseUrl = process.env.SUPABASE_URL || rootEnv.SUPABASE_URL || localWebEnv.VITE_SUPABASE_URL || '';
   const supabaseAnonKey =
     process.env.SUPABASE_ANON_KEY || rootEnv.SUPABASE_ANON_KEY || localWebEnv.VITE_SUPABASE_ANON_KEY || '';
-  const siteUrl = process.env.SITE_URL || rootEnv.SITE_URL || 'https://elvett.vercel.app';
+  const siteUrl = process.env.SITE_URL || rootEnv.SITE_URL || 'https://meowpack.vercel.app';
 
   return {
     plugins: [react()],

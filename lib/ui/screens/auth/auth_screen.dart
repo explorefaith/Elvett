@@ -8,7 +8,7 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/responsive.dart';
 import '../../components/ambient_backdrop.dart';
-import '../../components/elvett_mark.dart';
+import '../../components/meowpack_mark.dart';
 import '../../components/glass_button.dart';
 import '../../components/glass_field.dart';
 import '../../components/glass_icon_button.dart';
@@ -110,7 +110,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           children: [
                             const Align(
                               alignment: AlignmentDirectional.centerStart,
-                              child: ExcludeSemantics(child: ElvettMark(size: 64)),
+                              child: ExcludeSemantics(child: MeowPackMark(size: 64)),
                             ),
                             const SizedBox(height: AppSpacing.sm),
                             Text(
@@ -134,7 +134,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   elevated: false,
                                   padding: const EdgeInsets.all(AppSpacing.sm),
                                   child: Text(
-                                    'Elvett is running without a backend. Browsing works, but signing in is disabled in this build.',
+                                    'MeowPack is running without a backend. Browsing works, but signing in is disabled in this build.',
                                     style: AppText.caption(11, color: AppColors.textSecondary),
                                   ),
                                 ),
@@ -192,7 +192,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   child: Row(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Padding(
+                                      Padding(
                                         padding: EdgeInsets.only(top: 1),
                                         child: Icon(AppIcons.error, size: 15, color: AppColors.danger),
                                       ),
@@ -214,7 +214,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   ? (_showSignup ? 'Creating account…' : 'Signing in…')
                                   : (_showSignup ? 'Create account' : 'Sign in'),
                               icon: _submitting
-                                  ? const SizedBox(
+                                  ? SizedBox(
                                       width: 16,
                                       height: 16,
                                       child: CircularProgressIndicator(
@@ -229,7 +229,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             GlassButton(
                               text: _showSignup
                                   ? 'Already have an account? Sign in'
-                                  : 'New to Elvett? Create an account',
+                                  : 'New to MeowPack? Create an account',
                               style: GlassButtonStyle.glass,
                               height: 46,
                               onPressed: _submitting

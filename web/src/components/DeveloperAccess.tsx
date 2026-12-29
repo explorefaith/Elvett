@@ -169,11 +169,11 @@ export function DeveloperAccess({
     ]).then(([profileResult, developerResult]) => {
       if (!alive) return;
       if (profileResult.error) {
-        console.warn('Elvett profile lookup failed:', profileResult.error.message);
+        console.warn('MeowPack profile lookup failed:', profileResult.error.message);
       }
       setProfile((profileResult.data as Profile | null) ?? null);
       if (developerResult.error) {
-        console.warn('Elvett developer lookup failed:', developerResult.error.message);
+        console.warn('MeowPack developer lookup failed:', developerResult.error.message);
         setNotice({ kind: 'error', text: 'Signed in, but your developer profile could not be loaded. Refresh the page to try again.' });
         setDeveloper(null);
       } else {
@@ -210,7 +210,7 @@ export function DeveloperAccess({
       return;
     }
     setPassword('');
-    setNotice({ kind: 'success', text: 'Signed in. Your Elvett account is connected.' });
+    setNotice({ kind: 'success', text: 'Signed in. Your MeowPack account is connected.' });
   }
 
   async function handleSignUp(event: FormEvent<HTMLFormElement>) {
@@ -220,7 +220,7 @@ export function DeveloperAccess({
     const cleanName = signupName.trim();
     const cleanEmail = email.trim().toLowerCase();
     if (cleanName.length < 2) {
-      setNotice({ kind: 'error', text: 'Enter the name you want shown on Elvett. Use at least 2 characters.' });
+      setNotice({ kind: 'error', text: 'Enter the name you want shown on MeowPack. Use at least 2 characters.' });
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
@@ -393,13 +393,13 @@ export function DeveloperAccess({
                 <p className="kicker">Web-to-APK Studio</p>
                 <h2>Turn a web project into a signed Android app.</h2>
                 <p>
-                  Sign in with your Elvett developer account. Upload a ZIP with index.html and assets, configure the
+                  Sign in with your MeowPack developer account. Upload a ZIP with index.html and assets, configure the
                   Android wrapper and let the isolated build worker produce a real signed APK.
                 </p>
                 <ul className="developer__facts">
-                  <li>One Elvett account works on the site and in the Android app.</li>
+                  <li>One MeowPack account works on the site and in the Android app.</li>
                   <li>Projects are built with the real Android SDK and Gradle — never executed on the website.</li>
-                  <li>Finished APKs can be downloaded securely or published straight to Elvett.</li>
+                  <li>Finished APKs can be downloaded securely or published straight to MeowPack.</li>
                 </ul>
               </>
             ) : (
@@ -407,11 +407,11 @@ export function DeveloperAccess({
                 <p className="kicker">Developer studio</p>
                 <h2>Give your releases a proper shelf.</h2>
                 <p>
-                  Sign in with your Elvett account. Publish from a public GitHub release, manage every listing, reply to
+                  Sign in with your MeowPack account. Publish from a public GitHub release, manage every listing, reply to
                   reviews and follow installs in one quiet place.
                 </p>
                 <ul className="developer__facts">
-                  <li>One Elvett account works on the site and in the Android app.</li>
+                  <li>One MeowPack account works on the site and in the Android app.</li>
                   <li>Releases are verified from public GitHub repositories owned by your GitHub username.</li>
                   <li>The APK is checked and its SHA-256 checksum is stored before a listing goes live.</li>
                 </ul>
@@ -420,13 +420,13 @@ export function DeveloperAccess({
           ) : (
             <>
               <p className="kicker">Developer access</p>
-              <h2>Turn your Elvett account into a developer account.</h2>
+              <h2>Turn your MeowPack account into a developer account.</h2>
               <p>
                 Use the account you already made in the Android app, or create one here. Add your studio details, then
                 open the web developer studio to publish GitHub releases, edit listings and answer reviews.
               </p>
               <ul className="developer__facts">
-                <li>One Elvett account works on the site and in the app.</li>
+                <li>One MeowPack account works on the site and in the app.</li>
                 <li>Your developer profile is public. Your email address is not.</li>
                 <li>Publishing and app management live in the web developer studio.</li>
               </ul>
@@ -438,7 +438,7 @@ export function DeveloperAccess({
           <div className="panel__head">
             <div className="panel__brand">
               <Mark className="panel__mark" />
-              <span>Elvett account</span>
+              <span>MeowPack account</span>
             </div>
             <span className="panel__state">
               <i className={`dot ${session ? 'dot--bronze' : ''}`} aria-hidden="true" />
@@ -515,7 +515,7 @@ export function DeveloperAccess({
               <>
                 <div className="convert-head">
                   <h3>Open the developer studio</h3>
-                  <p>Sign in with your Elvett account, or create one to start publishing GitHub releases.</p>
+                  <p>Sign in with your MeowPack account, or create one to start publishing GitHub releases.</p>
                 </div>
                 <div className="auth-actions">
                   <a className="button button--primary form__submit" href="/portal/signin">
@@ -526,7 +526,7 @@ export function DeveloperAccess({
                   </a>
                 </div>
                 <p className="field__hint panel__footnote">
-                  One Elvett account works on the site and in the Android app.
+                  One MeowPack account works on the site and in the Android app.
                 </p>
               </>
             ) : !authMode ? (
@@ -534,11 +534,11 @@ export function DeveloperAccess({
             ) : (
               <>
                 <div className="convert-head">
-                  <h3>{mode === 'signup' ? 'Create your Elvett account' : 'Sign in to your account'}</h3>
+                  <h3>{mode === 'signup' ? 'Create your MeowPack account' : 'Sign in to your account'}</h3>
                   <p>
                     {mode === 'signup'
-                      ? 'One Elvett account works on the site and in the Android app. We will email you a verification code to confirm your address.'
-                      : 'Use the same email and password as your Elvett Android app account.'}
+                      ? 'One MeowPack account works on the site and in the Android app. We will email you a verification code to confirm your address.'
+                      : 'Use the same email and password as your MeowPack Android app account.'}
                   </p>
                 </div>
 
@@ -590,7 +590,7 @@ export function DeveloperAccess({
                         name="name"
                         type="text"
                         autoComplete="name"
-                        placeholder="Name shown on your Elvett profile"
+                        placeholder="Name shown on your MeowPack profile"
                         maxLength={60}
                         value={signupName}
                         onChange={(event) => setSignupName(event.target.value)}
@@ -626,7 +626,7 @@ export function DeveloperAccess({
                       <p className="field__hint">Use at least 8 characters. We will email you a verification code to confirm your address.</p>
                     </div>
                     <button type="submit" className="button button--primary form__submit" disabled={submitting}>
-                      {submitting ? 'Creating account…' : 'Create Elvett account'}
+                      {submitting ? 'Creating account…' : 'Create MeowPack account'}
                     </button>
                   </form>
                 )}
@@ -634,12 +634,12 @@ export function DeveloperAccess({
                 <p className="field__hint panel__footnote">
                   {mode === 'signup' ? (
                     <>
-                      Already have an Elvett account?{' '}
+                      Already have an MeowPack account?{' '}
                       <a className="text-button" href="/portal/signin">Sign in</a>
                     </>
                   ) : (
                     <>
-                      New to Elvett?{' '}
+                      New to MeowPack?{' '}
                       <a className="text-button" href="/portal/signup">Create an account</a>
                     </>
                   )}
@@ -750,7 +750,7 @@ export function DeveloperAccess({
                     <div className="field">
                       <label htmlFor="dev-slug">Storefront address</label>
                       <div className="slug-input">
-                        <span>elvett /</span>
+                        <span>meowpack /</span>
                         <input
                           id="dev-slug"
                           name="developer-slug"

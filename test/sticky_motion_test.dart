@@ -1,8 +1,8 @@
-import 'package:elvett/core/theme/app_theme.dart';
-import 'package:elvett/ui/screens/details/details_screen.dart';
-import 'package:elvett/ui/screens/home/home_screen.dart';
-import 'package:elvett/ui/screens/search/search_screen.dart';
-import 'package:elvett/ui/screens/shell_screen.dart';
+import 'package:meowpack/core/theme/app_theme.dart';
+import 'package:meowpack/ui/screens/details/details_screen.dart';
+import 'package:meowpack/ui/screens/home/home_screen.dart';
+import 'package:meowpack/ui/screens/search/search_screen.dart';
+import 'package:meowpack/ui/screens/shell_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -40,10 +40,10 @@ void main() {
 
   testWidgets('home keeps its top bar pinned while the feed scrolls', (tester) async {
     await pumpScreen(tester, const Scaffold(body: HomeScreen()));
-    final topBefore = tester.getTopLeft(find.text('Elvett')).dy;
+    final topBefore = tester.getTopLeft(find.text('MeowPack')).dy;
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
     await tester.pumpAndSettle();
-    final topAfter = tester.getTopLeft(find.text('Elvett')).dy;
+    final topAfter = tester.getTopLeft(find.text('MeowPack')).dy;
     expect(topAfter, topBefore);
     expect(tester.takeException(), isNull);
   });

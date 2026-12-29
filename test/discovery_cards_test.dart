@@ -1,9 +1,9 @@
-import 'package:elvett/core/theme/app_theme.dart';
-import 'package:elvett/data/models/models.dart';
-import 'package:elvett/ui/components/app_card_waves.dart';
-import 'package:elvett/ui/components/app_tile.dart';
-import 'package:elvett/ui/components/discovery_parts.dart';
-import 'package:elvett/ui/screens/home/home_screen.dart';
+import 'package:meowpack/core/theme/app_theme.dart';
+import 'package:meowpack/data/models/models.dart';
+import 'package:meowpack/ui/components/app_card_waves.dart';
+import 'package:meowpack/ui/components/app_tile.dart';
+import 'package:meowpack/ui/components/discovery_parts.dart';
+import 'package:meowpack/ui/screens/home/home_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

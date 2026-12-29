@@ -11,7 +11,7 @@ import { validateApk } from './validate-apk.mjs';
 import { getEnv, workerRootDir } from './env.mjs';
 
 export async function createWorkspace(rootOverride = '') {
-  const root = rootOverride || getEnv('BUILD_WORKSPACE_ROOT', '/tmp/elvett-builds');
+  const root = rootOverride || getEnv('BUILD_WORKSPACE_ROOT', '/tmp/meowpack-builds');
   await mkdir(root, { recursive: true, mode: 0o700 });
   return mkdtemp(path.join(root, 'job-'));
 }

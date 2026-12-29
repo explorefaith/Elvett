@@ -145,7 +145,7 @@ function validateConfig(input: unknown): NormalizedConfig {
   if (!PACKAGE_NAME.test(packageName) || packageName.length > 120) {
     errors.push('Package name must look like com.developer.app and use letters, numbers and dots.');
   } else if (packageName.toLowerCase() === 'com.elvett.app') {
-    errors.push('com.elvett.app is reserved for the Elvett app itself. Choose another package name.');
+    errors.push('com.elvett.app is reserved for the MeowPack app itself. Choose another package name.');
   }
 
   const versionName = text(raw.versionName) || '1.0.0';
@@ -341,7 +341,7 @@ function publicJob(job: BuildJobRow): Record<string, unknown> {
 async function notifyBuildQueue(): Promise<void> {
   const token = process.env.GITHUB_WORKER_TOKEN || '';
   if (!token) return;
-  const repo = process.env.GITHUB_WORKER_REPO || 'explorefaith/Elvett';
+  const repo = process.env.GITHUB_WORKER_REPO || 'explorefaith/MeowPack';
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3500);
@@ -351,7 +351,7 @@ async function notifyBuildQueue(): Promise<void> {
         Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
-        'User-Agent': 'Elvett-APK-Studio',
+        'User-Agent': 'MeowPack-APK-Studio',
         'X-GitHub-Api-Version': '2022-11-28',
       },
       body: JSON.stringify({ event_type: 'apk-build-queued' }),

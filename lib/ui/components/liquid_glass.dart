@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 
-/// The visual finish used for cards, buttons and controls across Elvett.
+/// The visual finish used for cards, buttons and controls across MeowPack.
 ///
 /// On the pure white base the glass reads through a cool mist gradient, a
 /// specular rim, a soft top-left highlight and a layered shadow instead of a

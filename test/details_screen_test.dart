@@ -1,7 +1,7 @@
-import 'package:elvett/core/theme/app_theme.dart';
-import 'package:elvett/data/models/models.dart';
-import 'package:elvett/ui/components/review_card.dart';
-import 'package:elvett/ui/screens/details/details_screen.dart';
+import 'package:meowpack/core/theme/app_theme.dart';
+import 'package:meowpack/data/models/models.dart';
+import 'package:meowpack/ui/components/review_card.dart';
+import 'package:meowpack/ui/screens/details/details_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

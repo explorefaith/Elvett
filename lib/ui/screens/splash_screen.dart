@@ -5,7 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_text.dart';
 import '../../ui/components/ambient_backdrop.dart';
-import '../../ui/components/elvett_mark.dart';
+import '../../ui/components/meowpack_mark.dart';
 import 'onboarding_screen.dart';
 import 'shell_screen.dart';
 
@@ -29,7 +29,7 @@ class _SplashScreenState extends State<SplashScreen> {
     final needsOnboarding = !AppServices.instance.preferences.onboardingCompleted;
     final next = needsOnboarding ? const OnboardingScreen() : const ShellScreen();
     Navigator.of(context).pushReplacement(
-      ElvettPageRoute(builder: (_) => next),
+      MeowPackPageRoute(builder: (_) => next),
     );
   }
 
@@ -41,9 +41,9 @@ class _SplashScreenState extends State<SplashScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const ElvettMark(size: 96),
+              const MeowPackMark(size: 96),
               const SizedBox(height: 18),
-              Text('Elvett', style: AppText.serif(30, weight: FontWeight.w600, letterSpacing: -0.6)),
+              Text('MeowPack', style: AppText.serif(30, weight: FontWeight.w600, letterSpacing: -0.6)),
               const SizedBox(height: 6),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 32),

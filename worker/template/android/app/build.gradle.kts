@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.elvett.webwrapper"
+    namespace = "com.meowpack.webwrapper"
     compileSdk = __COMPILE_SDK__
 
     defaultConfig {

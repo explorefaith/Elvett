@@ -109,7 +109,7 @@ def check_links(api: Api, sample: int, problems: list) -> dict:
     )
     usable = [row for row in versions if row.get("apk_download_url") and row.get("sha256")]
     skipped = len(versions) - len(usable)
-    rng = random.Random("elvett-link-check")
+    rng = random.Random("meowpack-link-check")
     checked, failed, uncertain, total_bytes = 0, [], [], 0
     for row in rng.sample(usable, min(sample, len(usable))):
         try:

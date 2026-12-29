@@ -393,7 +393,7 @@ List<String> validateStudioConfig(StudioConfig config) {
   if (!_packagePattern.hasMatch(packageName) || packageName.length > 120) {
     errors.add('Package name must look like com.developer.app and use letters, numbers and dots.');
   } else if (packageName.toLowerCase() == 'com.elvett.app') {
-    errors.add('com.elvett.app is reserved for the Elvett app itself. Choose another package name.');
+    errors.add('com.elvett.app is reserved for the MeowPack app itself. Choose another package name.');
   }
   final versionName = config.versionName.trim();
   if (!_versionPattern.hasMatch(versionName) || versionName.length > 40) {

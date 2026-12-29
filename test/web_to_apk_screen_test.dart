@@ -1,7 +1,7 @@
-import 'package:elvett/core/theme/app_theme.dart';
-import 'package:elvett/data/models/studio_models.dart';
-import 'package:elvett/ui/screens/web_to_apk/studio_panels.dart';
-import 'package:elvett/ui/screens/web_to_apk/web_to_apk_screen.dart';
+import 'package:meowpack/core/theme/app_theme.dart';
+import 'package:meowpack/data/models/studio_models.dart';
+import 'package:meowpack/ui/screens/web_to_apk/studio_panels.dart';
+import 'package:meowpack/ui/screens/web_to_apk/web_to_apk_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

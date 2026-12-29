@@ -1,4 +1,4 @@
-"""Content tables for the Elvett marketplace manifest.
+"""Content tables for the MeowPack marketplace manifest.
 
 Kept apart from the builder so the prose that shapes listings (category
 vocabulary, review fragments, sample reviewer names) reads as data.
@@ -108,7 +108,7 @@ CATEGORIES = [
 
 CATEGORY_BY_SLUG = {item["slug"]: item for item in CATEGORIES}
 
-# How the source list's section headings map onto Elvett categories.
+# How the source list's section headings map onto MeowPack categories.
 CATEGORY_BY_RAW = {
     "Music": "music-audio", "Music Player": "music-audio", "Music Streaming": "music-audio",
     "Radio & Podcast": "music-audio", "Audio Recorder & Tools": "music-audio",
@@ -534,7 +534,7 @@ TITLES = {
 }
 
 # Sample reviewer names for the clearly-labelled demo reviews. These are
-# invented handles, never real Elvett accounts.
+# invented handles, never real MeowPack accounts.
 REVIEWER_NAMES = [
     "Maya R.", "Tomás", "aisha.k", "Jordan P.", "Elena V.", "Marcus", "nora_b", "Kenji", "Sofia L.", "daniel.oz",
     "Priya", "Hugo M.", "amelie_ch", "Ravi", "Lena K.", "omar_s", "Grace T.", "Nikolai", "jazmin", "Felix W.",

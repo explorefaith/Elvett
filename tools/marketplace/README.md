@@ -1,6 +1,6 @@
-# Elvett marketplace pipeline
+# MeowPack marketplace pipeline
 
-The scripts in this directory build and publish the Elvett catalogue: every
+The scripts in this directory build and publish the MeowPack catalogue: every
 listed app is a real open-source Android project whose release APK was
 inspected, whose developer is a real GitHub account, and whose listing text
 comes from the project's own store metadata or README. Demo statistics and
@@ -19,7 +19,7 @@ caches what it fetches under `.cache/` (ignored by git), so re-runs are cheap.
 | 1 | `python3 -I tools/marketplace/fetch_github.py` | Repository metadata, owner profiles and READMEs for every catalogue entry (GitHub REST API). |
 | 2 | `python3 -I tools/marketplace/inspect_apks.py` | Picks the best APK asset of each project's latest stable release and reads the package name, version, SDK levels, ABIs and permissions out of the APK with HTTP range requests. Nothing is downloaded in full. |
 | 3 | `python3 -I tools/marketplace/fetch_store_metadata.py` | Each project's own listing: fastlane metadata (`title`, `short_description`, `full_description`, changelog) and F-Droid metadata. |
-| 4 | `python3 -I tools/marketplace/hash_apks.py` | Streams the APKs GitHub publishes without a digest to compute their SHA-256 (Elvett refuses to install a release it cannot verify). |
+| 4 | `python3 -I tools/marketplace/hash_apks.py` | Streams the APKs GitHub publishes without a digest to compute their SHA-256 (MeowPack refuses to install a release it cannot verify). |
 | 5 | `python3 -I tools/marketplace/build_manifest.py` | Builds `.cache/marketplace-manifest.json` (719 apps, 633 developers, 31 categories, 356 tags) and validates it. |
 | 6 | `cd tools/marketplace/seed && npm install` (once) | Installs the `pg` driver. |
 | 7 | `node tools/marketplace/seed/seed.mjs export` | Writes a snapshot of the current rows to `.cache/existing.json`. |
@@ -36,14 +36,14 @@ Supabase's root certificate to verify the chain fully.
 
 Migrations live in `supabase/migrations/`:
 
-* `20261226001000_elvett_demo_marketplace.sql` – demo columns, `demo_reviews`,
+* `20261226001000_meowpack_demo_marketplace.sql` – demo columns, `demo_reviews`,
   payload with tags and favourite count, reviews RPC returning both kinds.
-* `20261226002000_elvett_listing_meta.sql` – `listing_meta`, `marketplace_categories`,
+* `20261226002000_meowpack_listing_meta.sql` – `listing_meta`, `marketplace_categories`,
   recency-aware discovery.
-* `20261227000300_elvett_listing_details.sql` – tag names in the payload,
+* `20261227000300_meowpack_listing_details.sql` – tag names in the payload,
   `get_application`, distinct `popular` / `most_downloaded` orderings, search
   over tags and features.
-* `20261227000400_elvett_trending.sql`, `20261227000500_elvett_trending_order.sql`
+* `20261227000400_meowpack_trending.sql`, `20261227000500_meowpack_trending_order.sql`
   – Trending ranks recently-updated listings with traction, newest first.
 
 Push them with `supabase db push --db-url "$POSTGRES_URL_NON_POOLING" --include-all`.

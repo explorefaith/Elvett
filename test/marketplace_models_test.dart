@@ -1,5 +1,5 @@
-import 'package:elvett/core/utils/formatters.dart';
-import 'package:elvett/data/models/models.dart';
+import 'package:meowpack/core/utils/formatters.dart';
+import 'package:meowpack/data/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fixtures.dart';
@@ -91,7 +91,7 @@ void main() {
   });
 
   group('Developer.fromJson', () {
-    test('a GitHub profile without an Elvett account has no user id', () {
+    test('a GitHub profile without an MeowPack account has no user id', () {
       final dev = Developer.fromJson(appPayload(id: 'app-5', name: 'X')['developer'] as Map<String, dynamic>);
       expect(dev.userId, isNull);
       expect(dev.githubUsername, startsWith('dev_'));
@@ -100,10 +100,10 @@ void main() {
       expect(dev.profileSource, 'github');
     });
 
-    test('an Elvett account keeps its id', () {
+    test('an MeowPack account keeps its id', () {
       final dev = Developer.fromJson({'id': 'd1', 'user_id': 'user-9', 'name': 'Faith', 'slug': 'faith'});
       expect(dev.userId, 'user-9');
-      expect(dev.profileSource, 'elvett');
+      expect(dev.profileSource, 'meowpack');
     });
   });
 

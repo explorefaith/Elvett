@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-/// Distinct haptic strengths used across Elvett.
+/// Distinct haptic strengths used across MeowPack.
 enum HapticLevel { none, selection, light, medium, heavy }
 
 /// Thin wrapper around [HapticFeedback] so every interaction uses a

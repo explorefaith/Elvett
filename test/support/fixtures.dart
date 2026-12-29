@@ -1,8 +1,8 @@
-import 'package:elvett/core/app_services.dart';
-import 'package:elvett/data/models/models.dart';
-import 'package:elvett/data/repositories/catalog_repository.dart';
-import 'package:elvett/data/repositories/review_repository.dart';
-import 'package:elvett/data/repositories/wishlist_store.dart';
+import 'package:meowpack/core/app_services.dart';
+import 'package:meowpack/data/models/models.dart';
+import 'package:meowpack/data/repositories/catalog_repository.dart';
+import 'package:meowpack/data/repositories/review_repository.dart';
+import 'package:meowpack/data/repositories/wishlist_store.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

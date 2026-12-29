@@ -1,14 +1,14 @@
-import 'package:elvett/core/theme/app_colors.dart';
-import 'package:elvett/core/theme/app_theme.dart';
-import 'package:elvett/ui/screens/auth/auth_screen.dart';
-import 'package:elvett/ui/screens/catalog_list/catalog_list_screen.dart';
-import 'package:elvett/ui/screens/details/details_screen.dart';
-import 'package:elvett/ui/screens/downloads/downloads_screen.dart';
-import 'package:elvett/ui/screens/home/home_screen.dart';
-import 'package:elvett/ui/screens/onboarding_screen.dart';
-import 'package:elvett/ui/screens/profile/profile_screen.dart';
-import 'package:elvett/ui/screens/search/search_screen.dart';
-import 'package:elvett/ui/screens/shell_screen.dart';
+import 'package:meowpack/core/theme/app_colors.dart';
+import 'package:meowpack/core/theme/app_theme.dart';
+import 'package:meowpack/ui/screens/auth/auth_screen.dart';
+import 'package:meowpack/ui/screens/catalog_list/catalog_list_screen.dart';
+import 'package:meowpack/ui/screens/details/details_screen.dart';
+import 'package:meowpack/ui/screens/downloads/downloads_screen.dart';
+import 'package:meowpack/ui/screens/home/home_screen.dart';
+import 'package:meowpack/ui/screens/onboarding_screen.dart';
+import 'package:meowpack/ui/screens/profile/profile_screen.dart';
+import 'package:meowpack/ui/screens/search/search_screen.dart';
+import 'package:meowpack/ui/screens/shell_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -136,11 +136,11 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('page surface is pure white at $label', (tester) async {
+    testWidgets('page surface uses the sky background at $label', (tester) async {
       await pumpScreen(tester, const Scaffold(body: HomeScreen()), size, textScale: scale);
       final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
-      expect(scaffold.backgroundColor ?? buildThemeData().scaffoldBackgroundColor, AppColors.white);
-      expect(AppColors.white, const Color(0xFFFFFFFF));
+      expect(scaffold.backgroundColor ?? buildThemeData().scaffoldBackgroundColor, AppColors.background);
+      expect(AppColors.background, const Color(0xFFCFEEFF));
     });
   }
 }

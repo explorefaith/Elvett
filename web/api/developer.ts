@@ -334,7 +334,7 @@ type VerifiedRelease = {
 function githubHeaders(accept = 'application/vnd.github+json'): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: accept,
-    'User-Agent': 'Elvett-Release-Verifier',
+    'User-Agent': 'MeowPack-Release-Verifier',
     'X-GitHub-Api-Version': '2022-11-28',
   };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
@@ -473,7 +473,7 @@ async function inspectRelease(developer: DeveloperRow, releaseLink: string): Pro
     `https://api.github.com/repos/${ref.owner}/${ref.repo}`,
     'GitHub could not find that public repository. Check the link and make sure the repository is public.',
   );
-  if (repo.private) fail('Only public GitHub repositories can be published on Elvett.');
+  if (repo.private) fail('Only public GitHub repositories can be published on MeowPack.');
   if (repo.owner.login.toLowerCase() !== developer.github_username.toLowerCase()) {
     fail(
       `This repository belongs to @${repo.owner.login}, but your developer account is linked to @${developer.github_username}. Use a repository owned by @${developer.github_username}.`,
@@ -510,7 +510,7 @@ async function inspectRelease(developer: DeveloperRow, releaseLink: string): Pro
   let download: Response;
   try {
     download = await fetch(asset.browser_download_url, {
-      headers: { 'User-Agent': 'Elvett-Release-Verifier', Accept: 'application/octet-stream' },
+      headers: { 'User-Agent': 'MeowPack-Release-Verifier', Accept: 'application/octet-stream' },
       redirect: 'follow',
     });
   } catch {
@@ -524,7 +524,7 @@ async function inspectRelease(developer: DeveloperRow, releaseLink: string): Pro
   }
   const sha256 = createHash('sha256').update(buffer).digest('hex');
 
-  const tempFile = join(tmpdir(), `elvett-${randomUUID()}.apk`);
+  const tempFile = join(tmpdir(), `meowpack-${randomUUID()}.apk`);
   let parsed: Awaited<ReturnType<AppInfoParser['parse']>>;
   try {
     await writeFile(tempFile, buffer);
@@ -670,7 +670,7 @@ async function loadDashboard(admin: SupabaseClient, user: User): Promise<Record<
   if (developerIds.length) {
     const { data: profiles } = await admin.from('profiles').select('id, display_name').in('id', developerIds);
     for (const profile of profiles ?? []) {
-      authorNames.set(String(profile.id), String(profile.display_name ?? 'Elvett member'));
+      authorNames.set(String(profile.id), String(profile.display_name ?? 'MeowPack member'));
     }
   }
 
@@ -701,7 +701,7 @@ async function loadDashboard(admin: SupabaseClient, user: User): Promise<Record<
   const reviewsOut = reviews.map((review) => ({
     ...review,
     application_name: appNameById.get(String(review.application_id)) ?? 'Removed app',
-    author_name: authorNames.get(String(review.user_id)) ?? 'Elvett member',
+    author_name: authorNames.get(String(review.user_id)) ?? 'MeowPack member',
   }));
 
   const jobsOut = jobs.map((job) => ({
@@ -932,7 +932,7 @@ async function publishApplication(ctx: Context, body: ApiBody): Promise<Record<s
       jobId,
       status: 'published',
       applicationId: createdAppId,
-      message: `${name} ${verified.versionName} is live on Elvett.`,
+      message: `${name} ${verified.versionName} is live on MeowPack.`,
       errors: [],
     };
   } catch (error) {
@@ -1223,7 +1223,7 @@ async function publishBuild(ctx: Context, body: ApiBody): Promise<Record<string,
       fail('The stored APK failed its integrity check. Rebuild the project before publishing.', 500);
     }
 
-    const tempFile = join(tmpdir(), `elvett-build-${randomUUID()}.apk`);
+    const tempFile = join(tmpdir(), `meowpack-build-${randomUUID()}.apk`);
     let parsed: Awaited<ReturnType<AppInfoParser['parse']>>;
     try {
       await writeFile(tempFile, buffer);
@@ -1288,7 +1288,7 @@ async function publishBuild(ctx: Context, body: ApiBody): Promise<Record<string,
     }
     const apkDownloadUrl = ctx.admin.storage.from('app-releases').getPublicUrl(publicArtifactPath).data.publicUrl;
     const normalizedReleaseNotes =
-      releaseNotes ?? `Built from ${build.project_name} with the Elvett Web-to-APK Studio.`;
+      releaseNotes ?? `Built from ${build.project_name} with the MeowPack Web-to-APK Studio.`;
 
     stage = 'publish';
     const slug = await uniqueSlug(ctx.admin, name);
@@ -1403,7 +1403,7 @@ async function publishBuild(ctx: Context, body: ApiBody): Promise<Record<string,
       jobId,
       status: 'published',
       applicationId: createdAppId,
-      message: `${name} ${versionName} is live on Elvett.`,
+      message: `${name} ${versionName} is live on MeowPack.`,
       errors: [],
     };
   } catch (error) {
@@ -1513,7 +1513,7 @@ async function setListingStatus(ctx: Context, body: ApiBody): Promise<Record<str
 
   if (status === 'published') {
     if (!['draft', 'published'].includes(app.status)) {
-      fail('Only a draft can be published. Contact the Elvett team about a suspended or rejected listing.');
+      fail('Only a draft can be published. Contact the MeowPack team about a suspended or rejected listing.');
     }
     let hasVerifiedRelease = Boolean(app.github_release_url);
     if (!hasVerifiedRelease) {

@@ -22,10 +22,10 @@ class AppMotion {
       MediaQuery.of(context).disableAnimations;
 }
 
-/// The shared page transition used by [ElvettPageRoute] and by the app's
+/// The shared page transition used by [MeowPackPageRoute] and by the app's
 /// [PageTransitionsTheme]: the incoming page sticks in from the trailing edge
 /// with a soft fade and scale while the outgoing page settles back underneath.
-Widget buildElvettPageTransition(
+Widget buildMeowPackPageTransition(
   BuildContext context,
   Animation<double> animation,
   Animation<double> secondaryAnimation,
@@ -69,8 +69,8 @@ Widget buildElvettPageTransition(
 }
 
 /// Applies the sticky page transition to every Material route in the app.
-class ElvettPageTransitionsBuilder extends PageTransitionsBuilder {
-  const ElvettPageTransitionsBuilder();
+class MeowPackPageTransitionsBuilder extends PageTransitionsBuilder {
+  const MeowPackPageTransitionsBuilder();
 
   @override
   Widget buildTransitions<T>(
@@ -80,17 +80,17 @@ class ElvettPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    return buildElvettPageTransition(context, animation, secondaryAnimation, child);
+    return buildMeowPackPageTransition(context, animation, secondaryAnimation, child);
   }
 }
 
-class ElvettPageRoute<T> extends PageRouteBuilder<T> {
-  ElvettPageRoute({required WidgetBuilder builder, RouteSettings? settings})
+class MeowPackPageRoute<T> extends PageRouteBuilder<T> {
+  MeowPackPageRoute({required WidgetBuilder builder, RouteSettings? settings})
       : super(
           settings: settings,
           transitionDuration: AppMotion.page,
           reverseTransitionDuration: const Duration(milliseconds: 300),
           pageBuilder: (context, animation, secondaryAnimation) => builder(context),
-          transitionsBuilder: buildElvettPageTransition,
+          transitionsBuilder: buildMeowPackPageTransition,
         );
 }

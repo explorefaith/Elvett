@@ -1,4 +1,4 @@
-name: elvett
+name: meowpack
 description: "A quiet marketplace for Android apps and games."
 publish_to: 'none'
 version: 0.6.4+11
@@ -30,6 +30,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/brand/
   fonts:
     - family: Manrope
       fonts:

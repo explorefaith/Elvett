@@ -51,7 +51,7 @@ async function resolveDevKeystore(logger) {
         '-validity', '10000',
         '-storepass', password,
         '-keypass', password,
-        '-dname', 'CN=Elvett Web Studio, OU=Web-to-APK, O=Elvett, C=US',
+        '-dname', 'CN=MeowPack Web Studio, OU=Web-to-APK, O=MeowPack, C=US',
         '-noprompt',
       ],
       { timeoutMs: 60000 },

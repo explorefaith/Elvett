@@ -62,7 +62,7 @@ class AppCardSurface extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(color: AppColors.shadowSoft, blurRadius: 4, offset: Offset(0, 1)),
           BoxShadow(color: AppColors.shadow, blurRadius: 16, offset: Offset(0, 6), spreadRadius: -6),
         ],

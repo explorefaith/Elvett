@@ -7,7 +7,7 @@ import { analyzeProject } from '../src/analyze.mjs';
 import { BuildError } from '../src/constants.mjs';
 
 async function project(files) {
-  const dir = await mkdtemp(path.join(os.tmpdir(), 'elvett-analyze-test-'));
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'meowpack-analyze-test-'));
   for (const [name, content] of Object.entries(files)) {
     const full = path.join(dir, name);
     await mkdir(path.dirname(full), { recursive: true });

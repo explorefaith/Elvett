@@ -85,14 +85,14 @@ class GlassTextField extends StatelessWidget {
                   ? null
                   : Padding(
                       padding: const EdgeInsetsDirectional.only(start: AppSpacing.sm, end: AppSpacing.xxs),
-                      child: IconTheme(data: const IconThemeData(color: AppColors.textMuted, size: 18), child: prefixIcon!),
+                      child: IconTheme(data: IconThemeData(color: AppColors.textMuted, size: 18), child: prefixIcon!),
                     ),
               prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
               suffixIcon: suffixIcon == null
                   ? null
                   : Padding(
                       padding: const EdgeInsetsDirectional.only(end: 6),
-                      child: IconTheme(data: const IconThemeData(color: AppColors.textMuted, size: 18), child: suffixIcon!),
+                      child: IconTheme(data: IconThemeData(color: AppColors.textMuted, size: 18), child: suffixIcon!),
                     ),
               suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
             ),

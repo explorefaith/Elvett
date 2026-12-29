@@ -1,4 +1,4 @@
-import 'package:elvett/core/app_config.dart';
+import 'package:meowpack/core/app_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

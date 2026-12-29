@@ -13,7 +13,7 @@ export type ReleaseInfo = {
   source: 'github' | 'fallback';
 };
 
-const REPOSITORY = 'explorefaith/Elvett';
+const REPOSITORY = 'explorefaith/MeowPack';
 const FALLBACK_TAG = 'v0.6.4';
 const FALLBACK_APK_NAME = 'Elvett-0.6.4.apk';
 
@@ -22,7 +22,7 @@ export const GITHUB_REPO_URL = `https://github.com/${REPOSITORY}`;
 export const FALLBACK_RELEASE: ReleaseInfo = {
   tag: FALLBACK_TAG,
   version: '0.6.4',
-  name: 'Elvett 0.6.4',
+  name: 'MeowPack 0.6.4',
   apkName: FALLBACK_APK_NAME,
   apkUrl: `${GITHUB_REPO_URL}/releases/download/${FALLBACK_TAG}/${FALLBACK_APK_NAME}`,
   htmlUrl: `${GITHUB_REPO_URL}/releases`,
@@ -61,7 +61,7 @@ function toReleaseInfo(release: GitHubRelease): ReleaseInfo | null {
   return {
     tag: release.tag_name,
     version,
-    name: release.name || `Elvett ${version}`,
+    name: release.name || `MeowPack ${version}`,
     apkName: asset.name,
     apkUrl: asset.browser_download_url,
     htmlUrl: release.html_url,

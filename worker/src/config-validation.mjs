@@ -39,7 +39,7 @@ export function validateBuildConfig(input) {
   if (!PACKAGE_NAME.test(packageName) || packageName.length > 120) {
     errors.push('Package name must look like com.developer.app and use letters, numbers and dots.');
   } else if (packageName.toLowerCase() === 'com.elvett.app') {
-    errors.push('com.elvett.app is reserved for the Elvett app itself. Choose another package name.');
+    errors.push('com.elvett.app is reserved for the MeowPack app itself. Choose another package name.');
   }
 
   const versionName = text(raw.versionName) || '1.0.0';

@@ -1,4 +1,4 @@
-# Elvett Web-to-APK build worker
+# MeowPack Web-to-APK build worker
 
 This service turns an uploaded web project ZIP into a real signed Android APK.
 It is deliberately **not** a Vercel/serverless function: it runs Android SDK,
@@ -28,7 +28,7 @@ publish-build ───────────▶  app-releases (public) + appl
   removed in a `finally` block after the APK is uploaded.
 * Uploaded JavaScript/HTML is **never executed** on the website, API or worker.
   It is copied into `app/src/main/assets/www` and served inside the generated
-  app from a private WebView-only origin (`https://appassets.elvett.local`)
+  app from a private WebView-only origin (`https://appassets.meowpack.local`)
   intercepted in memory by `MainActivity.java`.
 * Generated APKs are signed with `apksigner` (v2/v3), aligned with `zipalign`
   and verified by the worker before upload.
@@ -61,7 +61,7 @@ Copy `.env.example` to `.env` and fill in:
 | `ELVETT_APK_KEYSTORE_BASE64` | Base64-encoded PKCS12/JKS release keystore. Recommended for production. |
 | `ELVETT_APK_KEYSTORE_PATH` | Alternative path to a keystore file on the worker host. |
 | `ELVETT_APK_KEYSTORE_PASSWORD` | Keystore password (required with the two options above). |
-| `ELVETT_APK_KEY_ALIAS` | Key alias (default `elvett`). |
+| `ELVETT_APK_KEY_ALIAS` | Key alias (default `elvett`, kept for existing signing keys). |
 | `ELVETT_APK_KEY_PASSWORD` | Key password if different from the store password. |
 | `WORKER_KEY_DIR` | Where the fallback development keystore is kept (default `.keys`, mode 700). |
 
@@ -103,9 +103,9 @@ node src/cli.mjs \
 `statusBarVisible`, `navBarBehavior` (`visible|hidden|immersive`),
 `internetPermission`, `keepScreenAwake`, `showSplash`.
 
-## Hosted runner on GitHub Actions (Elvett production)
+## Hosted runner on GitHub Actions (MeowPack production)
 
-Elvett's production builds run on GitHub Actions using
+MeowPack's production builds run on GitHub Actions using
 `.github/workflows/apk-worker.yml`:
 
 * `web/api/studio.ts` queues a job and sends a `repository_dispatch`
@@ -128,10 +128,10 @@ No inbound ports are needed for this runner. The optional `PORT` health server
 ## Docker
 
 ```bash
-docker build -t elvett-apk-worker worker
+docker build -t meowpack-apk-worker worker
 docker run --rm --env-file worker/.env \
-  -v elvett-worker-keys:/var/lib/elvett-worker/keys \
-  elvett-apk-worker
+  -v meowpack-worker-keys:/var/lib/meowpack-worker/keys \
+  meowpack-apk-worker
 ```
 
 The image includes OpenJDK 17, Android SDK platform 35 and build-tools 35,

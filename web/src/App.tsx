@@ -21,9 +21,9 @@ function Landing() {
     <div className="page" id="top">
       <header className="header">
         <div className="shell header__inner">
-          <a className="brand" href="#top" aria-label="Elvett home">
+          <a className="brand" href="#top" aria-label="MeowPack home">
             <Mark className="brand__mark" />
-            <span>Elvett</span>
+            <span>MeowPack</span>
           </a>
           <nav className="nav" aria-label="Main">
             <a href="#app">The app</a>
@@ -52,13 +52,13 @@ function Landing() {
                 Android.
               </h1>
               <p className="hero__lede">
-                Elvett gathers apps and games without the noise. Clear listings, releases you can trace, and a download
+                MeowPack gathers apps and games without the noise. Clear listings, releases you can trace, and a download
                 that starts with one tap.
               </p>
               <div className="hero__actions">
                 <a className="button button--primary" href={release.apkUrl} download={release.apkName}>
                   <DownloadIcon />
-                  <span>Download Elvett for Android</span>
+                  <span>Download MeowPack for Android</span>
                 </a>
                 <a className="text-link" href={release.htmlUrl} target="_blank" rel="noreferrer">
                   Release notes on GitHub
@@ -86,7 +86,7 @@ function Landing() {
 
             <Reveal className="manifesto__body" delay={80}>
               <p className="manifesto__lead">
-                Most app stores feel like a busy high street. Elvett is closer to a well-kept library: every listing has
+                Most app stores feel like a busy high street. MeowPack is closer to a well-kept library: every listing has
                 a maker, a history, and a release you can check.
               </p>
               <p>
@@ -105,7 +105,7 @@ function Landing() {
                 <Reveal as="article" delay={80}>
                   <h3>Downloads you can trust</h3>
                   <p>
-                    Files come from GitHub Releases. Elvett shows the release, checks the APK, and verifies its SHA-256
+                    Files come from GitHub Releases. MeowPack shows the release, checks the APK, and verifies its SHA-256
                     checksum before the installer opens.
                   </p>
                 </Reveal>
@@ -135,7 +135,7 @@ function Landing() {
                 to the shelf.
               </h2>
               <p>
-                Elvett does not ask developers to upload a file into a void. A public release is the source of truth, and
+                MeowPack does not ask developers to upload a file into a void. A public release is the source of truth, and
                 every listing traces back to it.
               </p>
             </Reveal>
@@ -145,7 +145,7 @@ function Landing() {
                 <span className="steps__num">01</span>
                 <div>
                   <h3>Open a developer account</h3>
-                  <p>Use the same Elvett account as the app, then add your studio details and GitHub username below.</p>
+                  <p>Use the same MeowPack account as the app, then add your studio details and GitHub username below.</p>
                 </div>
               </li>
               <li>
@@ -158,7 +158,7 @@ function Landing() {
               <li>
                 <span className="steps__num">03</span>
                 <div>
-                  <h3>Elvett inspects the build</h3>
+                  <h3>MeowPack inspects the build</h3>
                   <p>Ownership, the release asset, package metadata, SDK level, ABIs and checksum are checked before anything goes live.</p>
                 </div>
               </li>
@@ -190,11 +190,11 @@ function Landing() {
       <footer className="footer">
         <div className="shell footer__grid">
           <div>
-            <a className="brand" href="#top" aria-label="Elvett home">
+            <a className="brand" href="#top" aria-label="MeowPack home">
               <Mark className="brand__mark" />
-              <span>Elvett</span>
+              <span>MeowPack</span>
             </a>
-            <p>Preview software, made carefully. Elvett is in active development.</p>
+            <p>Preview software, made carefully. MeowPack is in active development.</p>
           </div>
           <div className="footer__links">
             <a href={release.apkUrl} download={release.apkName}>Download APK</a>
@@ -202,7 +202,7 @@ function Landing() {
             <a href={GITHUB_REPO_URL} target="_blank" rel="noreferrer">GitHub</a>
           </div>
           <div className="footer__legal">
-            <span>© 2026 Elvett. Android is a trademark of Google LLC.</span>
+            <span>© 2026 MeowPack. Android is a trademark of Google LLC.</span>
             <span>Built on GitHub Releases and Supabase.</span>
           </div>
         </div>

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Apply the generated Elvett marketplace manifest to Supabase.
+ * Apply the generated MeowPack marketplace manifest to Supabase.
  *
  *   node seed.mjs export             write .cache/existing.json (read-only)
  *   node seed.mjs apply --dry-run    run everything, then roll back
@@ -159,7 +159,7 @@ const highlightsBlock = (features) => `Highlights:\n${features.map((feature) => 
 /** One row of the seed_apps table, carrying everything the SQL needs. */
 function seedAppRow(app) {
   return {
-    id: uuidV5(`elvett:application:${appKey(app)}`),
+    id: uuidV5(`meowpack:application:${appKey(app)}`),
     existing_id: app.existing_id ?? null,
     repo: app.repo,
     developer_login: app.github_repo_full_name.split('/')[0].toLowerCase(),
@@ -245,7 +245,7 @@ async function upsertTags(client, tags) {
 }
 
 async function upsertDevelopers(client, developers) {
-  // A slug may already belong to an Elvett account with a different GitHub login.
+  // A slug may already belong to an MeowPack account with a different GitHub login.
   const { rows: taken } = await client.query('select slug, lower(github_username) as login from public.developers');
   const ownerBySlug = new Map(taken.map((row) => [row.slug, row.login]));
   const records = developers.map((developer) => {
@@ -254,7 +254,7 @@ async function upsertDevelopers(client, developers) {
     if (ownerBySlug.has(slug) && ownerBySlug.get(slug) !== login) slug = `${slug}-dev`.slice(0, 48);
     ownerBySlug.set(slug, login);
     return {
-      id: uuidV5(`elvett:developer:${login}`),
+      id: uuidV5(`meowpack:developer:${login}`),
       name: developer.name,
       slug,
       avatar_url: developer.avatar_url,
@@ -388,7 +388,7 @@ async function applyVersions(client, apps, summary) {
     SEED_VERSION_COLUMNS,
     apps.map((app) => ({
       repo: app.repo,
-      id: uuidV5(`elvett:version:${appKey(app)}:${app.github_tag ?? app.version_code}`),
+      id: uuidV5(`meowpack:version:${appKey(app)}:${app.github_tag ?? app.version_code}`),
       version_name: app.version_name,
       version_code: app.version_code,
       release_notes: app.release_notes || null,
@@ -437,7 +437,7 @@ async function applyScreenshots(client, apps, summary) {
     SEED_SCREENSHOT_COLUMNS,
     apps.flatMap((app) => app.screenshots.map((url, index) => ({
       repo: app.repo,
-      id: uuidV5(`elvett:screenshot:${appKey(app)}:${url}`),
+      id: uuidV5(`meowpack:screenshot:${appKey(app)}:${url}`),
       url,
       sort_order: index,
       alt_text: `${app.name} screenshot ${index + 1}`,
@@ -484,7 +484,7 @@ async function applyReviews(client, apps, summary) {
     SEED_REVIEW_COLUMNS,
     apps.flatMap((app) => app.demo_reviews.map((review, index) => ({
       repo: app.repo,
-      id: uuidV5(`elvett:demo-review:${appKey(app)}:${index}`),
+      id: uuidV5(`meowpack:demo-review:${appKey(app)}:${index}`),
       reviewer_name: review.reviewer_name,
       avatar_url: review.avatar_url,
       rating: review.rating,

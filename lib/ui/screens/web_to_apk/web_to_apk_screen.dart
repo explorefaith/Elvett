@@ -207,7 +207,7 @@ class _WebToApkScreenState extends State<WebToApkScreen> {
   }
 
   Future<void> _openAuth() async {
-    await Navigator.of(context).push(ElvettPageRoute(builder: (_) => const AuthScreen()));
+    await Navigator.of(context).push(MeowPackPageRoute(builder: (_) => const AuthScreen()));
     if (!mounted) return;
     if (_auth.isSignedIn) await _loadDeveloper();
   }
@@ -960,7 +960,7 @@ class _WebToApkScreenState extends State<WebToApkScreen> {
         const StudioPanelHeader(
           kicker: 'Web-to-APK Studio',
           title: 'Turn a web project into a signed Android app.',
-          subtitle: 'Sign in with your Elvett developer account to upload a ZIP project, configure the Android wrapper and build a real signed APK.',
+          subtitle: 'Sign in with your MeowPack developer account to upload a ZIP project, configure the Android wrapper and build a real signed APK.',
         ),
         const SizedBox(height: 16),
         GlassPanel(
@@ -968,12 +968,12 @@ class _WebToApkScreenState extends State<WebToApkScreen> {
           radius: 24,
           child: Column(
             children: [
-              const Icon(AppIcons.studio, size: 42, color: AppColors.brand),
+              Icon(AppIcons.studio, size: 42, color: AppColors.brand),
               const SizedBox(height: 10),
               Text('Sign in to open the studio', style: AppText.serif(19, weight: FontWeight.w600)),
               const SizedBox(height: 6),
               Text(
-                'One Elvett account works on the site and in the Android app. Projects are built with the real Android SDK and Gradle on an isolated worker — never executed on this device or website.',
+                'One MeowPack account works on the site and in the Android app. Projects are built with the real Android SDK and Gradle on an isolated worker — never executed on this device or website.',
                 textAlign: TextAlign.center,
                 style: AppText.caption(12, color: AppColors.textMuted),
               ),
@@ -999,7 +999,7 @@ class _WebToApkScreenState extends State<WebToApkScreen> {
           kicker: 'Developer profile',
           title: 'Open your developer account.',
           subtitle:
-              'The studio belongs to your public Elvett developer profile. Add your studio details once — you can edit them later on elvett.vercel.app.',
+              'The studio belongs to your public MeowPack developer profile. Add your studio details once — you can edit them later on meowpack.vercel.app.',
         ),
         const SizedBox(height: 16),
         GlassPanel(
@@ -1077,7 +1077,7 @@ class _WebToApkScreenState extends State<WebToApkScreen> {
           kicker: 'Web-to-APK Studio',
           title: 'Turn the web you built into a signed Android app.',
           subtitle:
-              'Upload a ZIP with index.html, CSS, JavaScript and assets. Elvett analyses the project, wraps it in a secure Android WebView shell, builds it with Gradle on an isolated worker, signs it and gives you an installable APK.',
+              'Upload a ZIP with index.html, CSS, JavaScript and assets. MeowPack analyses the project, wraps it in a secure Android WebView shell, builds it with Gradle on an isolated worker, signs it and gives you an installable APK.',
         ),
         const SizedBox(height: 14),
         GlassPanel(
@@ -1101,7 +1101,7 @@ class _WebToApkScreenState extends State<WebToApkScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'The archive is inspected locally first and never executed on the Elvett website or API. Supported structure: MyGame/index.html, style.css, script.js and an assets folder.',
+                'The archive is inspected locally first and never executed on the MeowPack website or API. Supported structure: MyGame/index.html, style.css, script.js and an assets folder.',
                 textAlign: TextAlign.center,
                 style: AppText.caption(12, color: AppColors.textMuted),
               ),
@@ -1150,8 +1150,8 @@ class _WebToApkScreenState extends State<WebToApkScreen> {
         const SizedBox(height: 8),
         const _FeatureRow(
           icon: AppIcons.openExternal,
-          title: 'Publish to Elvett',
-          body: 'Send the finished APK into the existing Elvett publishing flow with metadata prefilled.',
+          title: 'Publish to MeowPack',
+          body: 'Send the finished APK into the existing MeowPack publishing flow with metadata prefilled.',
         ),
         if (_history.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -1160,7 +1160,7 @@ class _WebToApkScreenState extends State<WebToApkScreen> {
             radius: 18,
             child: Row(
               children: [
-                const Icon(AppIcons.history, color: AppColors.brand),
+                Icon(AppIcons.history, color: AppColors.brand),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -1228,7 +1228,7 @@ class _WebToApkScreenState extends State<WebToApkScreen> {
                 kicker: 'Application configuration',
                 title: 'Shape the Android app.',
                 subtitle:
-                    'These values become the Android manifest, launcher label, resources and metadata used later when publishing to Elvett.',
+                    'These values become the Android manifest, launcher label, resources and metadata used later when publishing to MeowPack.',
               ),
               const SizedBox(height: 16),
               const _SectionLabel(number: '01', title: 'Application identity', subtitle: 'Package name, version and developer details baked into the APK.'),
@@ -1286,7 +1286,7 @@ class _WebToApkScreenState extends State<WebToApkScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Used on the build result and prefilled when publishing to Elvett. ${_config.description.length} / 4000',
+                'Used on the build result and prefilled when publishing to MeowPack. ${_config.description.length} / 4000',
                 style: AppText.caption(11, color: AppColors.textMuted),
               ),
               const SizedBox(height: 18),
@@ -1294,7 +1294,7 @@ class _WebToApkScreenState extends State<WebToApkScreen> {
               const SizedBox(height: 12),
               StudioImageField(
                 title: 'Application icon',
-                subtitle: 'Optional · default Elvett-style launcher icon',
+                subtitle: 'Optional · default MeowPack-style launcher icon',
                 image: _icon,
                 busy: _imageBusy == 'icon',
                 onPick: () => unawaited(_pickIcon()),

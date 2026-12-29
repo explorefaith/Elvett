@@ -13,12 +13,12 @@ export function PortalPage({ mode, variant = 'studio' }: PortalPageProps) {
   useEffect(() => {
     const previous = document.title;
     document.title = isWebToApk
-      ? 'Web-to-APK Studio — Elvett'
+      ? 'Web-to-APK Studio — MeowPack'
       : mode === 'signup'
-        ? 'Create account — Elvett Developer Studio'
+        ? 'Create account — MeowPack Developer Studio'
         : mode === 'signin'
-          ? 'Sign in — Elvett Developer Studio'
-          : 'Elvett Developer Studio';
+          ? 'Sign in — MeowPack Developer Studio'
+          : 'MeowPack Developer Studio';
     return () => {
       document.title = previous;
     };
@@ -28,13 +28,13 @@ export function PortalPage({ mode, variant = 'studio' }: PortalPageProps) {
     <div className="page portal-page" id="top">
       <header className="portal-top">
         <div className="shell portal-top__inner">
-          <a className="brand" href="/" aria-label="Elvett home">
+          <a className="brand" href="/" aria-label="MeowPack home">
             <Mark className="brand__mark" />
-            <span>Elvett</span>
+            <span>MeowPack</span>
           </a>
           <span className="portal-top__label">{isWebToApk ? 'Web-to-APK Studio' : 'Developer studio'}</span>
           <a className="portal-top__back" href={isWebToApk ? '/portal' : '/'}>
-            {isWebToApk ? 'Developer studio' : 'Back to Elvett'}
+            {isWebToApk ? 'Developer studio' : 'Back to MeowPack'}
           </a>
         </div>
       </header>
@@ -45,7 +45,7 @@ export function PortalPage({ mode, variant = 'studio' }: PortalPageProps) {
 
       <footer className="portal-foot">
         <div className="shell portal-foot__inner">
-          <span>{isWebToApk ? 'Elvett Web-to-APK Studio' : 'Elvett developer studio'}</span>
+          <span>{isWebToApk ? 'MeowPack Web-to-APK Studio' : 'MeowPack developer studio'}</span>
           <span>
             {isWebToApk
               ? 'ZIP projects are built in an isolated Android worker. Nothing uploaded is executed on the website.'

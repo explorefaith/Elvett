@@ -43,7 +43,7 @@ class DownloadController extends ChangeNotifier {
     'github-releases.githubusercontent.com',
   };
 
-  // Releases built by the Web-to-APK Studio are stored in the Elvett Supabase
+  // Releases built by the Web-to-APK Studio are stored in the MeowPack Supabase
   // storage bucket. Only that project's storage host is added to the allowlist.
   static final Set<String> _trustedHosts = {
     ...allowedHosts,
@@ -122,7 +122,7 @@ class DownloadController extends ChangeNotifier {
       return 'This device architecture is not supported.';
     }
     if (sha256.trim().isEmpty) {
-      return 'This release has no SHA-256 checksum, so Elvett cannot verify the download.';
+      return 'This release has no SHA-256 checksum, so MeowPack cannot verify the download.';
     }
     final existing = _records.where(
       (r) => r.applicationId == app.id && r.status != DownloadRecord.canceled,
@@ -176,13 +176,13 @@ class DownloadController extends ChangeNotifier {
   }) async {
     final uri = Uri.tryParse(assetUrl);
     if (uri == null || uri.scheme != 'https' || !isAllowedHost(uri.host)) {
-      return 'The APK download link is not from a trusted Elvett source.';
+      return 'The APK download link is not from a trusted MeowPack source.';
     }
     if (minSdk > deviceSdk) {
       return 'This app requires Android ${androidVersionName(minSdk)} or newer.';
     }
     if (sha256.trim().isEmpty) {
-      return 'This APK has no SHA-256 checksum, so Elvett cannot verify the download.';
+      return 'This APK has no SHA-256 checksum, so MeowPack cannot verify the download.';
     }
     final applicationId = 'build-$buildId';
     final existing = _records.where(
@@ -238,7 +238,7 @@ class DownloadController extends ChangeNotifier {
       final uri = Uri.parse(record.assetUrl);
       final request = http.Request('GET', uri);
       if (existing > 0) request.headers['Range'] = 'bytes=$existing-';
-      request.headers['User-Agent'] = 'Elvett-Android/1.0';
+      request.headers['User-Agent'] = 'MeowPack-Android/1.0';
       final response = await task.client.send(request);
 
       if (response.statusCode != 200 && response.statusCode != 206 && response.statusCode != 416) {
@@ -459,7 +459,7 @@ class DownloadController extends ChangeNotifier {
       _update(id, message: 'Allow install permission to continue');
       installPermissionRequest.value = id;
       await _persist();
-      return 'Allow Elvett to install apps, then installation continues automatically.';
+      return 'Allow MeowPack to install apps, then installation continues automatically.';
     }
 
     _update(id, message: 'Opening installer…');
@@ -469,7 +469,7 @@ class DownloadController extends ChangeNotifier {
       _update(id, message: 'Allow install permission to continue');
       installPermissionRequest.value = id;
       await _persist();
-      return 'Allow Elvett to install apps, then installation continues automatically.';
+      return 'Allow MeowPack to install apps, then installation continues automatically.';
     }
     if (result == 'opening' || result == 'opened') {
       _update(id, status: DownloadRecord.completed, message: 'Installer opened');

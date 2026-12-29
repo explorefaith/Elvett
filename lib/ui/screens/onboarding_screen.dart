@@ -10,7 +10,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/utils/responsive.dart';
 import '../../ui/components/ambient_backdrop.dart';
-import '../../ui/components/elvett_mark.dart';
+import '../../ui/components/meowpack_mark.dart';
 import '../../ui/components/glass_button.dart';
 import '../../ui/components/glass_panel.dart';
 import '../../ui/components/liquid_glass.dart';
@@ -32,7 +32,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _Slide(
       icon: Icons.auto_awesome_rounded,
       title: 'Quiet, thoughtful picks',
-      body: 'Elvett surfaces published Android apps and games without noisy ads or fake rankings.',
+      body: 'MeowPack surfaces published Android apps and games without noisy ads or fake rankings.',
     ),
     _Slide(
       icon: Icons.verified_user_outlined,
@@ -58,7 +58,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     await AppServices.instance.preferences.completeOnboarding();
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      ElvettPageRoute(builder: (_) => const ShellScreen()),
+      MeowPackPageRoute(builder: (_) => const ShellScreen()),
     );
   }
 
@@ -90,7 +90,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             alignment: AlignmentDirectional.centerStart,
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: ElvettWordmark(size: 20),
+                              child: MeowPackWordmark(size: 20),
                             ),
                           ),
                         ),

@@ -12,7 +12,7 @@ import '../../../core/utils/responsive.dart';
 import '../../../data/models/models.dart';
 import '../../../data/repositories/catalog_repository.dart';
 import '../../components/app_tile.dart';
-import '../../components/elvett_mark.dart';
+import '../../components/meowpack_mark.dart';
 import '../../components/empty_state.dart';
 import '../../components/glass_chip.dart';
 import '../../components/glass_field.dart';
@@ -114,7 +114,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   void _open(Application app, {String? heroTag}) {
     Navigator.of(context).push(
-      ElvettPageRoute(builder: (_) => DetailsScreen(applicationId: app.id, heroTag: heroTag, preview: app)),
+      MeowPackPageRoute(builder: (_) => DetailsScreen(applicationId: app.id, heroTag: heroTag, preview: app)),
     );
   }
 
@@ -193,7 +193,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             children: [
                               const Row(
                                 children: [
-                                  Expanded(child: ElvettWordmark(size: 22)),
+                                  Expanded(child: MeowPackWordmark(size: 22)),
                                   NotificationsButton(size: 40),
                                 ],
                               ),
@@ -321,7 +321,7 @@ class _SearchScreenState extends State<SearchScreen> {
               child: _searching
                   ? ClipRRect(
                       borderRadius: BorderRadius.circular(1),
-                      child: const LinearProgressIndicator(
+                      child: LinearProgressIndicator(
                         minHeight: 2,
                         backgroundColor: Colors.transparent,
                         color: AppColors.brand,

@@ -6,7 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/responsive.dart';
-import 'elvett_mark.dart';
+import 'meowpack_mark.dart';
 
 /// Top safe inset used by pinned page headers.
 double stickyHeaderTop(BuildContext context) => MediaQuery.paddingOf(context).top;
@@ -14,12 +14,12 @@ double stickyHeaderTop(BuildContext context) => MediaQuery.paddingOf(context).to
 /// White header surface that eases in a soft shadow once content slides
 /// underneath it.
 class StickyHeaderSurface extends StatelessWidget {
-  const StickyHeaderSurface({super.key, required this.child, this.elevated = false});
+  StickyHeaderSurface({super.key, required this.child, this.elevated = false});
 
   final Widget child;
   final bool elevated;
 
-  static const _shadow = [
+  static final _shadow = [
     BoxShadow(color: AppColors.stickyShadow, blurRadius: 18, offset: Offset(0, 6), spreadRadius: -8),
   ];
 
@@ -137,7 +137,7 @@ class StickyPageTitleHeader extends StatelessWidget {
                             opacity: factor,
                             child: const Padding(
                               padding: EdgeInsets.only(bottom: 16),
-                              child: ElvettWordmark(size: _wordmarkSize),
+                              child: MeowPackWordmark(size: _wordmarkSize),
                             ),
                           ),
                         ),

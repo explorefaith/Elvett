@@ -48,7 +48,7 @@ class GlassIconButton extends StatelessWidget {
                   child: Container(
                     constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
                     padding: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: const BoxDecoration(color: AppColors.danger, shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: AppColors.danger, shape: BoxShape.circle),
                     alignment: Alignment.center,
                     child: Text('$badge', style: AppText.caption(9, color: AppColors.white)),
                   ),

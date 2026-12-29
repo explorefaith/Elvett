@@ -26,7 +26,7 @@ class ErrorState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const LiquidGlass(
+          LiquidGlass(
             width: 72,
             height: 72,
             radius: AppRadius.xl,

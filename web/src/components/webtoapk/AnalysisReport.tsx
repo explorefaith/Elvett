@@ -306,7 +306,7 @@ export function AnalysisReport({
           </ul>
         )}
         <p className="wtap-footnote">
-          Your files are never executed on the Elvett website or API. Analysis runs on this device and again inside the
+          Your files are never executed on the MeowPack website or API. Analysis runs on this device and again inside the
           isolated build worker. {resolvedReferences > 0 ? `${resolvedReferences} project files were inspected.` : ''}
         </p>
       </div>

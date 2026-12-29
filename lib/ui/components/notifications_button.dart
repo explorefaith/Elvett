@@ -66,7 +66,7 @@ void showNotificationsSheet(BuildContext context) {
                         )
                       : ListView.separated(
                           itemCount: items.length,
-                          separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.border),
+                          separatorBuilder: (_, _) => Divider(height: 1, color: AppColors.border),
                           itemBuilder: (context, index) {
                             final item = items[index];
                             return ListTile(

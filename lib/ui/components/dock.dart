@@ -108,7 +108,7 @@ class _DockSurface extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppColors.ink,
                       borderRadius: BorderRadius.circular(22),
-                      boxShadow: const [
+                      boxShadow: [
                         BoxShadow(color: AppColors.shadowMedium, blurRadius: 10, offset: Offset(0, 3), spreadRadius: -2),
                       ],
                     ),

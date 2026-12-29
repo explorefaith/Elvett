@@ -231,7 +231,7 @@ def attribute_value(strings: list[str], raw: int, data_type: int, data: int):
 
 
 def parse_manifest(buf: bytes) -> dict:
-    """Decode the facts Elvett needs from compiled AndroidManifest.xml."""
+    """Decode the facts MeowPack needs from compiled AndroidManifest.xml."""
     if len(buf) < 8 or struct.unpack_from("<H", buf, 0)[0] != 0x0003:
         raise ApkError("not a binary XML document")
     strings: list[str] = []

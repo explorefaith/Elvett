@@ -3,7 +3,7 @@ import { formatFileSize, formatReleaseDate, type ReleaseInfo } from '../lib/rele
 
 export function ReleasePlate({ release }: { release: ReleaseInfo }) {
   return (
-    <aside className="plate" aria-label="Current Elvett release">
+    <aside className="plate" aria-label="Current MeowPack release">
       <div className="plate__top">
         <span>Current release</span>
         <span className="plate__live">
@@ -14,7 +14,7 @@ export function ReleasePlate({ release }: { release: ReleaseInfo }) {
 
       <div className="plate__mark">
         <Mark className="plate__mark-svg" />
-        <span className="plate__word">Elvett</span>
+        <span className="plate__word">MeowPack</span>
       </div>
       <ReleaseSeal className="plate__seal" />
 
@@ -48,7 +48,7 @@ export function ReleasePlate({ release }: { release: ReleaseInfo }) {
         <DownloadIcon />
       </a>
       <p className="plate__foot">
-        Direct from GitHub Releases. No account needed. Updating from a development build? Uninstall the old Elvett first.
+        Direct from GitHub Releases. No account needed. Updating from a development build? Uninstall the old MeowPack first.
       </p>
     </aside>
   );

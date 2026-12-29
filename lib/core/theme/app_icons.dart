@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// The single Material Icons family used across Elvett, with paired
+/// The single Material Icons family used across MeowPack, with paired
 /// outlined/selected glyphs so navigation and actions keep one optical weight.
 class AppIcons {
   const AppIcons._();

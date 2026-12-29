@@ -105,7 +105,7 @@ export async function prepareAndroidProject({
     await writeFile(path.join(resDir, 'mipmap-xxxhdpi', 'ic_launcher.png'), buffer);
     logger('info', `Applied custom launcher icon (${iconInfo.width}x${iconInfo.height}).`);
   } else {
-    logger('info', 'Using the default Elvett launcher icon.');
+    logger('info', 'Using the default MeowPack launcher icon.');
   }
 
   let splashInfo = null;

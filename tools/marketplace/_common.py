@@ -1,4 +1,4 @@
-"""Shared helpers for the Elvett marketplace seed tooling.
+"""Shared helpers for the MeowPack marketplace seed tooling.
 
 Standard library only, so every script can run under ``python3 -I`` while it
 reads catalogue data and GitHub responses that were downloaded from elsewhere.
@@ -18,7 +18,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE_DIR = os.path.join(HERE, ".cache")
-USER_AGENT = "elvett-marketplace-seed (+https://github.com/explorefaith/Elvett)"
+USER_AGENT = "meowpack-marketplace-seed (+https://github.com/explorefaith/MeowPack)"
 
 # Transient network failures are retried with a short backoff.
 RETRIES = 5

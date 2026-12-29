@@ -59,7 +59,7 @@ class Profile {
   factory Profile.fromJson(Map<String, dynamic> json) => Profile(
         id: asString(json['id']),
         username: json['username']?.toString(),
-        displayName: asString(json['display_name'], fallback: 'Elvett member'),
+        displayName: asString(json['display_name'], fallback: 'MeowPack member'),
         avatarUrl: json['avatar_url']?.toString(),
         bio: json['bio']?.toString(),
         createdAt: parseIsoDate(json['created_at']),
@@ -85,7 +85,7 @@ class Developer {
 
   final String id;
 
-  /// The Elvett account behind this developer, when there is one. Developers
+  /// The MeowPack account behind this developer, when there is one. Developers
   /// imported from GitHub are profiles without an account, so this is null.
   final String? userId;
   final String name;
@@ -102,7 +102,7 @@ class Developer {
   String get developerName => name;
 
   /// Where this profile came from: "github" for an imported GitHub account.
-  String get profileSource => githubProfileUrl != null ? 'github' : 'elvett';
+  String get profileSource => githubProfileUrl != null ? 'github' : 'meowpack';
 
   factory Developer.fromJson(Map<String, dynamic> json) => Developer(
         id: asString(json['id']),
@@ -554,7 +554,7 @@ class Review {
   final DateTime? updatedAt;
 
   String get displayName =>
-      (author?.displayName.isNotEmpty ?? false) ? author!.displayName : 'Elvett user';
+      (author?.displayName.isNotEmpty ?? false) ? author!.displayName : 'MeowPack user';
   String get avatarUrl => author?.avatarUrl ?? '';
 
   factory Review.fromJson(Map<String, dynamic> json) {

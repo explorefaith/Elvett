@@ -63,7 +63,7 @@ class ReviewCard extends StatelessWidget {
               if (review.isDemo)
                 const SampleBadge(label: 'Sample review')
               else if (review.verifiedInstall)
-                const _TintedBadge(
+                _TintedBadge(
                   label: 'Installed',
                   color: AppColors.successSurface,
                   textColor: AppColors.success,
@@ -94,7 +94,7 @@ class ReviewCard extends StatelessWidget {
                 top: AppSpacing.xs,
                 bottom: AppSpacing.xs,
               ),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 border: BorderDirectional(
                   start: BorderSide(color: AppColors.brand, width: 2),
                 ),
@@ -185,7 +185,7 @@ class _Avatar extends StatelessWidget {
     final fallback = Container(
       width: inner,
       height: inner,
-      decoration: const BoxDecoration(color: AppColors.glassTint, shape: BoxShape.circle),
+      decoration: BoxDecoration(color: AppColors.glassTint, shape: BoxShape.circle),
       alignment: Alignment.center,
       child: ExcludeSemantics(
         child: Text(

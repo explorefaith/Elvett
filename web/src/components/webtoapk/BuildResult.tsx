@@ -134,7 +134,7 @@ export function BuildResult({
             <Glyph name="download" /> {downloading ? 'Creating secure link…' : 'Download APK'}
           </button>
           <button type="button" className="button wtap-publish-button" onClick={onPublish}>
-            <Glyph name="publish" /> Publish to Elvett
+            <Glyph name="publish" /> Publish to MeowPack
           </button>
           <button type="button" className="button button--outline" onClick={onRebuild} disabled={rebuilding}>
             <Glyph name="refresh" /> {rebuilding ? 'Rebuilding…' : 'Rebuild'}

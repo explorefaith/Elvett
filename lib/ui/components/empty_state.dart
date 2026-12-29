@@ -26,7 +26,7 @@ class EmptyState extends StatelessWidget {
             height: 72,
             radius: AppRadius.xl,
             elevated: false,
-            child: const Center(child: Icon(AppIcons.empty, size: 34, color: AppColors.textMuted)),
+            child: Center(child: Icon(AppIcons.empty, size: 34, color: AppColors.textMuted)),
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(title, style: AppText.serif(18, weight: FontWeight.w600), textAlign: TextAlign.center),

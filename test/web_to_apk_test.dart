@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
-import 'package:elvett/data/models/studio_models.dart';
-import 'package:elvett/data/web_to_apk/image_prep.dart';
-import 'package:elvett/data/web_to_apk/project_analyzer.dart';
+import 'package:meowpack/data/models/studio_models.dart';
+import 'package:meowpack/data/web_to_apk/image_prep.dart';
+import 'package:meowpack/data/web_to_apk/project_analyzer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 

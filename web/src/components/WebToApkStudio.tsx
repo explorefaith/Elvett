@@ -558,7 +558,7 @@ export function WebToApkStudio({
               </div>
               <div>
                 <p className="studio-id__name">{developer.name}</p>
-                <p className="studio-id__slug">elvett / {developer.slug}</p>
+                <p className="studio-id__slug">meowpack / {developer.slug}</p>
               </div>
             </div>
             <p className="studio-id__state">
@@ -606,14 +606,14 @@ export function WebToApkStudio({
 
             <div className="studio-rail__foot">
               <p className="studio-rail__note">
-                Real Android SDK + Gradle builds in an isolated worker. Projects are never executed on the Elvett site or
+                Real Android SDK + Gradle builds in an isolated worker. Projects are never executed on the MeowPack site or
                 API. Every APK is signed and validation-checked before download.
               </p>
               <a className="studio-rail__link" href="/portal">
                 <Glyph name="back" /> Developer studio
               </a>
               <a className="studio-rail__link" href="/">
-                <Glyph name="external" /> Back to Elvett
+                <Glyph name="external" /> Back to MeowPack
               </a>
               <button type="button" className="studio-signout" onClick={onSignOut}>
                 Sign out
@@ -652,7 +652,7 @@ export function WebToApkStudio({
                     <p className="kicker">Web-to-APK Studio</p>
                     <h1 className="studio-title">Turn the web you built into a signed Android app.</h1>
                     <p className="studio-lede">
-                      Upload a ZIP with index.html, CSS, JavaScript and assets. Elvett analyses the project, wraps it in a
+                      Upload a ZIP with index.html, CSS, JavaScript and assets. MeowPack analyses the project, wraps it in a
                       secure Android WebView shell, builds it with Gradle on an isolated worker, signs it and gives you an
                       installable APK.
                     </p>
@@ -696,7 +696,7 @@ export function WebToApkStudio({
                     <p>
                       {analyzing
                         ? 'Extracting the archive in your browser, detecting the entry point and checking resources.'
-                        : 'Or choose a ZIP from your device. The archive is inspected locally first and never executed on the Elvett website or API.'}
+                        : 'Or choose a ZIP from your device. The archive is inspected locally first and never executed on the MeowPack website or API.'}
                     </p>
                     <button
                       type="button"
@@ -755,8 +755,8 @@ export function WebToApkStudio({
                       <span className="wtap-feature__icon">
                         <Glyph name="publish" />
                       </span>
-                      <h3>Publish to Elvett</h3>
-                      <p>Send the finished APK straight into the existing Elvett publishing flow with metadata prefilled.</p>
+                      <h3>Publish to MeowPack</h3>
+                      <p>Send the finished APK straight into the existing MeowPack publishing flow with metadata prefilled.</p>
                     </article>
                   </div>
                 </div>
@@ -798,7 +798,7 @@ export function WebToApkStudio({
                       <h2 className="wtap-panel__title">Shape the Android app.</h2>
                       <p className="wtap-panel__sub">
                         These values become the Android manifest, launcher label, resources and metadata used later when
-                        publishing to Elvett.
+                        publishing to MeowPack.
                       </p>
                     </div>
                   </header>
@@ -892,7 +892,7 @@ export function WebToApkStudio({
                     <Field
                       id="wtap-description"
                       label="Application description"
-                      hint="Used on the build result and prefilled when publishing to Elvett."
+                      hint="Used on the build result and prefilled when publishing to MeowPack."
                       count={`${config.description.length} / 4000`}
                     >
                       <textarea
@@ -937,7 +937,7 @@ export function WebToApkStudio({
                           <span>
                             {icon
                               ? `${icon.width}×${icon.height} PNG · ${formatBytes(icon.blob.size)}`
-                              : 'Optional · default Elvett-style launcher icon'}
+                              : 'Optional · default MeowPack-style launcher icon'}
                           </span>
                           <div className="wtap-media-card__actions">
                             <button
@@ -1193,7 +1193,7 @@ export function WebToApkStudio({
                     <p className="kicker">Build result</p>
                     <h1 className="studio-title">Ready to install.</h1>
                     <p className="studio-lede">
-                      Download the signed release APK, rebuild it with the same project, or send it straight into Elvett's
+                      Download the signed release APK, rebuild it with the same project, or send it straight into MeowPack's
                       publishing workflow.
                     </p>
                   </div>

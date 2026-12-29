@@ -227,7 +227,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
     }
     final sha = (version.sha256 ?? '').isNotEmpty ? version.sha256! : (app.sha256 ?? '');
     if (sha.isEmpty) {
-      _toast('This release has no SHA-256 checksum, so Elvett cannot verify the download.');
+      _toast('This release has no SHA-256 checksum, so MeowPack cannot verify the download.');
       return;
     }
 
@@ -269,12 +269,12 @@ class _DetailsScreenState extends State<DetailsScreen> {
   Future<void> _share() async {
     final app = _app;
     if (app == null) return;
-    final text = '${app.name} on Elvett\n${app.shortDescription}\nPackage: ${app.packageName}';
+    final text = '${app.name} on MeowPack\n${app.shortDescription}\nPackage: ${app.packageName}';
     await AppServices.instance.nativeBridge.shareText(text: text, subject: app.name);
   }
 
   Future<void> _openAuth() async {
-    await Navigator.of(context).push(ElvettPageRoute(builder: (_) => const AuthScreen()));
+    await Navigator.of(context).push(MeowPackPageRoute(builder: (_) => const AuthScreen()));
     if (!mounted) return;
     final app = _app;
     await _catalog.refreshWishlist('saved');
@@ -542,7 +542,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   flexibleSpace: FlexibleSpaceBar(
                     collapseMode: CollapseMode.pin,
                     background: app == null
-                        ? const ColoredBox(color: AppColors.glassTint)
+                        ? ColoredBox(color: AppColors.glassTint)
                         : ListingHeader(app: app, heroTag: widget.heroTag),
                   ),
                 ),
@@ -723,7 +723,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
   void _openTag(String label) {
     Navigator.of(context).push(
-      ElvettPageRoute(builder: (_) => CatalogListScreen(title: label, subtitle: 'Tagged listings', query: label)),
+      MeowPackPageRoute(builder: (_) => CatalogListScreen(title: label, subtitle: 'Tagged listings', query: label)),
     );
   }
 
@@ -832,8 +832,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
                           memCacheWidth: screenshotWidth,
                           fadeInDuration: const Duration(milliseconds: 220),
                           fadeInCurve: Curves.easeOut,
-                          placeholder: (_, _) => const ColoredBox(color: AppColors.glassTint),
-                          errorWidget: (_, _, _) => const ColoredBox(
+                          placeholder: (_, _) => ColoredBox(color: AppColors.glassTint),
+                          errorWidget: (_, _, _) => ColoredBox(
                             color: AppColors.glassTint,
                             child: ExcludeSemantics(
                               child: Icon(AppIcons.brokenImage, color: AppColors.textFaint),
@@ -947,7 +947,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   child: AppTile(
                     app: related,
                     onTap: () => Navigator.of(context).pushReplacement(
-                      ElvettPageRoute(builder: (_) => DetailsScreen(applicationId: related.id, preview: related)),
+                      MeowPackPageRoute(builder: (_) => DetailsScreen(applicationId: related.id, preview: related)),
                     ),
                   ),
                 );
@@ -968,7 +968,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
           separatorBuilder: (context, index) => _constrained(
             Padding(
               padding: EdgeInsets.symmetric(horizontal: side),
-              child: const Divider(height: 1, color: AppColors.borderSubtle),
+              child: Divider(height: 1, color: AppColors.borderSubtle),
             ),
           ),
           itemBuilder: (context, index) => _constrained(
@@ -1174,7 +1174,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     fit: BoxFit.contain,
                     memCacheWidth: decodeWidth(context, MediaQuery.sizeOf(context).width, max: 1600),
                     placeholder: (_, _) => const Center(child: CircularProgressIndicator()),
-                    errorWidget: (_, _, _) => const Center(
+                    errorWidget: (_, _, _) => Center(
                       child: Icon(Icons.broken_image_outlined, color: AppColors.textFaint),
                     ),
                   ),
@@ -1242,7 +1242,7 @@ class _VerifiedBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(AppIcons.installed, size: 12, color: AppColors.success),
+          Icon(AppIcons.installed, size: 12, color: AppColors.success),
           const SizedBox(width: 4),
           Text(
             'Verified',

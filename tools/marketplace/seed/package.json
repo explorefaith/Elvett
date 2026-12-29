@@ -1,9 +1,9 @@
 {
-  "name": "elvett-marketplace-seed",
+  "name": "meowpack-marketplace-seed",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Applies the generated marketplace manifest to the Elvett Supabase database.",
+  "description": "Applies the generated marketplace manifest to the MeowPack Supabase database.",
   "scripts": {
     "export": "node seed.mjs export",
     "apply": "node seed.mjs apply",

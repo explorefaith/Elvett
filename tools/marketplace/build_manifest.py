@@ -1,4 +1,4 @@
-"""Build the Elvett marketplace manifest.
+"""Build the MeowPack marketplace manifest.
 
 Combines the catalogue, the cached GitHub metadata (``fetch_github.py``) and the
 remote APK facts (``inspect_apks.py``) into one validated JSON document that
@@ -1401,7 +1401,7 @@ def build_app(entry, existing_row, existing_category_slug, media):
             tags.append(topic)
     tags = tags[:MAX_TAGS]
 
-    rng = random.Random(f"elvett-demo-v1:{full_name.lower()}")
+    rng = random.Random(f"meowpack-demo-v1:{full_name.lower()}")
     demo_downloads = rng.randint(300, 1500)
     demo_rating = min(round(rng.uniform(4.0, 5.0), 1), 4.9)
     reviews = build_reviews(rng, name, category, features, demo_rating, release_at, media["now"])

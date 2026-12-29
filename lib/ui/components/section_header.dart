@@ -117,12 +117,12 @@ class StickySectionHeaderDelegate extends SliverPersistentHeaderDelegate {
     final pinned = shrinkOffset > 0.5 || overlapsContent;
     final reduced = AppMotion.reduced(context);
     return AnimatedContainer(
-      duration: reduced ? Duration.zero : const Duration(milliseconds: 180),
+      duration: reduced ? Duration.zero : Duration(milliseconds: 180),
       curve: AppMotion.ease,
       decoration: BoxDecoration(
         color: AppColors.surface,
         boxShadow: pinned
-            ? const [
+            ? [
                 BoxShadow(color: AppColors.stickyShadow, blurRadius: 16, offset: Offset(0, 6), spreadRadius: -6),
               ]
             : const <BoxShadow>[],

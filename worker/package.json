@@ -1,9 +1,9 @@
 {
-  "name": "elvett-apk-worker",
+  "name": "meowpack-apk-worker",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Isolated Android build worker for Elvett's Web-to-APK Studio.",
+  "description": "Isolated Android build worker for MeowPack's Web-to-APK Studio.",
   "scripts": {
     "start": "node src/worker.mjs",
     "build:local": "node src/cli.mjs",

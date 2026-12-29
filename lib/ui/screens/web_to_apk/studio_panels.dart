@@ -12,7 +12,7 @@ import '../../components/glass_button.dart';
 import '../../components/glass_panel.dart';
 import '../../components/glass_progress.dart';
 
-const TextStyle _monoStyle = TextStyle(
+TextStyle _monoStyle = TextStyle(
   fontFamily: 'monospace',
   fontSize: 11.5,
   height: 1.45,
@@ -257,7 +257,7 @@ class StudioImageField extends StatelessWidget {
               color: AppColors.white,
               alignment: Alignment.center,
               child: image == null
-                  ? const Icon(AppIcons.brokenImage, color: AppColors.textMuted, size: 24)
+                  ? Icon(AppIcons.brokenImage, color: AppColors.textMuted, size: 24)
                   : Image.memory(image!.bytes, fit: square ? BoxFit.cover : BoxFit.contain, width: width, height: height),
             ),
           ),
@@ -428,7 +428,7 @@ class StudioAnalysisPanel extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(AppIcons.source, size: 18, color: AppColors.brand),
+                  Icon(AppIcons.source, size: 18, color: AppColors.brand),
                   const SizedBox(width: 8),
                   Expanded(child: Text(analysis.selectedEntry, style: _monoStyle)),
                   const StudioPill(text: 'Auto-detected', tone: 'good'),
@@ -534,7 +534,7 @@ class StudioAnalysisPanel extends StatelessWidget {
                             padding: const EdgeInsets.only(bottom: 4),
                             child: Row(
                               children: [
-                                const Icon(AppIcons.source, size: 12, color: AppColors.brand),
+                                Icon(AppIcons.source, size: 12, color: AppColors.brand),
                                 const SizedBox(width: 6),
                                 Expanded(child: Text(file.path, style: _monoStyle)),
                                 if (file.size > 0) Text(formatSize(file.size), style: AppText.caption(10, color: AppColors.textFaint)),
@@ -563,7 +563,7 @@ class StudioAnalysisPanel extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(AppIcons.done, color: AppColors.success, size: 20),
+                  Icon(AppIcons.done, color: AppColors.success, size: 20),
                   const SizedBox(width: 9),
                   Expanded(
                     child: Text(
@@ -864,7 +864,7 @@ class StudioBuildProgressPanel extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(AppIcons.error, color: AppColors.danger, size: 22),
+                    Icon(AppIcons.error, color: AppColors.danger, size: 22),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -942,7 +942,7 @@ class StudioBuildProgressPanel extends StatelessWidget {
             decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
             alignment: Alignment.center,
             child: state == 'active'
-                ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand))
+                ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand))
                 : state == 'pending'
                     ? Container(width: 6, height: 6, decoration: BoxDecoration(color: fg, shape: BoxShape.circle))
                     : Icon(icon, size: 14, color: fg),
@@ -1127,7 +1127,7 @@ class _StudioBuildResultPanelState extends State<StudioBuildResultPanel> {
               ),
               const SizedBox(height: 8),
               GlassButton(
-                text: 'Publish on Elvett',
+                text: 'Publish on MeowPack',
                 icon: const Icon(AppIcons.openExternal),
                 style: GlassButtonStyle.secondary,
                 onPressed: widget.onPublish,
@@ -1279,7 +1279,7 @@ class StudioHistoryPanel extends StatelessWidget {
             radius: 22,
             child: Column(
               children: [
-                const Icon(AppIcons.empty, size: 34, color: AppColors.textMuted),
+                Icon(AppIcons.empty, size: 34, color: AppColors.textMuted),
                 const SizedBox(height: 8),
                 Text('No builds yet.', style: AppText.serif(18, weight: FontWeight.w600)),
                 const SizedBox(height: 4),

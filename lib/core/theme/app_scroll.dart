@@ -2,7 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
-/// The spring-based scroll physics used by every Elvett scroll view so touch
+/// The spring-based scroll physics used by every MeowPack scroll view so touch
 /// scrolling feels the same on Android, tablets and desktop pointers.
 ///
 /// Compared with the stock bouncing physics this one is a little heavier and

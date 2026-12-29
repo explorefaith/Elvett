@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:elvett/core/native_bridge.dart';
-import 'package:elvett/data/models/models.dart';
-import 'package:elvett/data/repositories/download_controller.dart';
+import 'package:meowpack/core/native_bridge.dart';
+import 'package:meowpack/data/models/models.dart';
+import 'package:meowpack/data/repositories/download_controller.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -68,7 +68,7 @@ void main() {
   test('install asks for permission when unknown-app installation is not allowed', () async {
     final controller = await controllerWithCompletedRecord();
     final message = await controller.install('dl-1');
-    expect(message, contains('Allow Elvett'));
+    expect(message, contains('Allow MeowPack'));
     expect(controller.installPermissionRequest.value, 'dl-1');
     expect(controller.records.single.message, 'Allow install permission to continue');
     expect(calls.map((c) => c.method), contains('canInstallPackages'));

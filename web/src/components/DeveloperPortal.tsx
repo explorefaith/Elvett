@@ -759,7 +759,7 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
               </div>
               <div>
                 <p className="studio-id__name">{activeDeveloper.name}</p>
-                <p className="studio-id__slug">elvett / {activeDeveloper.slug}</p>
+                <p className="studio-id__slug">meowpack / {activeDeveloper.slug}</p>
               </div>
             </div>
             <p className="studio-id__state"><i className="dot dot--bronze" aria-hidden="true" /> Developer account</p>
@@ -787,7 +787,7 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
             <div className="studio-rail__foot">
               <p className="studio-rail__note">Every listing starts from a public GitHub release owned by @{activeDeveloper.github_username}.</p>
               <a className="studio-rail__link" href="/" >
-                <Glyph name="back" /> Back to Elvett
+                <Glyph name="back" /> Back to MeowPack
               </a>
               <button type="button" className="studio-signout" onClick={onSignOut}>Sign out</button>
             </div>
@@ -848,7 +848,7 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                       <div className="empty-shelf">
                         <p className="empty-shelf__mark"><Glyph name="publish" /></p>
                         <h3>Nothing on the shelf yet.</h3>
-                        <p>Paste a public GitHub release link. Elvett checks the APK, reads its details, stores the checksum, and publishes the listing.</p>
+                        <p>Paste a public GitHub release link. MeowPack checks the APK, reads its details, stores the checksum, and publishes the listing.</p>
                         <button type="button" className="button button--primary" onClick={() => openTab('publish')}>Publish your first app</button>
                       </div>
                     ) : (
@@ -1073,7 +1073,7 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                       <p>
                         {selectedApp.github_release_url
                           ? 'Verified from GitHub. The Android app downloads the APK from this release and checks its SHA-256.'
-                          : 'Built and signed by the Elvett Web-to-APK Studio. The Android app downloads the APK from Elvett storage and checks its SHA-256.'}
+                          : 'Built and signed by the MeowPack Web-to-APK Studio. The Android app downloads the APK from MeowPack storage and checks its SHA-256.'}
                       </p>
                     </div>
                     {selectedApp.github_release_url && (
@@ -1087,7 +1087,7 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                     <dl className="release-facts">
                       <div>
                         <dt>{selectedApp.github_repo_full_name ? 'GitHub repository' : 'Release source'}</dt>
-                        <dd>{selectedApp.github_repo_full_name ?? 'Elvett Web-to-APK Studio'}</dd>
+                        <dd>{selectedApp.github_repo_full_name ?? 'MeowPack Web-to-APK Studio'}</dd>
                       </div>
                       <div>
                         <dt>Release tag</dt>
@@ -1157,7 +1157,7 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                   <div className="manager-section__head">
                     <div>
                       <h2 id="listing-title">Store listing</h2>
-                      <p>These words and images are what people see on the Elvett shelf. Release details come from GitHub and stay read-only.</p>
+                      <p>These words and images are what people see on the MeowPack shelf. Release details come from GitHub and stay read-only.</p>
                     </div>
                   </div>
 
@@ -1278,8 +1278,8 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                     <h1 className="studio-title">{buildSource ? 'Publish your built APK.' : 'Publish from GitHub.'}</h1>
                     <p className="studio-lede">
                       {buildSource
-                        ? 'Review the prefilled listing, add screenshots and a privacy policy link, then confirm publication. Elvett re-checks the generated APK before it goes live.'
-                        : 'Point Elvett at a published release in your public repository. We read the APK, check who owns it, and put the listing on the shelf.'}
+                        ? 'Review the prefilled listing, add screenshots and a privacy policy link, then confirm publication. MeowPack re-checks the generated APK before it goes live.'
+                        : 'Point MeowPack at a published release in your public repository. We read the APK, check who owns it, and put the listing on the shelf.'}
                     </p>
                   </div>
                 </header>
@@ -1305,7 +1305,7 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                             <h2>{buildSource ? 'Generated APK' : 'GitHub release link'}</h2>
                             <p>
                               {buildSource
-                                ? 'This APK was built and signed by the Elvett Web-to-APK Studio. Package, version, size and checksum come from the generated build.'
+                                ? 'This APK was built and signed by the MeowPack Web-to-APK Studio. Package, version, size and checksum come from the generated build.'
                                 : `The release must be published, in a public repository owned by @${activeDeveloper.github_username}, with one .apk asset.`}
                             </p>
                           </div>
@@ -1491,7 +1491,7 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                               <Glyph name="upload" /> {uploadingAsset === 'screenshot' ? 'Uploading…' : 'Upload screenshots'}
                             </button>
                           </div>
-                          <p className="field__hint">One https:// image link per line, up to 8. Uploaded images are stored on Elvett and added here automatically.</p>
+                          <p className="field__hint">One https:// image link per line, up to 8. Uploaded images are stored on MeowPack and added here automatically.</p>
                         </div>
 
                         {(dashboard?.tags.length ?? 0) > 0 && (
@@ -1521,8 +1521,8 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                             <h2>Verify and publish</h2>
                             <p>
                               {buildSource
-                                ? 'Elvett re-checks the generated APK integrity, manifest and checksum, then publishes the listing. Confirm below to put it on the shelf.'
-                                : 'Elvett downloads the APK, reads its manifest and checksum, then publishes the listing. This can take up to a minute.'}
+                                ? 'MeowPack re-checks the generated APK integrity, manifest and checksum, then publishes the listing. Confirm below to put it on the shelf.'
+                                : 'MeowPack downloads the APK, reads its manifest and checksum, then publishes the listing. This can take up to a minute.'}
                             </p>
                           </div>
                         </div>
@@ -1532,7 +1532,7 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                               ? 'Publishing generated APK…'
                               : 'Checking release and APK…'
                             : buildSource
-                              ? 'Confirm and publish to Elvett'
+                              ? 'Confirm and publish to MeowPack'
                               : 'Verify and publish'}
                         </button>
                       </section>
@@ -1544,8 +1544,8 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                         {buildSource ? (
                           <ul className="checklist">
                             <li>The APK was built, signed and validated by the Web-to-APK Studio.</li>
-                            <li>Elvett re-checks the APK checksum and manifest before publishing.</li>
-                            <li>A package name that is not already on Elvett.</li>
+                            <li>MeowPack re-checks the APK checksum and manifest before publishing.</li>
+                            <li>A package name that is not already on MeowPack.</li>
                             <li>A public privacy policy link.</li>
                             <li>You confirm publication explicitly with the button below.</li>
                           </ul>
@@ -1553,14 +1553,14 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                           <ul className="checklist">
                             <li>Public GitHub repository owned by <strong>@{activeDeveloper.github_username}</strong>.</li>
                             <li>A published release (not a draft) with exactly one <strong>.apk</strong> file, up to 80 MB.</li>
-                            <li>A package name that is not already on Elvett.</li>
+                            <li>A package name that is not already on MeowPack.</li>
                             <li>A public privacy policy link.</li>
                             <li>Release notes are copied from the GitHub release description.</li>
                           </ul>
                         )}
                       </div>
                       <div className="publish-aside__note">
-                        <p className="kicker kicker--light">What Elvett checks</p>
+                        <p className="kicker kicker--light">What MeowPack checks</p>
                         <h2>Verified before it goes live.</h2>
                         <p>The repository owner must match your GitHub username. The APK is read for package name, version, SDK levels, permissions and architectures. Its SHA-256 is stored so the Android app can check every download.</p>
                       </div>
@@ -1576,7 +1576,7 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                   <div>
                     <p className="kicker">Reviews</p>
                     <h1 className="studio-title">Reviews and replies.</h1>
-                    <p className="studio-lede">Answer the people who use your apps. Replies appear under the review in the Elvett app.</p>
+                    <p className="studio-lede">Answer the people who use your apps. Replies appear under the review in the MeowPack app.</p>
                   </div>
                 </header>
 
@@ -1659,7 +1659,7 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                       <div className="field">
                         <label htmlFor="profile-slug">Storefront address</label>
                         <div className="slug-input">
-                          <span>elvett /</span>
+                          <span>meowpack /</span>
                           <input
                             id="profile-slug"
                             name="profile-slug"
@@ -1726,7 +1726,7 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                       </div>
                       <div>
                         <h2>{activeDeveloper.name}</h2>
-                        <p>elvett / {activeDeveloper.slug}</p>
+                        <p>meowpack / {activeDeveloper.slug}</p>
                       </div>
                     </div>
                     <p className="profile-card__desc">{activeDeveloper.description}</p>

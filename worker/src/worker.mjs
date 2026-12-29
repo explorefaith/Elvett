@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Elvett Web-to-APK build worker.
+ * MeowPack Web-to-APK build worker.
  *
  * Polls public.apk_build_jobs for queued work, builds each project in a fresh
  * isolated workspace, uploads the signed APK to private storage and records
@@ -19,7 +19,7 @@ loadEnvFile();
 
 const SUPABASE_URL = requireEnv('SUPABASE_URL');
 const SUPABASE_SERVICE_ROLE_KEY = requireEnv('SUPABASE_SERVICE_ROLE_KEY');
-const WORKER_ID = getEnv('WORKER_ID', `elvett-worker-${randomUUID().slice(0, 8)}`);
+const WORKER_ID = getEnv('WORKER_ID', `meowpack-worker-${randomUUID().slice(0, 8)}`);
 const POLL_MS = Math.max(250, Number(getEnv('WORKER_POLL_MS', '1500')) || 1500);
 const CONCURRENCY = Math.max(1, Math.min(8, Number(getEnv('WORKER_CONCURRENCY', '1')) || 1));
 const STALE_MINUTES = Math.max(5, Number(getEnv('WORKER_STALE_MINUTES', '20')) || 20);
@@ -323,7 +323,7 @@ function startJob(job) {
 }
 
 async function main() {
-  console.log(`Elvett APK worker ${WORKER_ID} started (concurrency ${CONCURRENCY}, poll ${POLL_MS}ms${DRAIN ? ', drain mode' : ''}).`);
+  console.log(`MeowPack APK worker ${WORKER_ID} started (concurrency ${CONCURRENCY}, poll ${POLL_MS}ms${DRAIN ? ', drain mode' : ''}).`);
   const portValue = Number(getEnv('PORT', '0'));
   const healthServer = Number.isInteger(portValue) && portValue > 0
     ? startHealthServer({ port: portValue, workerId: WORKER_ID, isStopping: () => stopping })

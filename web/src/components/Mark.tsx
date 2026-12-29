@@ -1,36 +1,21 @@
-import { useId } from 'react';
-
 type MarkProps = {
   className?: string;
   title?: string;
 };
 
 export function Mark({ className, title }: MarkProps) {
-  const maskId = `elvett-mark-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
-    <svg
+    <img
       className={className}
-      viewBox="0 0 108 108"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
+      src="/meowpack-mark.svg"
+      alt={title ?? ''}
       role={title ? 'img' : undefined}
       aria-label={title}
       aria-hidden={title ? undefined : true}
-    >
-      <defs>
-        <mask id={maskId}>
-          <rect width="108" height="108" fill="black" />
-          <circle cx="54" cy="54" r="35" fill="white" />
-          <rect x="38" y="34" width="7.5" height="40" rx="3.75" fill="black" />
-          <rect x="38" y="34" width="30" height="7.5" rx="3.75" fill="black" />
-          <rect x="38" y="50.5" width="18" height="7" rx="3.5" fill="black" />
-          <rect x="38" y="66.5" width="30" height="7.5" rx="3.75" fill="black" />
-          <circle cx="69" cy="54" r="6.2" fill="black" />
-        </mask>
-      </defs>
-      <rect width="108" height="108" fill="currentColor" mask={`url(#${maskId})`} />
-      <circle cx="69" cy="54" r="4.6" fill="#c08a60" />
-    </svg>
+      width={108}
+      height={108}
+      decoding="async"
+    />
   );
 }
 
@@ -67,7 +52,7 @@ export function ReleaseSeal({ className }: { className?: string }) {
       />
       <circle cx="81" cy="70" r="2.4" fill="currentColor" />
       <text fill="currentColor" fontSize="9.4" fontFamily="Manrope Variable, Manrope, sans-serif" fontWeight="600" letterSpacing="2.2">
-        <textPath href="#seal-ring" startOffset="2%">ELVETT · PREVIEW RELEASE · ELVETT · ANDROID ·</textPath>
+        <textPath href="#seal-ring" startOffset="2%">MEOWPACK · PREVIEW RELEASE · MEOWPACK · ANDROID ·</textPath>
       </text>
     </svg>
   );

@@ -46,16 +46,16 @@ class GlassChip extends StatelessWidget {
           duration: reduced ? Duration.zero : AppMotion.fast,
           curve: AppMotion.ease,
           constraints: const BoxConstraints(minHeight: 42),
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+          padding: EdgeInsets.symmetric(horizontal: 15, vertical: 10),
           decoration: BoxDecoration(
             color: background,
             borderRadius: radius,
             border: Border.all(color: active ? background : AppColors.border, width: 1),
             boxShadow: active
-                ? const [
+                ? [
                     BoxShadow(color: AppColors.shadowMedium, blurRadius: 10, offset: Offset(0, 3), spreadRadius: -2),
                   ]
-                : const [
+                : [
                     BoxShadow(color: AppColors.shadowSoft, blurRadius: 4, offset: Offset(0, 1)),
                   ],
           ),

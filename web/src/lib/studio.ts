@@ -295,7 +295,7 @@ export function validateStudioConfig(config: StudioConfig): string[] {
   if (!PACKAGE_NAME.test(packageName) || packageName.length > 120) {
     errors.push('Package name must look like com.developer.app and use letters, numbers and dots.');
   } else if (packageName.toLowerCase() === 'com.elvett.app') {
-    errors.push('com.elvett.app is reserved for the Elvett app itself. Choose another package name.');
+    errors.push('com.elvett.app is reserved for the MeowPack app itself. Choose another package name.');
   }
   if (!VERSION_NAME.test(config.versionName.trim()) || config.versionName.trim().length > 40) {
     errors.push('Version must be a number such as 1.0.0 (up to four dot-separated parts).');

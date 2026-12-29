@@ -1,7 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:elvett/data/models/models.dart';
-import 'package:elvett/ui/components/app_artwork.dart';
-import 'package:elvett/ui/components/app_icon.dart';
+import 'package:meowpack/data/models/models.dart';
+import 'package:meowpack/ui/components/app_artwork.dart';
+import 'package:meowpack/ui/components/app_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

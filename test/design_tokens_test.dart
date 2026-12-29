@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
-import 'package:elvett/core/theme/app_colors.dart';
-import 'package:elvett/core/theme/app_spacing.dart';
-import 'package:elvett/core/theme/app_theme.dart';
-import 'package:elvett/ui/components/elvett_mark.dart';
-import 'package:elvett/ui/screens/auth/auth_screen.dart';
-import 'package:elvett/ui/screens/shell_screen.dart';
+import 'package:meowpack/core/theme/app_colors.dart';
+import 'package:meowpack/core/theme/app_spacing.dart';
+import 'package:meowpack/core/theme/app_theme.dart';
+import 'package:meowpack/ui/components/meowpack_mark.dart';
+import 'package:meowpack/ui/screens/auth/auth_screen.dart';
+import 'package:meowpack/ui/screens/shell_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -80,7 +80,7 @@ void main() {
 
     final headingX = tester.getTopLeft(find.text('Welcome back')).dx;
     final labelX = tester.getTopLeft(find.text('Email')).dx;
-    final logoX = tester.getTopLeft(find.byType(ElvettMark)).dx;
+    final logoX = tester.getTopLeft(find.byType(MeowPackMark)).dx;
     expect(headingX, closeTo(labelX, 0.5));
     expect(logoX, closeTo(labelX, 0.5));
     expect(tester.takeException(), isNull);

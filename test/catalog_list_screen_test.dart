@@ -1,7 +1,7 @@
-import 'package:elvett/core/theme/app_theme.dart';
-import 'package:elvett/ui/components/app_tile.dart';
-import 'package:elvett/ui/components/glass_chip.dart';
-import 'package:elvett/ui/screens/catalog_list/catalog_list_screen.dart';
+import 'package:meowpack/core/theme/app_theme.dart';
+import 'package:meowpack/ui/components/app_tile.dart';
+import 'package:meowpack/ui/components/glass_chip.dart';
+import 'package:meowpack/ui/screens/catalog_list/catalog_list_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,4 +1,4 @@
-# Isolated Android build worker for Elvett Web-to-APK Studio.
+# Isolated Android build worker for MeowPack Web-to-APK Studio.
 # Builds run in a disposable container per job with no inbound ports.
 FROM node:22-bookworm-slim
 
@@ -28,12 +28,12 @@ RUN npm ci --omit=dev
 COPY template ./template
 COPY src ./src
 
-ENV WORKER_KEY_DIR=/var/lib/elvett-worker/keys
-ENV BUILD_WORKSPACE_ROOT=/var/lib/elvett-worker/builds
-RUN mkdir -p /var/lib/elvett-worker/keys /var/lib/elvett-worker/builds \
-  && chmod 700 /var/lib/elvett-worker \
+ENV WORKER_KEY_DIR=/var/lib/meowpack-worker/keys
+ENV BUILD_WORKSPACE_ROOT=/var/lib/meowpack-worker/builds
+RUN mkdir -p /var/lib/meowpack-worker/keys /var/lib/meowpack-worker/builds \
+  && chmod 700 /var/lib/meowpack-worker \
   && useradd --create-home --uid 10001 worker \
-  && chown -R worker:worker /app /var/lib/elvett-worker
+  && chown -R worker:worker /app /var/lib/meowpack-worker
 
 USER worker
 EXPOSE 10000

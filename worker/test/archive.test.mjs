@@ -11,7 +11,7 @@ async function writeZip(entries) {
   for (const [name, content] of Object.entries(entries)) {
     zip.file(name, content);
   }
-  const dir = await mkdtemp(path.join(os.tmpdir(), 'elvett-zip-test-'));
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'meowpack-zip-test-'));
   const zipPath = path.join(dir, 'project.zip');
   const { writeFile } = await import('node:fs/promises');
   await writeFile(zipPath, await zip.generateAsync({ type: 'nodebuffer' }));
@@ -53,7 +53,7 @@ test('extractArchive writes only inside the destination', async () => {
     'Game/assets/app.js': 'console.log(1);',
     '__MACOSX/._index.html': 'junk',
   });
-  const out = await mkdtemp(path.join(os.tmpdir(), 'elvett-extract-test-'));
+  const out = await mkdtemp(path.join(os.tmpdir(), 'meowpack-extract-test-'));
   try {
     const info = await inspectArchive(zipPath);
     await extractArchive(zipPath, out, { rootPrefix: info.rootPrefix });

@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ElvettWebApp"
+rootProject.name = "MeowPackWebApp"
 include(":app")

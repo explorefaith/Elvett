@@ -172,7 +172,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                   size: 36,
                   tooltip: 'Open app page',
                   onPressed: () => Navigator.of(context).push(
-                    ElvettPageRoute(builder: (_) => DetailsScreen(applicationId: record.applicationId)),
+                    MeowPackPageRoute(builder: (_) => DetailsScreen(applicationId: record.applicationId)),
                   ),
                 ),
               ],

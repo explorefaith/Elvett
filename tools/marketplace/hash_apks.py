@@ -1,6 +1,6 @@
 """Compute SHA-256 for release APKs that GitHub publishes without a digest.
 
-Elvett refuses to install a release it cannot verify, so every listed APK
+MeowPack refuses to install a release it cannot verify, so every listed APK
 needs a checksum. GitHub attaches a digest to most newer assets; for the rest
 this script streams the asset once (nothing is stored on disk) and records the
 hash next to the other APK facts under ``.cache/apk/``. A size mismatch between

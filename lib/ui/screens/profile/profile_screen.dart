@@ -98,7 +98,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _openAuth() async {
-    await Navigator.of(context).push(ElvettPageRoute(builder: (_) => const AuthScreen()));
+    await Navigator.of(context).push(MeowPackPageRoute(builder: (_) => const AuthScreen()));
     if (!mounted) return;
     setState(() {});
     await _loadSaved();
@@ -106,10 +106,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _openWebToApkStudio() async {
     if (!_auth.isSignedIn) {
-      await Navigator.of(context).push(ElvettPageRoute(builder: (_) => const AuthScreen()));
+      await Navigator.of(context).push(MeowPackPageRoute(builder: (_) => const AuthScreen()));
       if (!mounted || !_auth.isSignedIn) return;
     }
-    await Navigator.of(context).push(ElvettPageRoute(builder: (_) => const WebToApkScreen()));
+    await Navigator.of(context).push(MeowPackPageRoute(builder: (_) => const WebToApkScreen()));
   }
 
   Future<void> _editProfile() async {
@@ -228,7 +228,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       padding: const EdgeInsets.all(AppSpacing.lg),
                       child: Column(
                         children: [
-                          const LiquidGlass(
+                          LiquidGlass(
                             width: 72,
                             height: 72,
                             radius: AppRadius.xl,
@@ -238,7 +238,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ),
                           const SizedBox(height: AppSpacing.sm),
-                          Text('Welcome to Elvett', style: AppText.serif(19, weight: FontWeight.w600)),
+                          Text('Welcome to MeowPack', style: AppText.serif(19, weight: FontWeight.w600)),
                           const SizedBox(height: AppSpacing.xs),
                           Text(
                             'Save apps, write reviews and track downloads.',
@@ -283,7 +283,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     Text(
                                       profile?.displayName.isNotEmpty == true
                                           ? profile!.displayName
-                                          : 'Elvett member',
+                                          : 'MeowPack member',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: AppText.serif(19, weight: FontWeight.w600),
@@ -346,7 +346,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               alignment: Alignment.center,
-                              child: const Icon(AppIcons.studio, color: AppColors.brand, size: 23),
+                              child: Icon(AppIcons.studio, color: AppColors.brand, size: 23),
                             ),
                             const SizedBox(width: AppSpacing.sm),
                             Expanded(
@@ -356,7 +356,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   Text('Web-to-APK Studio', style: AppText.serif(17, weight: FontWeight.w600)),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Turn a ZIP project into a signed Android APK, right inside Elvett.',
+                                    'Turn a ZIP project into a signed Android APK, right inside MeowPack.',
                                     style: AppText.caption(11.5, color: AppColors.textMuted),
                                   ),
                                 ],
@@ -428,7 +428,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     app: app,
                     heroTag: heroTag,
                     onTap: () => Navigator.of(context).push(
-                      ElvettPageRoute(
+                      MeowPackPageRoute(
                         builder: (_) => DetailsScreen(applicationId: app.id, heroTag: heroTag, preview: app),
                       ),
                     ),
@@ -444,23 +444,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Divider(height: 1, color: AppColors.borderSubtle),
+                Divider(height: 1, color: AppColors.borderSubtle),
                 const SizedBox(height: AppSpacing.md),
-                Text('About Elvett', style: AppText.serif(17, weight: FontWeight.w600)),
+                Text('About MeowPack', style: AppText.serif(17, weight: FontWeight.w600)),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Elvett $_versionName · A quiet marketplace for Android apps and games.',
+                  'MeowPack $_versionName · A quiet marketplace for Android apps and games.',
                   style: AppText.caption(12, color: AppColors.textMuted),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: GlassButton(
-                    text: 'Visit elvett.vercel.app',
+                    text: 'Visit meowpack.vercel.app',
                     style: GlassButtonStyle.secondary,
                     width: 220,
                     height: 40,
-                    onPressed: () => _openUrl('https://elvett.vercel.app'),
+                    onPressed: () => _openUrl('https://meowpack.vercel.app'),
                   ),
                 ),
               ],

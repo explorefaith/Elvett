@@ -18,7 +18,7 @@ import '../../components/app_card_waves.dart';
 import '../../components/app_icon.dart';
 import '../../components/app_tile.dart';
 import '../../components/empty_state.dart';
-import '../../components/elvett_mark.dart';
+import '../../components/meowpack_mark.dart';
 import '../../components/glass_chip.dart';
 import '../../components/glass_panel.dart';
 import '../../components/discovery_parts.dart';
@@ -170,13 +170,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _open(Application app, {String? heroTag}) {
     Navigator.of(context).push(
-      ElvettPageRoute(builder: (_) => DetailsScreen(applicationId: app.id, heroTag: heroTag, preview: app)),
+      MeowPackPageRoute(builder: (_) => DetailsScreen(applicationId: app.id, heroTag: heroTag, preview: app)),
     );
   }
 
   void _openList(String title, String section, {String subtitle = ''}) {
     Navigator.of(context).push(
-      ElvettPageRoute(
+      MeowPackPageRoute(
         builder: (_) => CatalogListScreen(title: title, subtitle: subtitle, section: section, type: _type),
       ),
     );
@@ -184,7 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _openCategory(AppCategory category) {
     Navigator.of(context).push(
-      ElvettPageRoute(
+      MeowPackPageRoute(
         builder: (_) => CatalogListScreen(
           title: category.name,
           subtitle: category.description,
@@ -247,7 +247,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         if (_has('editors_pick')) ..._row('editors_pick', "Editor's Picks", 'Craft and care picks', side, scale, grid: true),
                         if (_has('popular')) ..._row('popular', 'Popular Apps', 'Most rated', side, scale, grid: true),
                         if (_has('recommended')) ..._row('recommended', 'Recommended for You', 'From across the catalogue', side, scale, grid: true),
-                        if (_has('new')) ..._row('new', 'Recently Published', 'New on Elvett', side, scale),
+                        if (_has('new')) ..._row('new', 'Recently Published', 'New on MeowPack', side, scale),
                         if (_has('most_downloaded')) ...[
                           _headingSliver('most_downloaded', 'Most Downloaded', 'Ranked by downloads', side),
                           _rankedRow(side, scale),
@@ -284,7 +284,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ignoring: false,
           child: Container(
             height: extent,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.surface,
               boxShadow: [
                 BoxShadow(color: AppColors.stickyShadow, blurRadius: 16, offset: Offset(0, 6), spreadRadius: -6),
@@ -534,12 +534,12 @@ class _HomeScreenState extends State<HomeScreen> {
       valueListenable: _scrolled,
       builder: (context, scrolled, _) {
         return AnimatedContainer(
-          duration: reduced ? Duration.zero : const Duration(milliseconds: 200),
+          duration: reduced ? Duration.zero : Duration(milliseconds: 200),
           curve: AppMotion.ease,
           decoration: BoxDecoration(
             color: AppColors.surface,
             boxShadow: scrolled
-                ? const [
+                ? [
                     BoxShadow(color: AppColors.stickyShadow, blurRadius: 18, offset: Offset(0, 6), spreadRadius: -8),
                   ]
                 : const <BoxShadow>[],
@@ -555,7 +555,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       alignment: AlignmentDirectional.centerStart,
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: ElvettWordmark(size: 22),
+                        child: MeowPackWordmark(size: 22),
                       ),
                     ),
                   ),

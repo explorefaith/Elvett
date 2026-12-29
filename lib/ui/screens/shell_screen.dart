@@ -117,7 +117,7 @@ class _ShellScreenState extends State<ShellScreen> with SingleTickerProviderStat
             ),
           ],
           child: Text(
-            'Elvett only installs APKs whose checksum it has verified. Android needs your permission to install apps from Elvett. On the next screen, turn on “Allow from this source” and come back — installation continues automatically.',
+            'MeowPack only installs APKs whose checksum it has verified. Android needs your permission to install apps from MeowPack. On the next screen, turn on “Allow from this source” and come back — installation continues automatically.',
             style: AppText.sans(13, color: AppColors.textSecondary, height: 1.45),
           ),
         ),
@@ -223,14 +223,18 @@ class _ShellScreenState extends State<ShellScreen> with SingleTickerProviderStat
                 right: 0,
                 bottom: 0,
                 height: dockClearance(context) + 26,
-                child: const IgnorePointer(
+                child: IgnorePointer(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Color(0x00FFFFFF), Color(0xE6FFFFFF), AppColors.white],
-                        stops: [0, 0.28, 1],
+                        colors: [
+                          AppColors.background.withValues(alpha: 0),
+                          AppColors.background.withValues(alpha: 0.86),
+                          AppColors.background,
+                        ],
+                        stops: const [0, 0.28, 1],
                       ),
                     ),
                   ),

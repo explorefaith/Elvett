@@ -251,7 +251,7 @@ class ListingStats extends StatelessWidget {
               return Column(
                 children: [
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [stats[0], const _Divider(), stats[1]]),
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(vertical: 12),
                     child: Divider(height: 1, color: AppColors.lineSoft),
                   ),
@@ -310,7 +310,7 @@ class _Stat extends StatelessWidget {
             Container(
               width: 30,
               height: 30,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.brandSurface,
                 shape: BoxShape.circle,
               ),
@@ -346,7 +346,7 @@ class _Divider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.only(top: 4),
       child: SizedBox(
         width: 1,
@@ -377,7 +377,7 @@ class ListingDescription extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 9),
                     child: Icon(Icons.circle, size: 5, color: AppColors.brand),
                   ),
@@ -450,7 +450,7 @@ class FeatureList extends StatelessWidget {
             child: Column(
               children: [
                 for (var index = 0; index < features.length; index += 1) ...[
-                  if (index > 0) const Divider(height: 1, color: AppColors.lineSoft),
+                  if (index > 0) Divider(height: 1, color: AppColors.lineSoft),
                   _FeatureRow(text: features[index]),
                 ],
               ],
@@ -490,9 +490,9 @@ class _FeatureRow extends StatelessWidget {
           Container(
             width: 26,
             height: 26,
-            decoration: const BoxDecoration(color: AppColors.brandSurface, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: AppColors.brandSurface, shape: BoxShape.circle),
             alignment: Alignment.center,
-            child: const Icon(AppIcons.feature, size: 15, color: AppColors.brand),
+            child: Icon(AppIcons.feature, size: 15, color: AppColors.brand),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -819,7 +819,7 @@ class CompatibilityCard extends StatelessWidget {
               ),
             ),
           if (repo.isNotEmpty || (app.privacyPolicyUrl ?? '').isNotEmpty) ...[
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
               child: Divider(height: 1, color: AppColors.lineSoft),
             ),

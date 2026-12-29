@@ -1,69 +1,83 @@
 import 'package:flutter/material.dart';
 
-/// Elvett's single source of colour truth.
+/// MeowPack's single source of colour truth.
 ///
-/// The raw brand scale stays available under its original names; the semantic
-/// aliases below describe intent so components do not hard-code decorative
-/// colours or pick unrelated accents.
+/// Colours resolve from the active brightness so the app can switch between
+/// the sky-blue daytime palette and the navy night palette without every
+/// widget having to reach into [Theme]. [sync] is called by the root app
+/// whenever the platform brightness changes.
 class AppColors {
   const AppColors._();
 
-  // Brand scale -------------------------------------------------------------
+  static Brightness _brightness = Brightness.light;
+
+  static void sync(Brightness brightness) {
+    _brightness = brightness;
+  }
+
+  static bool get _dark => _brightness == Brightness.dark;
+
+  // Raw constants that should not flip with the theme ----------------------
   static const white = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF141414);
-  static const inkSoft = Color(0xFF3F3F46);
-  // Both muted steps pass WCAG AA (4.5:1) on white for normal-size text.
-  static const muted = Color(0xFF67676F);
-  static const faint = Color(0xFF74747C);
-  static const line = Color(0x1A141414);
-  static const lineSoft = Color(0x0F141414);
-  static const bronze = Color(0xFF9A6B43);
-  static const bronzeBright = Color(0xFFC08A60);
-  static const danger = Color(0xFFB3261E);
-  static const success = Color(0xFF3F6F52);
-  static const glassTint = Color(0xFFF0F4FA);
-  static const glassFill = Color(0xB8FFFFFF);
-  static const glassFillStrong = Color(0xD9FFFFFF);
-  static const glassRim = Color(0xFFFFFFFF);
-  static const shadow = Color(0x14000000);
-  static const shadowStrong = Color(0x24000000);
+  static const pink = Color(0xFFF7BFCE);
+  static const sky = Color(0xFFCFEEFF);
+  static const primaryBlue = Color(0xFF1F6FE0);
+  static const navy = Color(0xFF14245F);
+
+  // Brand scale -------------------------------------------------------------
+  static Color get ink => _dark ? const Color(0xFFF2F7FF) : const Color(0xFF14245F);
+  static Color get inkSoft => _dark ? const Color(0xFFD6E4FF) : const Color(0xFF2A3D78);
+  static Color get muted => _dark ? const Color(0xFFA9BDEC) : const Color(0xFF4E5F8F);
+  static Color get faint => _dark ? const Color(0xFF8FA5D9) : const Color(0xFF64739B);
+  static Color get line => _dark ? const Color(0x33FFFFFF) : const Color(0x2414245F);
+  static Color get lineSoft => _dark ? const Color(0x1FFFFFFF) : const Color(0x1214245F);
+  static Color get bronze => brand;
+  static Color get bronzeBright => brandBright;
+  static Color get danger => _dark ? const Color(0xFFFF8A80) : const Color(0xFFC0392B);
+  static Color get success => _dark ? const Color(0xFF6FD3A0) : const Color(0xFF1F7A4D);
+  static Color get glassTint => _dark ? const Color(0xFF1E3472) : const Color(0xFFEAF6FF);
+  static Color get glassFill => _dark ? const Color(0xCC1B2F6B) : const Color(0xD9FFFFFF);
+  static Color get glassFillStrong => _dark ? const Color(0xF21B2F6B) : const Color(0xF2FFFFFF);
+  static Color get glassRim => _dark ? const Color(0x40FFFFFF) : const Color(0xFFFFFFFF);
+  static Color get shadow => _dark ? const Color(0x52000000) : const Color(0x1A14245F);
+  static Color get shadowStrong => _dark ? const Color(0x66000000) : const Color(0x2914245F);
 
   // Semantic aliases --------------------------------------------------------
-  static const background = white;
-  static const surface = white;
-  static const surfaceMuted = Color(0xFFF6F7F9);
-  static const textPrimary = ink;
-  static const textSecondary = inkSoft;
-  static const textMuted = muted;
-  static const textFaint = faint;
-  static const border = line;
-  static const borderSubtle = lineSoft;
-  static const focus = ink;
-  static const focusRing = Color(0x308A5732);
-  static const brand = bronze;
-  static const brandBright = bronzeBright;
-  static const brandSurface = Color(0xFFF6EFE8);
+  static Color get background => _dark ? const Color(0xFF14245F) : const Color(0xFFCFEEFF);
+  static Color get surface => _dark ? const Color(0xFF1B2F6B) : const Color(0xFFFFFFFF);
+  static Color get surfaceMuted => _dark ? const Color(0xFF22397C) : const Color(0xFFEAF7FF);
+  static Color get textPrimary => ink;
+  static Color get textSecondary => inkSoft;
+  static Color get textMuted => muted;
+  static Color get textFaint => faint;
+  static Color get border => line;
+  static Color get borderSubtle => lineSoft;
+  static Color get focus => _dark ? const Color(0xFF7FB2FF) : primaryBlue;
+  static Color get focusRing => _dark ? const Color(0x6688BBFF) : const Color(0x591F6FE0);
+  static Color get brand => _dark ? const Color(0xFF5B9BFF) : primaryBlue;
+  static Color get brandBright => _dark ? const Color(0xFF8AB8FF) : const Color(0xFF3B86EF);
+  static Color get brandSurface => _dark ? const Color(0xFF24407F) : const Color(0xFFE4F1FF);
 
-  // Status colours and their tinted surfaces (all pass AA together) --------
-  static const successSurface = Color(0xFFE7F1EA);
-  static const errorSurface = Color(0xFFF8E7E4);
-  static const warning = Color(0xFF8A5A12);
-  static const warningSurface = Color(0xFFF7EDD8);
-  static const info = Color(0xFF1560C9);
-  static const infoSurface = Color(0xFFE4F1FF);
-  static const accent = Color(0xFF5D3BD8);
-  static const accentSurface = Color(0xFFEFE8FF);
-  static const neutral = Color(0xFF5B6472);
-  static const neutralSurface = Color(0xFFEEF1F5);
-  static const gameAccent = Color(0xFF9A4F20);
-  static const gameAccentSurface = Color(0xFFFFF1DF);
+  // Status colours and their tinted surfaces -------------------------------
+  static Color get successSurface => _dark ? const Color(0xFF1D3F46) : const Color(0xFFE1F4EA);
+  static Color get errorSurface => _dark ? const Color(0xFF4A2430) : const Color(0xFFFCE8E6);
+  static Color get warning => _dark ? const Color(0xFFFFC56E) : const Color(0xFF8A5A12);
+  static Color get warningSurface => _dark ? const Color(0xFF4A3A22) : const Color(0xFFFFF1D6);
+  static Color get info => _dark ? const Color(0xFF7FB2FF) : const Color(0xFF1A66D4);
+  static Color get infoSurface => _dark ? const Color(0xFF223E78) : const Color(0xFFE4F1FF);
+  static Color get accent => _dark ? const Color(0xFFF7BFCE) : const Color(0xFFA94063);
+  static Color get accentSurface => _dark ? const Color(0xFF4A315F) : const Color(0xFFFDE9EE);
+  static Color get neutral => _dark ? const Color(0xFFB7C6E8) : const Color(0xFF4E5F8F);
+  static Color get neutralSurface => _dark ? const Color(0xFF24386E) : const Color(0xFFE8F0FB);
+  static Color get gameAccent => _dark ? const Color(0xFFF7BFCE) : const Color(0xFFA94063);
+  static Color get gameAccentSurface => _dark ? const Color(0xFF4A315F) : const Color(0xFFFDE9EE);
 
   // Supporting fills and icon accents --------------------------------------
-  static const star = Color(0xFFB07418);
-  static const starEmpty = Color(0xFFD8DCE3);
-  static const skeletonBase = Color(0xFFE6EBF2);
-  static const skeletonHighlight = Color(0xFFF7F9FC);
-  static const stickyShadow = Color(0x12141414);
-  static const shadowSoft = Color(0x0F000000);
-  static const shadowMedium = Color(0x1F141414);
+  static Color get star => _dark ? const Color(0xFFFFD166) : const Color(0xFFD99A1E);
+  static Color get starEmpty => _dark ? const Color(0xFF3B528F) : const Color(0xFFC9D8EA);
+  static Color get skeletonBase => _dark ? const Color(0xFF22376F) : const Color(0xFFDCEBF8);
+  static Color get skeletonHighlight => _dark ? const Color(0xFF2B4488) : const Color(0xFFF3FAFF);
+  static Color get stickyShadow => _dark ? const Color(0x6614245F) : const Color(0x1F14245F);
+  static Color get shadowSoft => _dark ? const Color(0x40000000) : const Color(0x1214245F);
+  static Color get shadowMedium => _dark ? const Color(0x59000000) : const Color(0x1F14245F);
 }

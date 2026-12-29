@@ -130,7 +130,7 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
 
   void _open(Application app, {String? heroTag}) {
     Navigator.of(context).push(
-      ElvettPageRoute(builder: (_) => DetailsScreen(applicationId: app.id, heroTag: heroTag, preview: app)),
+      MeowPackPageRoute(builder: (_) => DetailsScreen(applicationId: app.id, heroTag: heroTag, preview: app)),
     );
   }
 
@@ -278,7 +278,7 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
                 ),
               ),
               if (_loadingMore)
-                const SliverToBoxAdapter(
+                SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.symmetric(vertical: 20),
                     child: Center(child: CircularProgressIndicator(color: AppColors.textPrimary)),
