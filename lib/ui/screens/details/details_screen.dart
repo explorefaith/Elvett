@@ -69,6 +69,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
   bool _installing = false;
   bool _saved = false;
   bool _showStickyAction = false;
+  bool _headerCollapsed = false;
   double _stickyThreshold = 0;
   String? _error;
   int? _installedVersionCode;
@@ -95,8 +96,17 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
   void _onScroll() {
     if (!_scroll.hasClients) return;
-    final show = _scroll.position.pixels > _stickyThreshold;
-    if (show != _showStickyAction && mounted) setState(() => _showStickyAction = show);
+    final pixels = _scroll.position.pixels;
+    final show = pixels > _stickyThreshold;
+    final headerExtent = math.max(0.0, ListingHeader.heightFor(context, app: _app) - kToolbarHeight);
+    final collapsed = pixels > headerExtent * 0.72;
+    if (!mounted) return;
+    if (show != _showStickyAction || collapsed != _headerCollapsed) {
+      setState(() {
+        _showStickyAction = show;
+        _headerCollapsed = collapsed;
+      });
+    }
   }
 
   void _onDownloadsChanged() {
@@ -462,8 +472,11 @@ class _DetailsScreenState extends State<DetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final app = _app;
-    final headerHeight = ListingHeader.heightFor(context);
-    _stickyThreshold = headerHeight + 110;
+    final headerHeight = ListingHeader.heightFor(context, app: app);
+    final side = contentGutter(context);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final edgeInset = math.max(side, (screenWidth - ListingHeader.maxWidth) / 2 + side);
+    _stickyThreshold = headerHeight + 150;
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: AmbientBackdrop(
@@ -480,41 +493,54 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   backgroundColor: AppColors.surface,
                   surfaceTintColor: Colors.transparent,
                   expandedHeight: headerHeight,
-                  leadingWidth: 64,
-                  leading: Center(
-                    child: GlassIconButton(
-                      icon: AppIcons.back,
-                      size: 40,
-                      tooltip: 'Back',
-                      onPressed: () => Navigator.of(context).maybePop(),
+                  toolbarHeight: kToolbarHeight,
+                  automaticallyImplyLeading: false,
+                  titleSpacing: 0,
+                  title: SizedBox(
+                    height: kToolbarHeight,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: edgeInset),
+                      child: Row(
+                        children: [
+                          GlassIconButton(
+                            icon: AppIcons.back,
+                            size: 40,
+                            tooltip: 'Back',
+                            onPressed: () => Navigator.of(context).maybePop(),
+                          ),
+                          const SizedBox(width: 10),
+                          if (_headerCollapsed && app != null)
+                            Expanded(
+                              child: Text(
+                                app.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppText.serif(screenWidth < 340 ? 15 : 17, weight: FontWeight.w600),
+                              ),
+                            )
+                          else
+                            const Spacer(),
+                          if (app != null) ...[
+                            GlassIconButton(
+                              icon: _saved ? AppIcons.bookmarked : AppIcons.bookmark,
+                              size: 40,
+                              tooltip: 'Save',
+                              onPressed: _toggleSaved,
+                            ),
+                            const SizedBox(width: 8),
+                            GlassIconButton(
+                              icon: AppIcons.share,
+                              size: 40,
+                              tooltip: 'Share',
+                              onPressed: _share,
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
-                  title: Text(
-                    app?.name ?? 'Details',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.serif(MediaQuery.sizeOf(context).width < 340 ? 15 : 17, weight: FontWeight.w600),
-                  ),
-                  actions: app == null
-                      ? null
-                      : [
-                          GlassIconButton(
-                            icon: _saved ? AppIcons.bookmarked : AppIcons.bookmark,
-                            size: 40,
-                            tooltip: 'Save',
-                            onPressed: _toggleSaved,
-                          ),
-                          const SizedBox(width: 8),
-                          GlassIconButton(
-                            icon: AppIcons.share,
-                            size: 40,
-                            tooltip: 'Share',
-                            onPressed: _share,
-                          ),
-                          const SizedBox(width: 16),
-                        ],
                   flexibleSpace: FlexibleSpaceBar(
-                    collapseMode: CollapseMode.parallax,
+                    collapseMode: CollapseMode.pin,
                     background: app == null
                         ? const ColoredBox(color: AppColors.glassTint)
                         : ListingHeader(app: app, heroTag: widget.heroTag),
@@ -724,7 +750,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
   Widget _sectionSliver(double side, String title, Widget child, {String? action, VoidCallback? onAction}) {
     return _sliverBox(
       Padding(
-        padding: EdgeInsets.fromLTRB(side, 26, side, 0),
+        padding: EdgeInsets.fromLTRB(side, AppSpacing.section, side, 0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -751,7 +777,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
     return [
       _sliverBox(
         Padding(
-          padding: EdgeInsets.fromLTRB(side, 16, side, 0),
+          padding: EdgeInsets.fromLTRB(side, 18, side, 0),
           // Only the install card follows download progress, so the rest of
           // the page is not rebuilt on every chunk.
           child: AnimatedBuilder(
@@ -762,7 +788,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
       ),
       _sliverBox(
         Padding(
-          padding: EdgeInsets.fromLTRB(side, 14, side, 0),
+          padding: EdgeInsets.fromLTRB(side, 12, side, 0),
           child: ListingStats(app: app),
         ),
       ),
@@ -776,7 +802,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
       if (_screenshots.isNotEmpty) ...[
         _sliverBox(
           Padding(
-            padding: EdgeInsets.fromLTRB(side, 26, side, 0),
+            padding: EdgeInsets.fromLTRB(side, AppSpacing.section, side, 0),
             child: const SectionHeader(title: 'Screenshots'),
           ),
         ),
@@ -797,7 +823,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   child: GestureDetector(
                     onTap: () => _showScreenshot(shot),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       child: SizedBox(
                         width: 280,
                         child: CachedNetworkImage(
@@ -901,7 +927,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
       if (_related.isNotEmpty) ...[
         _sliverBox(
           Padding(
-            padding: EdgeInsets.fromLTRB(side, 26, side, 0),
+            padding: EdgeInsets.fromLTRB(side, AppSpacing.section, side, 0),
             child: const SectionHeader(title: 'You might also like'),
           ),
         ),
@@ -933,7 +959,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
       if (_versions.isNotEmpty) ...[
         _sliverBox(
           Padding(
-            padding: EdgeInsets.fromLTRB(side, 26, side, 0),
+            padding: EdgeInsets.fromLTRB(side, AppSpacing.section, side, 0),
             child: const SectionHeader(title: 'Version history'),
           ),
         ),
@@ -961,10 +987,12 @@ class _DetailsScreenState extends State<DetailsScreen> {
     final installed = _installedVersionCode;
     final upToDate = installed != null && installed >= app.versionCode;
     final version = _latestVersion;
+    final completed = record != null && record.status == DownloadRecord.completed;
 
     Widget mainButton;
     Widget? secondary;
-    String subtitle;
+    String? subtitle;
+    List<Widget> meta = const [];
     double? progress;
 
     if (upToDate) {
@@ -972,6 +1000,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
       mainButton = GlassButton(
         text: 'Open',
         icon: const Icon(AppIcons.openExternal),
+        height: 50,
         onPressed: _installOrOpen,
       );
     } else if (record != null &&
@@ -984,12 +1013,13 @@ class _DetailsScreenState extends State<DetailsScreen> {
         text: record.status == DownloadRecord.queued
             ? 'Queued…'
             : 'Downloading… ${(record.progress * 100).clamp(0, 100).toStringAsFixed(0)}%',
+        height: 50,
         onPressed: null,
       );
       secondary = GlassButton(
         text: 'Pause',
         style: GlassButtonStyle.secondary,
-        height: 44,
+        height: 46,
         onPressed: () => _downloads.pause(record.id),
       );
     } else if (record != null && record.status == DownloadRecord.paused) {
@@ -998,12 +1028,13 @@ class _DetailsScreenState extends State<DetailsScreen> {
       mainButton = GlassButton(
         text: 'Resume download',
         icon: const Icon(AppIcons.play),
+        height: 50,
         onPressed: _installOrOpen,
       );
       secondary = GlassButton(
         text: 'Cancel',
         style: GlassButtonStyle.secondary,
-        height: 44,
+        height: 46,
         onPressed: () => _downloads.cancel(record.id),
       );
     } else if (record != null && record.status == DownloadRecord.failed) {
@@ -1011,78 +1042,93 @@ class _DetailsScreenState extends State<DetailsScreen> {
       mainButton = GlassButton(
         text: 'Try again',
         icon: const Icon(AppIcons.retry),
+        height: 50,
         onPressed: _installOrOpen,
       );
       secondary = GlassButton(
         text: 'Cancel',
         style: GlassButtonStyle.secondary,
-        height: 44,
+        height: 46,
         onPressed: () => _downloads.cancel(record.id),
       );
-    } else if (record != null && record.status == DownloadRecord.completed) {
+    } else if (completed) {
       final message = (record.message ?? '').trim();
       subtitle = 'Verified · ${formatSize(record.sizeBytes)} · ${message.isNotEmpty ? message : 'Ready to install'}';
       mainButton = GlassButton(
         text: 'Install APK',
         icon: const Icon(AppIcons.install),
+        height: 50,
         onPressed: _installOrOpen,
       );
     } else if (version == null) {
       subtitle = 'No verified APK release is available for this application yet.';
       mainButton = GlassButton(
         text: 'Not available yet',
+        height: 50,
         onPressed: null,
       );
     } else {
       final size = version.downloadSize > 0 ? version.downloadSize : app.downloadSize;
-      subtitle =
-          'Version ${version.versionName.isNotEmpty ? version.versionName : app.versionName} · ${formatSize(size)} · Android ${version.minSdk}+';
+      final versionName = version.versionName.isNotEmpty ? version.versionName : app.versionName;
+      meta = [
+        _MetaChip(icon: Icons.sell_outlined, label: 'v$versionName'),
+        _MetaChip(icon: Icons.sd_storage_outlined, label: formatSize(size)),
+        _MetaChip(icon: Icons.android_rounded, label: 'Android ${version.minSdk}+'),
+      ];
       mainButton = GlassButton(
         text: _installing ? 'Preparing…' : (installed != null ? 'Update' : 'Install'),
         icon: const Icon(AppIcons.download),
+        height: 50,
         onPressed: _installing ? null : _installOrOpen,
       );
     }
 
-    return GlassPanel(
-      padding: const EdgeInsets.all(16),
-      radius: 20,
+    return GlassCard(
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text('Install ${app.name}', style: AppText.serif(18, weight: FontWeight.w600)),
-              ),
-              if (record != null && record.status == DownloadRecord.completed)
-                LiquidGlass(
-                  radius: 10,
-                  tone: LiquidGlassTone.light,
-                  elevated: false,
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  child: Text(
-                    'Verified',
-                    style: AppText.caption(10, color: AppColors.success).copyWith(fontWeight: FontWeight.w700),
-                  ),
+                child: Text(
+                  'Install ${app.name}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.serif(18, weight: FontWeight.w600, height: 1.2),
                 ),
+              ),
+              if (completed) ...[
+                const SizedBox(width: 8),
+                const _VerifiedBadge(),
+              ],
             ],
           ),
-          const SizedBox(height: 4),
-          Text(subtitle, style: AppText.caption(12, color: AppColors.textMuted)),
-          if (progress != null) ...[
+          if (meta.isNotEmpty) ...[
             const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: meta),
+          ],
+          if (subtitle != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              subtitle,
+              style: AppText.sans(12.5, weight: FontWeight.w500, color: AppColors.textMuted, height: 1.45),
+            ),
+          ],
+          if (progress != null) ...[
+            const SizedBox(height: 14),
             GlassProgressBar(value: progress > 0 ? progress.clamp(0.0, 1.0) : null),
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           LayoutBuilder(
             builder: (context, constraints) {
-              final wide = constraints.maxWidth >= 480;
+              final wide = constraints.maxWidth >= 520;
               if (wide && secondary != null) {
                 return Row(
                   children: [
                     Expanded(child: mainButton),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 12),
                     Expanded(child: secondary),
                   ],
                 );
@@ -1090,7 +1136,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
               if (wide) {
                 return Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: SizedBox(width: math.min(340, constraints.maxWidth), child: mainButton),
+                  child: SizedBox(width: math.min(300, constraints.maxWidth), child: mainButton),
                 );
               }
               return Column(
@@ -1098,7 +1144,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 children: [
                   mainButton,
                   if (secondary != null) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     secondary,
                   ],
                 ],
@@ -1147,6 +1193,62 @@ class _DetailsScreenState extends State<DetailsScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _MetaChip extends StatelessWidget {
+  const _MetaChip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        border: Border.all(color: AppColors.lineSoft),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: AppColors.textMuted),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: AppText.sans(11.5, weight: FontWeight.w600, color: AppColors.textSecondary, height: 1.2),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _VerifiedBadge extends StatelessWidget {
+  const _VerifiedBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.successSurface,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(AppIcons.installed, size: 12, color: AppColors.success),
+          const SizedBox(width: 4),
+          Text(
+            'Verified',
+            style: AppText.caption(10, color: AppColors.success).copyWith(fontWeight: FontWeight.w700),
+          ),
+        ],
       ),
     );
   }

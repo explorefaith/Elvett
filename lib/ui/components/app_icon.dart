@@ -54,17 +54,16 @@ class AppIcon extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.92),
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(outerRadius),
-          border: Border.all(color: AppColors.glassRim.withValues(alpha: 0.95), width: 1),
+          border: Border.all(color: AppColors.lineSoft, width: 1),
           boxShadow: [
             BoxShadow(
-              color: AppColors.shadowMedium,
-              blurRadius: size * 0.18,
-              offset: Offset(0, size * 0.07),
-              spreadRadius: -size * 0.03,
+              color: AppColors.shadowSoft,
+              blurRadius: size * 0.14,
+              offset: Offset(0, size * 0.05),
+              spreadRadius: -size * 0.04,
             ),
-            const BoxShadow(color: AppColors.shadowSoft, blurRadius: 2, offset: Offset(0, 1)),
           ],
         ),
         alignment: Alignment.center,

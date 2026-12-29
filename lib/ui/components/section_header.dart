@@ -6,7 +6,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
-import 'liquid_glass.dart';
 import 'pressable.dart';
 
 class SectionHeader extends StatelessWidget {
@@ -19,7 +18,7 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -31,10 +30,10 @@ class SectionHeader extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.serif(22, weight: FontWeight.w600, color: AppColors.textPrimary),
+                  style: AppText.serif(21, weight: FontWeight.w600, color: AppColors.textPrimary, height: 1.15),
                 ),
                 if (subtitle != null) ...[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Text(
                     subtitle!,
                     maxLines: 1,
@@ -46,23 +45,25 @@ class SectionHeader extends StatelessWidget {
             ),
           ),
           if (action != null) ...[
-            const SizedBox(width: AppSpacing.xs),
+            const SizedBox(width: AppSpacing.sm),
             ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 132),
+              constraints: const BoxConstraints(maxWidth: 140),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerEnd,
                 child: Pressable(
                   onTap: onAction,
-                  child: LiquidGlass(
-                    radius: 16,
-                    tone: LiquidGlassTone.light,
-                    elevated: false,
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      border: Border.all(color: AppColors.border),
+                    ),
                     child: Text(
                       action!,
                       maxLines: 1,
-                      style: AppText.label(12, color: AppColors.textPrimary).copyWith(fontWeight: FontWeight.w600),
+                      style: AppText.label(12, color: AppColors.textPrimary).copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
@@ -80,10 +81,10 @@ class SectionHeader extends StatelessWidget {
 /// section headers so the sticky area never clips or overlaps content.
 double stickySectionHeaderExtent(BuildContext context, {bool hasSubtitle = true}) {
   final scale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
-  final titleHeight = 22 * scale * 1.08;
-  final subtitleHeight = hasSubtitle ? 2 + 12 * scale * 1.3 : 0.0;
+  final titleHeight = 21 * scale * 1.15;
+  final subtitleHeight = hasSubtitle ? 3 + 12 * scale * 1.3 : 0.0;
   final actionHeight = 12 * scale * 1.2 + 14;
-  return math.max(titleHeight + subtitleHeight, actionHeight) + 12;
+  return math.max(titleHeight + subtitleHeight, actionHeight) + 14;
 }
 
 /// A pinned section heading that stays under the status bar while its

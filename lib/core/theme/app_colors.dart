@@ -31,6 +31,7 @@ class AppColors {
   // Semantic aliases --------------------------------------------------------
   static const background = white;
   static const surface = white;
+  static const surfaceMuted = Color(0xFFF6F7F9);
   static const textPrimary = ink;
   static const textSecondary = inkSoft;
   static const textMuted = muted;

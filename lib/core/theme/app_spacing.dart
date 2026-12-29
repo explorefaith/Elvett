@@ -12,8 +12,11 @@ class AppSpacing {
   static const double lg = 24;
   static const double xl = 32;
 
+  /// Gap between major sections in a long reading page.
+  static const double section = 28;
+
   static const EdgeInsets pageGutter = EdgeInsets.symmetric(horizontal: md);
-  static const EdgeInsets cardPadding = EdgeInsets.all(md);
+  static const EdgeInsets cardPadding = EdgeInsets.all(18);
   static const EdgeInsets rowPadding = EdgeInsets.symmetric(vertical: sm);
 }
 

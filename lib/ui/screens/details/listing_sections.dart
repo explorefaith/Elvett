@@ -16,7 +16,6 @@ import '../../components/app_artwork.dart';
 import '../../components/app_icon.dart';
 import '../../components/glass_button.dart';
 import '../../components/glass_icon_button.dart';
-import '../../components/glass_panel.dart';
 import '../../components/liquid_glass.dart';
 import '../../components/pressable.dart';
 import '../../components/rating_summary.dart';
@@ -29,23 +28,74 @@ import '../../components/sample_badge.dart';
 /// figures, labelled when they are sample data.
 
 /// Artwork, icon, name and rating at the top of the page.
+///
+/// The header sits below the pinned toolbar so navigation actions never cover
+/// the repository cover or the application title. Its content shares the same
+/// centred reading column and gutter as every section below.
 class ListingHeader extends StatelessWidget {
   const ListingHeader({super.key, required this.app, this.heroTag});
 
-  /// Space below the cover for the icon, title and rating row. It grows with
-  /// the system text scale so a wrapped title never sits over the cover.
-  static double _titleBand(BuildContext context) {
-    final scale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
-    return 16 + math.max(76.0, 88.0 * scale);
+  /// Width of the centred reading column used by the details page.
+  static const double maxWidth = 860;
+
+  static const double _coverGap = 16;
+  static const double _bottomPadding = 12;
+
+  static double _contentWidth(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final column = math.min(width, maxWidth);
+    return math.max(0, column - contentGutter(context) * 2);
   }
 
-  /// Height the header needs to show the cover whole above the title band.
-  ///
-  /// GitHub's repository preview is 2:1, so the cover area follows half the
-  /// width (within sensible bounds) instead of cropping the image.
-  static double heightFor(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    return (width * 0.5).clamp(160.0, 260.0) + _titleBand(context);
+  /// Height of the cover card. GitHub's repository preview is 2:1, so the card
+  /// follows half the available content width and never crops the title.
+  static double coverHeightFor(BuildContext context) =>
+      (_contentWidth(context) * 0.5).clamp(140.0, 220.0);
+
+  static bool _compact(BuildContext context) => MediaQuery.sizeOf(context).width < 340;
+
+  static double _iconSize(BuildContext context) => _compact(context) ? 64 : 72;
+
+  static double _titleSize(BuildContext context) => _compact(context) ? 20 : 23;
+
+  static int _titleLines(BuildContext context, Application? app) {
+    if (app == null) return 2;
+    final available = _contentWidth(context) - _iconSize(context) - 14;
+    if (available <= 0) return 2;
+    final scale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
+    final painter = TextPainter(
+      text: TextSpan(
+        text: app.name,
+        style: AppText.serif(_titleSize(context), weight: FontWeight.w600, height: 1.12),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: TextScaler.linear(scale),
+      maxLines: 2,
+      ellipsis: '…',
+    )..layout(maxWidth: available);
+    final lines = painter.computeLineMetrics().length.clamp(1, 2);
+    painter.dispose();
+    return lines;
+  }
+
+  static double _infoBand(BuildContext context, Application? app) {
+    final scale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
+    final titleHeight = _titleLines(context, app) * _titleSize(context) * 1.12 * scale;
+    final developerHeight = 12.5 * 1.3 * scale;
+    final ratingHeight = math.max(16.0, 12 * 1.35 * scale);
+    final textHeight = titleHeight + 3 + developerHeight + 7 + ratingHeight;
+    return math.max(_iconSize(context), textHeight) + 8;
+  }
+
+  /// Height the app bar needs so the cover, icon, title and rating fit without
+  /// clipping at any text scale. Excludes the status-bar inset, which
+  /// [SliverAppBar] adds itself.
+  static double heightFor(BuildContext context, {Application? app}) {
+    return kToolbarHeight +
+        coverHeightFor(context) +
+        _coverGap +
+        _infoBand(context, app) +
+        _bottomPadding;
   }
 
   final Application app;
@@ -55,77 +105,95 @@ class ListingHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth.isFinite ? constraints.maxWidth : MediaQuery.sizeOf(context).width;
-        final total = constraints.maxHeight.isFinite ? constraints.maxHeight : heightFor(context);
-        final band = _titleBand(context);
-        final cover = math.max(0.0, math.min(width * 0.5, total - band));
-        final side = contentGutter(context);
-        final compact = width < 340;
-        final iconSize = compact ? 64.0 : 76.0;
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            const ColoredBox(color: AppColors.surface),
-            if (cover > 0)
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: cover,
-                child: AppArtwork(app: app, iconScale: 0.66),
-              ),
-            Align(
-              alignment: AlignmentDirectional.bottomStart,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(side, 0, side, 16),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    AppIcon(url: app.displayIcon, name: app.name, size: iconSize, radiusRatio: 0.24, heroTag: heroTag),
-                    SizedBox(width: compact ? 10 : 14),
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            app.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.serif(compact ? 20 : 22, weight: FontWeight.w600),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            app.developerName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.caption(12, color: AppColors.textMuted),
-                          ),
-                          const SizedBox(height: 7),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              if (app.hasRatings)
-                                RatingSummary(average: app.displayRating, count: app.displayRatingCount)
-                              else
-                                Text('No ratings yet', style: AppText.sans(12, color: AppColors.textPrimary)),
-                              if (app.hasDemoStats) const SampleBadge(dense: true),
-                            ],
-                          ),
-                        ],
-                      ),
+    final side = contentGutter(context);
+    final cover = coverHeightFor(context);
+    final compact = _compact(context);
+    final iconSize = _iconSize(context);
+    final top = MediaQuery.paddingOf(context).top;
+    return ColoredBox(
+      color: AppColors.surface,
+      child: Padding(
+        padding: EdgeInsets.only(top: top + kToolbarHeight),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: maxWidth),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(side, 0, side, _bottomPadding),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    height: cover,
+                    width: double.infinity,
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      color: AppColors.glassTint,
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      border: Border.all(color: AppColors.lineSoft),
                     ),
-                  ],
-                ),
+                    child: AppArtwork(app: app, iconScale: 0.5),
+                  ),
+                  const SizedBox(height: _coverGap),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AppIcon(
+                        url: app.displayIcon,
+                        name: app.name,
+                        size: iconSize,
+                        radiusRatio: 0.24,
+                        heroTag: heroTag,
+                      ),
+                      SizedBox(width: compact ? 10 : 14),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              app.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.serif(_titleSize(context), weight: FontWeight.w600, height: 1.12),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              app.developerName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.sans(12.5, weight: FontWeight.w500, color: AppColors.textMuted, height: 1.3),
+                            ),
+                            const SizedBox(height: 7),
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: app.hasRatings
+                                      ? RatingSummary(average: app.displayRating, count: app.displayRatingCount)
+                                      : Text(
+                                          'No ratings yet',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppText.sans(12, weight: FontWeight.w500, color: AppColors.textPrimary),
+                                        ),
+                                ),
+                                if (app.hasDemoStats) ...[
+                                  const SizedBox(width: 8),
+                                  const SampleBadge(dense: true),
+                                ],
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-          ],
-        );
-      },
+          ),
+        ),
+      ),
     );
   }
 }
@@ -158,16 +226,17 @@ class ListingStats extends StatelessWidget {
       _Stat(value: formatSize(app.downloadSize), caption: 'download size', icon: Icons.inventory_2_rounded),
     ];
     return GlassCard(
-      padding: const EdgeInsets.fromLTRB(8, 14, 8, 12),
+      padding: const EdgeInsets.fromLTRB(10, 16, 10, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           LayoutBuilder(
             builder: (context, constraints) {
               final scale = MediaQuery.textScalerOf(context).scale(1.0);
-              final compact = constraints.maxWidth < 330 || scale > 1.35;
+              final compact = constraints.maxWidth < 300 || scale > 1.35;
               if (!compact) {
                 return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     stats[0],
                     const _Divider(),
@@ -181,33 +250,38 @@ class ListingStats extends StatelessWidget {
               }
               return Column(
                 children: [
-                  Row(children: [stats[0], const _Divider(), stats[1]]),
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [stats[0], const _Divider(), stats[1]]),
                   const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 10),
+                    padding: EdgeInsets.symmetric(vertical: 12),
                     child: Divider(height: 1, color: AppColors.lineSoft),
                   ),
-                  Row(children: [stats[2], const _Divider(), stats[3]]),
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [stats[2], const _Divider(), stats[3]]),
                 ],
               );
             },
           ),
           if (app.hasDemoStats) ...[
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Padding(
-                  padding: EdgeInsetsDirectional.only(start: 6, top: 1),
-                  child: SampleBadge(label: 'Sample data'),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'These figures are illustrative preview data, not real user activity.',
-                    style: AppText.sans(11.5, weight: FontWeight.w500, color: AppColors.textMuted, height: 1.4),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+              decoration: BoxDecoration(
+                color: AppColors.brandSurface.withValues(alpha: 0.6),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                border: Border.all(color: AppColors.brand.withValues(alpha: 0.12)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SampleBadge(label: 'Sample data'),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      'These figures are illustrative preview data, not real user activity.',
+                      style: AppText.sans(11.5, weight: FontWeight.w500, color: AppColors.textSecondary, height: 1.4),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ],
@@ -229,20 +303,30 @@ class _Stat extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: AppColors.brand),
-            const SizedBox(height: 5),
+            Container(
+              width: 30,
+              height: 30,
+              decoration: const BoxDecoration(
+                color: AppColors.brandSurface,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Icon(icon, size: 15, color: AppColors.brand),
+            ),
+            const SizedBox(height: 8),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
                 value,
                 maxLines: 1,
-                style: AppText.serif(19, weight: FontWeight.w600),
+                style: AppText.serif(20, weight: FontWeight.w600, height: 1.1),
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 3),
             Text(
               caption,
               maxLines: 2,
@@ -262,7 +346,14 @@ class _Divider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(width: 1, height: 40, color: AppColors.line);
+    return const Padding(
+      padding: EdgeInsets.only(top: 4),
+      child: SizedBox(
+        width: 1,
+        height: 48,
+        child: ColoredBox(color: AppColors.lineSoft),
+      ),
+    );
   }
 }
 
@@ -279,7 +370,7 @@ class ListingDescription extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (var index = 0; index < blocks.length; index += 1) ...[
-          if (index > 0) const SizedBox(height: 10),
+          if (index > 0) const SizedBox(height: 12),
           if (blocks[index].isBullet)
             Padding(
               padding: const EdgeInsetsDirectional.only(start: AppSpacing.xxs),
@@ -287,14 +378,14 @@ class ListingDescription extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Padding(
-                    padding: EdgeInsets.only(top: 7),
+                    padding: EdgeInsets.only(top: 9),
                     child: Icon(Icons.circle, size: 5, color: AppColors.brand),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 11),
                   Expanded(
                     child: Text(
                       blocks[index].text,
-                      style: AppText.sans(13.5, color: AppColors.textSecondary, height: 1.5),
+                      style: AppText.sans(14, color: AppColors.textSecondary, height: 1.6),
                     ),
                   ),
                 ],
@@ -303,7 +394,7 @@ class ListingDescription extends StatelessWidget {
           else
             Text(
               blocks[index].text,
-              style: AppText.sans(14, color: AppColors.textSecondary, height: 1.55),
+              style: AppText.sans(14.5, color: AppColors.textSecondary, height: 1.62),
             ),
         ],
       ],
@@ -350,32 +441,69 @@ class FeatureList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Column(
-        children: [
-          for (var index = 0; index < features.length; index += 1) ...[
-            if (index > 0) const Divider(height: 1, color: AppColors.lineSoft),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 9),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 1.5),
-                    child: Icon(AppIcons.feature, size: 16, color: AppColors.brand),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      features[index],
-                      style: AppText.sans(13.5, color: AppColors.ink, height: 1.45),
-                    ),
-                  ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final twoColumn = constraints.maxWidth >= 560;
+        if (!twoColumn) {
+          return GlassCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Column(
+              children: [
+                for (var index = 0; index < features.length; index += 1) ...[
+                  if (index > 0) const Divider(height: 1, color: AppColors.lineSoft),
+                  _FeatureRow(text: features[index]),
                 ],
+              ],
+            ),
+          );
+        }
+        const gap = 16.0;
+        final cardWidth = (constraints.maxWidth - AppSpacing.cardPadding.horizontal - gap) / 2;
+        return GlassCard(
+          child: Wrap(
+            spacing: gap,
+            runSpacing: 14,
+            children: [
+              for (final feature in features)
+                SizedBox(width: math.max(0, cardWidth), child: _FeatureRow(text: feature, padded: false)),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _FeatureRow extends StatelessWidget {
+  const _FeatureRow({required this.text, this.padded = true});
+
+  final String text;
+  final bool padded;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: padded ? 11 : 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 26,
+            height: 26,
+            decoration: const BoxDecoration(color: AppColors.brandSurface, shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: const Icon(AppIcons.feature, size: 15, color: AppColors.brand),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text(
+                text,
+                style: AppText.sans(13.5, color: AppColors.ink, height: 1.45),
               ),
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -843,7 +971,11 @@ class _PermissionsRowState extends State<_PermissionsRow> {
   }
 }
 
-/// A liquid-glass card for listing details.
+/// A refined, quiet card for listing details.
+///
+/// The page already sits on white, so these surfaces use a hairline border and
+/// one soft shadow instead of the heavier liquid-glass gradient. That keeps
+/// the reading sections calm and consistent with each other.
 class GlassCard extends StatelessWidget {
   const GlassCard({super.key, required this.child, this.padding = AppSpacing.cardPadding});
 
@@ -852,7 +984,22 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassPanel(padding: padding, radius: AppRadius.lg, child: child);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.lineSoft),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A141414),
+            blurRadius: 18,
+            offset: Offset(0, 8),
+            spreadRadius: -8,
+          ),
+        ],
+      ),
+      child: Padding(padding: padding, child: child),
+    );
   }
 }
 

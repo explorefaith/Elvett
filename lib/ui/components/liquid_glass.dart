@@ -143,10 +143,10 @@ class LiquidGlass extends StatelessWidget {
           caustic: [Color(0x66DDE7F5), Color(0x1ADDE7F5), Color(0x00FFFFFF)],
           rim: [Color(0xFFFFFFFF), Color(0xB3FFFFFF), Color(0x33141414)],
           shadow: [
-            BoxShadow(color: Color(0x1F141414), blurRadius: 28, offset: Offset(0, 14), spreadRadius: -6),
-            BoxShadow(color: Color(0x12000000), blurRadius: 6, offset: Offset(0, 2)),
+            BoxShadow(color: Color(0x14141414), blurRadius: 22, offset: Offset(0, 10), spreadRadius: -8),
+            BoxShadow(color: Color(0x0A000000), blurRadius: 4, offset: Offset(0, 1)),
           ],
-          border: Color(0x1F141414),
+          border: Color(0x17141414),
         );
       case LiquidGlassTone.dark:
         return const _GlassPalette(
@@ -182,10 +182,10 @@ class LiquidGlass extends StatelessWidget {
           caustic: [Color(0x59DCE6F5), Color(0x14DCE6F5), Color(0x00FFFFFF)],
           rim: [Color(0xFFFFFFFF), Color(0x99FFFFFF), Color(0x2E141414)],
           shadow: [
-            BoxShadow(color: Color(0x1A141414), blurRadius: 22, offset: Offset(0, 12), spreadRadius: -6),
-            BoxShadow(color: Color(0x0F000000), blurRadius: 5, offset: Offset(0, 1)),
+            BoxShadow(color: Color(0x11141414), blurRadius: 18, offset: Offset(0, 8), spreadRadius: -8),
+            BoxShadow(color: Color(0x0A000000), blurRadius: 4, offset: Offset(0, 1)),
           ],
-          border: Color(0x1F141414),
+          border: Color(0x17141414),
         );
     }
   }

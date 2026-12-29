@@ -794,46 +794,51 @@ class _WebToApkScreenState extends State<WebToApkScreen> {
 
   Widget _header(BuildContext context, double side) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: Row(
-        children: [
-          GlassIconButton(
-            icon: AppIcons.back,
-            tooltip: 'Back',
-            onPressed: () => Navigator.of(context).maybePop(),
+      padding: EdgeInsets.fromLTRB(side, 4, side, 8),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Row(
+            children: [
+              GlassIconButton(
+                icon: AppIcons.back,
+                tooltip: 'Back',
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Web-to-APK Studio', style: AppText.serif(20, weight: FontWeight.w600)),
+                    if (_developer != null)
+                      Text(
+                        _developer!.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.caption(11.5, color: AppColors.textMuted),
+                      ),
+                  ],
+                ),
+              ),
+              if (_developer != null && _phase != _Phase.history)
+                GlassIconButton(
+                  icon: AppIcons.history,
+                  tooltip: 'Build history',
+                  onPressed: () {
+                    setState(() => _phase = _Phase.history);
+                    unawaited(_loadHistory());
+                  },
+                ),
+              if (_developer != null && _phase == _Phase.history)
+                GlassIconButton(
+                  icon: AppIcons.close,
+                  tooltip: 'Back to studio',
+                  onPressed: () => setState(() => _phase = _Phase.upload),
+                ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Web-to-APK Studio', style: AppText.serif(20, weight: FontWeight.w600)),
-                if (_developer != null)
-                  Text(
-                    _developer!.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.caption(11.5, color: AppColors.textMuted),
-                  ),
-              ],
-            ),
-          ),
-          if (_developer != null && _phase != _Phase.history)
-            GlassIconButton(
-              icon: AppIcons.history,
-              tooltip: 'Build history',
-              onPressed: () {
-                setState(() => _phase = _Phase.history);
-                unawaited(_loadHistory());
-              },
-            ),
-          if (_developer != null && _phase == _Phase.history)
-            GlassIconButton(
-              icon: AppIcons.close,
-              tooltip: 'Back to studio',
-              onPressed: () => setState(() => _phase = _Phase.upload),
-            ),
-        ],
+        ),
       ),
     );
   }
