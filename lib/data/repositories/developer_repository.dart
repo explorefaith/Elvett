@@ -57,6 +57,17 @@ class DeveloperRepository {
         'avatar_url': avatarUrl,
       }, onConflict: 'user_id');
       return null;
+    } on PostgrestException catch (error) {
+      if (error.code == '23505') {
+        final message = error.message.toLowerCase();
+        if (message.contains('slug')) return 'That storefront address is already taken. Choose another.';
+        if (message.contains('github')) return 'That GitHub username is already connected to another developer account.';
+        return 'That developer account already exists. Refresh to load it.';
+      }
+      if (error.code == '23514') return 'One of the details is not accepted. Check each field and try again.';
+      if (error.code == '42501') return 'Your session does not allow that change. Sign out and sign in again.';
+      if (error.message.isNotEmpty) return error.message;
+      return 'Could not save developer profile.';
     } catch (_) {
       return 'Could not save developer profile.';
     }

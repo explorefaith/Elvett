@@ -25,6 +25,7 @@ import '../../components/skeleton.dart';
 import '../../components/sticky_header.dart';
 import '../auth/auth_screen.dart';
 import '../details/details_screen.dart';
+import '../web_to_apk/web_to_apk_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -101,6 +102,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!mounted) return;
     setState(() {});
     await _loadSaved();
+  }
+
+  Future<void> _openWebToApkStudio() async {
+    if (!_auth.isSignedIn) {
+      await Navigator.of(context).push(ElvettPageRoute(builder: (_) => const AuthScreen()));
+      if (!mounted || !_auth.isSignedIn) return;
+    }
+    await Navigator.of(context).push(ElvettPageRoute(builder: (_) => const WebToApkScreen()));
   }
 
   Future<void> _editProfile() async {
@@ -321,6 +330,51 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ],
                       ),
                     ),
+                  const SizedBox(height: AppSpacing.md),
+                  GlassPanel(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 46,
+                              height: 46,
+                              decoration: BoxDecoration(
+                                color: AppColors.brandSurface,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              alignment: Alignment.center,
+                              child: const Icon(AppIcons.studio, color: AppColors.brand, size: 23),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Web-to-APK Studio', style: AppText.serif(17, weight: FontWeight.w600)),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Turn a ZIP project into a signed Android APK, right inside Elvett.',
+                                    style: AppText.caption(11.5, color: AppColors.textMuted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        GlassButton(
+                          text: 'Open Web-to-APK Studio',
+                          icon: const Icon(AppIcons.studio),
+                          style: GlassButtonStyle.secondary,
+                          height: 44,
+                          onPressed: _openWebToApkStudio,
+                        ),
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.lg),
                   SectionHeader(
                     title: 'Saved for later',

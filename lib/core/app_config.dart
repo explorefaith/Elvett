@@ -16,6 +16,14 @@ class AppConfig {
     'PORTAL_API_URL',
     defaultValue: 'https://elvett.vercel.app/api/developer',
   );
+  static const studioApiUrl = String.fromEnvironment(
+    'STUDIO_API_URL',
+    defaultValue: 'https://elvett.vercel.app/api/studio',
+  );
+  static const portalWebUrl = String.fromEnvironment(
+    'PORTAL_WEB_URL',
+    defaultValue: 'https://elvett.vercel.app',
+  );
 
   static bool get isConfigured =>
       supabaseUrl.startsWith('https://') &&

@@ -18,6 +18,10 @@ dependencies:
   path: ^1.9.1
   url_launcher: ^6.3.3
   cached_network_image: ^4.1.2
+  file_picker: ^13.6.3
+  image_picker: ^1.2.4
+  image: ^4.15.1
+  archive: ^4.8.3
 
 dev_dependencies:
   flutter_test:

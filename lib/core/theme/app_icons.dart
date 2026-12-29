@@ -34,6 +34,10 @@ class AppIcons {
   static const retry = Icons.refresh_rounded;
   static const install = Icons.install_mobile_rounded;
   static const download = Icons.download_rounded;
+  static const upload = Icons.upload_file_rounded;
+  static const history = Icons.history_rounded;
+  static const studio = Icons.android_rounded;
+  static const layers = Icons.layers_outlined;
 
   // Status / metadata
   static const installed = Icons.verified_rounded;
