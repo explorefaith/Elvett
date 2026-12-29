@@ -78,13 +78,15 @@ export async function runGradleBuild({ androidDir, timeoutMs, logger, onStage })
     );
   }
   if (result.code !== 0) {
-    const tail = (result.stderr || result.stdout)
+    const combined = `${result.stdout}\n${result.stderr}`
       .split(/\r?\n/)
-      .filter((line) => line.trim())
-      .slice(-12)
-      .join('\n')
-      .slice(-1200);
-    throw new BuildError(`Gradle build failed. ${tail || 'Check the build logs for details.'}`, { stage: 'building' });
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('at java.base/') && !line.startsWith('at org.gradle.'));
+    const tail = combined.slice(-35).join('\n').slice(-3500);
+    throw new BuildError(
+      `Gradle build failed (exit ${result.code}${result.timedOut ? ', timed out' : ''}). ${tail || 'Check the build logs for details.'}`,
+      { stage: 'building' },
+    );
   }
 
   const outputs = await findApkOutputs(androidDir);
