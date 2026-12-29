@@ -103,6 +103,28 @@ node src/cli.mjs \
 `statusBarVisible`, `navBarBehavior` (`visible|hidden|immersive`),
 `internetPermission`, `keepScreenAwake`, `showSplash`.
 
+## Hosted runner on GitHub Actions (Elvett production)
+
+Elvett's production builds run on GitHub Actions using
+`.github/workflows/apk-worker.yml`:
+
+* `web/api/studio.ts` queues a job and sends a `repository_dispatch`
+  (`apk-build-queued`) event to GitHub using `GITHUB_WORKER_TOKEN` (set in
+  Vercel production env).
+* The workflow starts an Ubuntu runner with JDK 17, Android SDK platform 35,
+  build-tools 35 and Node 22, restores the Gradle cache, then runs the worker
+  with `WORKER_DRAIN=1` so it drains queued jobs and exits.
+* A `*/5 * * * *` schedule is kept as a fallback if a dispatch is ever missed.
+* Required repository secrets:
+  `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+  `ELVETT_APK_KEYSTORE_BASE64`, `ELVETT_APK_KEYSTORE_PASSWORD`,
+  `ELVETT_APK_KEY_ALIAS`, `ELVETT_APK_KEY_PASSWORD`.
+* The production keystore is kept outside the repository; do not lose it or
+  previously published apps cannot receive upgrades.
+
+No inbound ports are needed for this runner. The optional `PORT` health server
+(`GET /health`) is only for container hosts such as Render.
+
 ## Docker
 
 ```bash
