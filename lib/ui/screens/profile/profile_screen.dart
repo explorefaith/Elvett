@@ -42,7 +42,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   List<Application> _saved = [];
   bool _loadingSaved = false;
   bool _signingOut = false;
-  String _versionName = '0.6.4';
+  String _versionName = '0.6.5';
   String _downloadsSummary = '';
 
   @override
