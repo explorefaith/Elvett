@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">__APP_NAME__</string>
+    <string name="nav_bar_behavior">__NAV_BAR_BEHAVIOR__</string>
+    <string name="entry_path">__ENTRY_PATH__</string>
+</resources>

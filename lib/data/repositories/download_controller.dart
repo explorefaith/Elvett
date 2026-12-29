@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
+import '../../core/app_config.dart';
 import '../../core/native_bridge.dart';
 import '../../core/utils/haptics.dart';
 
@@ -41,6 +42,13 @@ class DownloadController extends ChangeNotifier {
     'github-releases.githubusercontent.com',
   };
 
+  // Releases built by the Web-to-APK Studio are stored in the Elvett Supabase
+  // storage bucket. Only that project's storage host is added to the allowlist.
+  static final Set<String> _trustedHosts = {
+    ...allowedHosts,
+    if (AppConfig.isConfigured) Uri.parse(AppConfig.supabaseUrl).host,
+  };
+
   final List<DownloadRecord> _records = [];
   final Map<String, _Task> _tasks = {};
 
@@ -48,7 +56,7 @@ class DownloadController extends ChangeNotifier {
   int get activeCount => _records.where((r) => r.isActive).length;
 
   static bool isAllowedHost(String host) =>
-      allowedHosts.contains(host.toLowerCase());
+      _trustedHosts.contains(host.toLowerCase());
 
   Future<void> load() async {
     final raw = _prefs.getString(_storageKey);

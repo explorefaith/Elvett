@@ -81,6 +81,26 @@ type CategoryRow = {
   app_type: 'app' | 'game';
 };
 
+type BuildJobRow = {
+  id: string;
+  developer_id: string;
+  user_id: string;
+  project_name: string;
+  icon_path: string | null;
+  status: string;
+  artifact_path: string | null;
+  artifact_size: number | null;
+  artifact_sha256: string | null;
+  config: Record<string, unknown> | null;
+  result: Record<string, unknown> | null;
+  apk_package: string | null;
+  apk_version_name: string | null;
+  apk_version_code: number | null;
+  apk_min_sdk: number | null;
+  apk_target_sdk: number | null;
+  apk_permissions: string[] | null;
+};
+
 class ApiError extends Error {
   status: number;
   errors?: string[];
@@ -182,6 +202,17 @@ async function ensureAssetBucket(admin: SupabaseClient): Promise<void> {
     public: true,
     fileSizeLimit: 5 * 1024 * 1024,
     allowedMimeTypes: ['image/png', 'image/jpeg', 'image/webp'],
+  });
+}
+
+async function ensureReleasesBucket(admin: SupabaseClient): Promise<void> {
+  const { data, error } = await admin.storage.getBucket('app-releases');
+  if (data && !error) return;
+  if (error && !isMissingBucket(error)) return;
+  await admin.storage.createBucket('app-releases', {
+    public: true,
+    fileSizeLimit: 100 * 1024 * 1024,
+    allowedMimeTypes: ['application/vnd.android.package-archive'],
   });
 }
 
@@ -1102,6 +1133,302 @@ async function syncRelease(ctx: Context, body: ApiBody): Promise<Record<string, 
   }
 }
 
+async function downloadBuildIcon(
+  admin: SupabaseClient,
+  build: BuildJobRow,
+): Promise<IconData | null> {
+  if (!build.icon_path) return null;
+  try {
+    const { data, error } = await admin.storage.from('apk-build-uploads').download(build.icon_path);
+    if (error || !data) return null;
+    const buffer = Buffer.from(await data.arrayBuffer());
+    if (!buffer.length || buffer.length > 2 * 1024 * 1024) return null;
+    const sniffed = sniffImage(buffer);
+    return sniffed ? { buffer, ...sniffed } : null;
+  } catch {
+    return null;
+  }
+}
+
+async function publishBuild(ctx: Context, body: ApiBody): Promise<Record<string, unknown>> {
+  const developer = await requireDeveloper(ctx.admin, ctx.user.id);
+  const buildId = uuid(body.build_id, 'Build');
+  const buildResult = await ctx.admin.from('apk_build_jobs').select('*').eq('id', buildId).maybeSingle();
+  if (buildResult.error) throw new ApiError(500, `Could not load that build. ${buildResult.error.message}`);
+  if (!buildResult.data) fail('That build was not found.', 404);
+  const build = buildResult.data as BuildJobRow;
+  if (build.developer_id !== developer.id || build.user_id !== ctx.user.id) {
+    fail('You do not have access to that build.', 403);
+  }
+  if (build.status !== 'succeeded' || !build.artifact_path || !build.artifact_sha256) {
+    fail('Only a finished build with a verified APK can be published.', 409);
+  }
+
+  const jobResult = await ctx.admin
+    .from('publishing_jobs')
+    .insert({
+      developer_id: developer.id,
+      user_id: ctx.user.id,
+      release_url: `web-to-apk:${build.id}`,
+      status: 'processing',
+      validation_details: { stage: 'metadata', source: 'web-to-apk', build_id: build.id },
+    })
+    .select('id')
+    .single();
+  if (jobResult.error || !jobResult.data) {
+    throw new ApiError(500, `Could not start a publishing job. ${jobResult.error?.message ?? ''}`.trim());
+  }
+  const jobId = String(jobResult.data.id);
+  let stage = 'metadata';
+  let createdAppId: string | null = null;
+  let publicArtifactPath: string | null = null;
+
+  try {
+    const name = requiredText(body.name, 'App name', 2, 80);
+    const shortDescription = requiredText(body.short_description, 'Short description', 10, 160);
+    const description = requiredText(body.description, 'Full description', 20, 8000);
+    const appType = text(body.app_type);
+    if (appType !== 'app' && appType !== 'game') fail('Choose whether this is an app or a game.');
+    const category = await resolveCategory(ctx.admin, text(body.category_slug));
+    if (category.app_type !== appType) {
+      fail(`The ${category.name} category is for ${category.app_type === 'game' ? 'games' : 'apps'}. Pick a matching category or type.`);
+    }
+    const privacyPolicyUrl = httpsUrl(body.privacy_policy_url, 'Privacy policy link', true);
+    const websiteUrl = httpsUrl(body.website_url, 'Website link', false);
+    const featureGraphicUrl = httpsUrl(body.feature_graphic_url, 'Feature graphic link', false);
+    const requestedIconUrl = httpsUrl(body.icon_url, 'Icon link', false);
+    const featuredDescription = optionalText(body.featured_description, 'Featured line', 240);
+    const releaseNotes = optionalText(body.release_notes, 'Release notes', 4000);
+    const screenshotUrls = arrayValue(body.screenshot_urls)
+      .map((value, index) => httpsUrl(value, `Screenshot ${index + 1}`, true))
+      .filter((value): value is string => Boolean(value));
+    if (screenshotUrls.length > MAX_SCREENSHOTS) fail(`Add up to ${MAX_SCREENSHOTS} screenshots.`);
+    const tagSlugs = arrayValue(body.tags)
+      .map((value) => text(value).toLowerCase())
+      .filter((value) => value.length > 0 && value.length <= 48)
+      .slice(0, 10);
+
+    stage = 'artifact';
+    const artifactDownload = await ctx.admin.storage.from('apk-build-artifacts').download(build.artifact_path);
+    if (artifactDownload.error || !artifactDownload.data) {
+      fail(`Could not read the built APK. ${artifactDownload.error?.message ?? ''}`.trim(), 500);
+    }
+    const buffer = Buffer.from(await artifactDownload.data.arrayBuffer());
+    if (!buffer.length) fail('The stored APK artifact is empty.');
+    if (buffer.length > MAX_APK_BYTES) {
+      fail(`The APK is larger than ${MAX_APK_BYTES / 1048576} MB.`);
+    }
+    const sha256 = createHash('sha256').update(buffer).digest('hex');
+    if (sha256.toLowerCase() !== build.artifact_sha256.toLowerCase()) {
+      fail('The stored APK failed its integrity check. Rebuild the project before publishing.', 500);
+    }
+
+    const tempFile = join(tmpdir(), `elvett-build-${randomUUID()}.apk`);
+    let parsed: Awaited<ReturnType<AppInfoParser['parse']>>;
+    try {
+      await writeFile(tempFile, buffer);
+      parsed = await new AppInfoParser(tempFile).parse();
+    } catch {
+      fail('The stored APK could not be read. Rebuild the project and try again.');
+    } finally {
+      await unlink(tempFile).catch(() => undefined);
+    }
+
+    const packageName = text(parsed.package);
+    if (!PACKAGE_NAME.test(packageName) || packageName !== text(build.apk_package)) {
+      fail('The stored APK package does not match the build record. Rebuild the project.', 500);
+    }
+    const versionName = text(parsed.versionName);
+    if (!versionName || versionName.length > 64 || versionName !== text(build.apk_version_name)) {
+      fail('The stored APK version does not match the build record. Rebuild the project.', 500);
+    }
+    const versionCode = Number(parsed.versionCode);
+    if (!Number.isInteger(versionCode) || versionCode <= 0 || versionCode !== Number(build.apk_version_code)) {
+      fail('The stored APK version code does not match the build record. Rebuild the project.', 500);
+    }
+    const minSdk = Number(parsed.usesSdk?.minSdkVersion ?? build.apk_min_sdk ?? 0);
+    if (!Number.isInteger(minSdk) || minSdk < 21 || minSdk > 100) {
+      fail('The APK minimum Android version (minSdk) must be between 21 and 100.');
+    }
+    const targetSdkRaw = Number(parsed.usesSdk?.targetSdkVersion ?? build.apk_target_sdk ?? 0);
+    const targetSdk = Number.isInteger(targetSdkRaw) && targetSdkRaw >= minSdk && targetSdkRaw <= 100 ? targetSdkRaw : null;
+    const permissions = Array.from(
+      new Set(
+        (parsed.usesPermissions ?? [])
+          .map((item) => text(item?.name))
+          .filter((item) => item.length > 0 && item.length <= 120),
+      ),
+    ).slice(0, 120);
+
+    stage = 'duplicates';
+    const { data: existingPackage } = await ctx.admin
+      .from('applications')
+      .select('id, name')
+      .eq('package_name', packageName)
+      .maybeSingle();
+    if (existingPackage) {
+      fail(`${packageName} is already listed as "${existingPackage.name}". Use Sync release on that listing for a newer version, or choose a new package name.`, 409);
+    }
+
+    stage = 'release';
+    await ensureReleasesBucket(ctx.admin);
+    const zipInfo = await extractFromZip(buffer);
+    const iconData = (await downloadBuildIcon(ctx.admin, build)) ?? iconFromDataUrl(parsed.icon) ?? zipInfo.icon;
+    const iconUrl = requestedIconUrl ?? (await storeIcon(ctx.admin, developer.id, packageName, iconData));
+
+    const assetName = `${packageName}-${versionName}.apk`;
+    publicArtifactPath = `${developer.id}/${packageName}/${Date.now()}-${versionName.replace(/[^A-Za-z0-9._-]/g, '_')}.apk`;
+    const upload = await ctx.admin.storage.from('app-releases').upload(publicArtifactPath, buffer, {
+      contentType: 'application/vnd.android.package-archive',
+      cacheControl: '31536000',
+      upsert: false,
+    });
+    if (upload.error) {
+      throw new ApiError(500, `Could not store the public APK download. ${upload.error.message}`);
+    }
+    const apkDownloadUrl = ctx.admin.storage.from('app-releases').getPublicUrl(publicArtifactPath).data.publicUrl;
+    const normalizedReleaseNotes =
+      releaseNotes ?? `Built from ${build.project_name} with the Elvett Web-to-APK Studio.`;
+
+    stage = 'publish';
+    const slug = await uniqueSlug(ctx.admin, name);
+    const nowIso = new Date().toISOString();
+    const appInsert = await ctx.admin
+      .from('applications')
+      .insert({
+        developer_id: developer.id,
+        category_id: category.id,
+        name,
+        slug,
+        package_name: packageName,
+        short_description: shortDescription,
+        description,
+        featured_description: featuredDescription,
+        app_type: appType,
+        icon_url: iconUrl,
+        feature_graphic_url: featureGraphicUrl,
+        privacy_policy_url: privacyPolicyUrl,
+        website_url: websiteUrl,
+        status: 'published',
+        version_name: versionName,
+        version_code: versionCode,
+        min_sdk: minSdk,
+        target_sdk: targetSdk,
+        supported_architectures: zipInfo.architectures,
+        permissions,
+        download_size: buffer.length,
+        sha256,
+        release_notes: normalizedReleaseNotes,
+        release_date: nowIso,
+        last_updated_at: nowIso,
+        is_free: true,
+        published_at: nowIso,
+      })
+      .select('id')
+      .single();
+    if (appInsert.error) {
+      supabaseConflict(appInsert.error, 'Could not create the app listing.');
+    }
+    if (!appInsert.data) throw new ApiError(500, 'Could not create the app listing.');
+    createdAppId = String(appInsert.data.id);
+
+    const versionInsert = await ctx.admin.from('application_versions').insert({
+      application_id: createdAppId,
+      version_name: versionName,
+      version_code: versionCode,
+      release_notes: normalizedReleaseNotes,
+      release_date: nowIso,
+      min_sdk: minSdk,
+      target_sdk: targetSdk,
+      architectures: zipInfo.architectures,
+      permissions,
+      download_size: buffer.length,
+      sha256,
+      apk_asset_name: assetName,
+      apk_download_url: apkDownloadUrl,
+      is_current: true,
+    });
+    if (versionInsert.error) {
+      if (versionInsert.error.code === '23505') {
+        fail(`Version code ${versionCode} already exists for this app. Bump the version code and rebuild.`, 409);
+      }
+      throw new ApiError(500, `Could not save the built release. ${versionInsert.error.message}`);
+    }
+
+    if (screenshotUrls.length) {
+      const screenshotsInsert = await ctx.admin.from('screenshots').insert(
+        screenshotUrls.map((url, index) => ({
+          application_id: createdAppId,
+          url,
+          sort_order: index,
+          alt_text: `${name} screenshot ${index + 1}`,
+        })),
+      );
+      if (screenshotsInsert.error) throw new ApiError(500, `Could not save screenshots. ${screenshotsInsert.error.message}`);
+    }
+
+    if (tagSlugs.length) {
+      const { data: matchedTags } = await ctx.admin.from('tags').select('id, slug').in('slug', tagSlugs);
+      if (matchedTags?.length) {
+        const tagInsert = await ctx.admin.from('application_tags').insert(
+          matchedTags.map((tag) => ({ application_id: createdAppId, tag_id: tag.id })),
+        );
+        if (tagInsert.error) throw new ApiError(500, `Could not save tags. ${tagInsert.error.message}`);
+      }
+    }
+
+    await ctx.admin
+      .from('publishing_jobs')
+      .update({
+        application_id: createdAppId,
+        status: 'published',
+        error_message: null,
+        validation_details: {
+          stage: 'published',
+          source: 'web-to-apk',
+          build_id: build.id,
+          package_name: packageName,
+          version_name: versionName,
+          version_code: versionCode,
+          sha256,
+          size: buffer.length,
+          apk_asset: assetName,
+          download_url: apkDownloadUrl,
+        },
+        completed_at: new Date().toISOString(),
+      })
+      .eq('id', jobId);
+
+    return {
+      jobId,
+      status: 'published',
+      applicationId: createdAppId,
+      message: `${name} ${versionName} is live on Elvett.`,
+      errors: [],
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Publishing failed.';
+    if (createdAppId) {
+      await ctx.admin.from('applications').delete().eq('id', createdAppId);
+    }
+    if (publicArtifactPath) {
+      await ctx.admin.storage.from('app-releases').remove([publicArtifactPath]).catch(() => undefined);
+    }
+    await ctx.admin
+      .from('publishing_jobs')
+      .update({
+        status: 'failed',
+        error_message: message.slice(0, 1000),
+        validation_details: { stage, source: 'web-to-apk', build_id: build.id },
+        completed_at: new Date().toISOString(),
+      })
+      .eq('id', jobId);
+    if (error instanceof ApiError) throw error;
+    console.error('Build publishing failed:', message);
+    throw new ApiError(500, `Could not publish this build. ${message}`);
+  }
+}
+
 async function updateListing(ctx: Context, body: ApiBody): Promise<Record<string, unknown>> {
   const developer = await requireDeveloper(ctx.admin, ctx.user.id);
   const app = await getOwnedApplication(ctx.admin, developer.id, text(body.application_id));
@@ -1188,7 +1515,17 @@ async function setListingStatus(ctx: Context, body: ApiBody): Promise<Record<str
     if (!['draft', 'published'].includes(app.status)) {
       fail('Only a draft can be published. Contact the Elvett team about a suspended or rejected listing.');
     }
-    if (!app.github_release_url || app.sha256.length !== 64 || !app.version_name) {
+    let hasVerifiedRelease = Boolean(app.github_release_url);
+    if (!hasVerifiedRelease) {
+      const { data: currentVersion } = await ctx.admin
+        .from('application_versions')
+        .select('apk_download_url')
+        .eq('application_id', app.id)
+        .eq('is_current', true)
+        .maybeSingle();
+      hasVerifiedRelease = Boolean(currentVersion?.apk_download_url);
+    }
+    if (!hasVerifiedRelease || app.sha256.length !== 64 || !app.version_name) {
       fail('This listing has no verified release yet. Sync a GitHub release before publishing.');
     }
     const result = await ctx.admin
@@ -1280,6 +1617,8 @@ export async function handleDeveloperRequest(input: {
         return { status: 200, body: await loadDashboard(ctx.admin, ctx.user) };
       case 'publish':
         return { status: 200, body: await publishApplication(ctx, body) };
+      case 'publish-build':
+        return { status: 200, body: await publishBuild(ctx, body) };
       case 'sync-release':
         return { status: 200, body: await syncRelease(ctx, body) };
       case 'update-listing':

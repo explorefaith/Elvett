@@ -191,11 +191,11 @@ export async function developerApi<T>(action: string, payload: Record<string, un
   }
 
   if (!response.ok) {
-    if (response.status === 404) {
+    const message = typeof body.error === 'string' ? body.error : '';
+    if (!message && response.status === 404) {
       throw new Error('The developer studio service is not available on this deployment yet.');
     }
-    const message = typeof body.error === 'string' ? body.error : 'The developer studio request failed.';
-    throw new Error(message);
+    throw new Error(message || 'The developer studio request failed.');
   }
 
   return body as T;

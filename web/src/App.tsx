@@ -9,6 +9,7 @@ function App() {
   const path = typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') : '';
   if (path === '/portal/signin') return <PortalPage mode="signin" />;
   if (path === '/portal/signup') return <PortalPage mode="signup" />;
+  if (path === '/portal/web-to-apk') return <PortalPage variant="web-to-apk" />;
   if (path === '/portal') return <PortalPage />;
   return <Landing />;
 }

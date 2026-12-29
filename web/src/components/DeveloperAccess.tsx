@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { backendConfigured, supabase } from '../lib/supabase';
 import { Mark } from './Mark';
 import { DeveloperPortal } from './DeveloperPortal';
+import { WebToApkStudio } from './WebToApkStudio';
 
 type Profile = {
   id: string;
@@ -77,7 +78,15 @@ function developerErrorText(error: { message?: string; code?: string | null }): 
   return `Could not save your developer account. ${message || 'Try again in a moment.'}`;
 }
 
-export function DeveloperAccess({ portal = false, authMode }: { portal?: boolean; authMode?: AuthMode }) {
+export function DeveloperAccess({
+  portal = false,
+  authMode,
+  variant = 'studio',
+}: {
+  portal?: boolean;
+  authMode?: AuthMode;
+  variant?: 'studio' | 'web-to-apk';
+}) {
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(backendConfigured);
   const [accountLoading, setAccountLoading] = useState(false);
@@ -353,6 +362,16 @@ export function DeveloperAccess({ portal = false, authMode }: { portal?: boolean
 
   const hasDeveloper = Boolean(developer);
 
+  if (portal && developer && variant === 'web-to-apk') {
+    return (
+      <WebToApkStudio
+        developer={developer}
+        email={session?.user.email ?? ''}
+        onSignOut={handleSignOut}
+      />
+    );
+  }
+
   if (portal && developer) {
     return (
       <DeveloperPortal
@@ -369,19 +388,35 @@ export function DeveloperAccess({ portal = false, authMode }: { portal?: boolean
       <div className={portal ? 'studio-gate__grid' : 'shell developer__grid'}>
         <div className={portal ? 'studio-gate__intro' : 'developer__intro'}>
           {portal ? (
-            <>
-              <p className="kicker">Developer studio</p>
-              <h2>Give your releases a proper shelf.</h2>
-              <p>
-                Sign in with your Elvett account. Publish from a public GitHub release, manage every listing, reply to
-                reviews and follow installs in one quiet place.
-              </p>
-              <ul className="developer__facts">
-                <li>One Elvett account works on the site and in the Android app.</li>
-                <li>Releases are verified from public GitHub repositories owned by your GitHub username.</li>
-                <li>The APK is checked and its SHA-256 checksum is stored before a listing goes live.</li>
-              </ul>
-            </>
+            variant === 'web-to-apk' ? (
+              <>
+                <p className="kicker">Web-to-APK Studio</p>
+                <h2>Turn a web project into a signed Android app.</h2>
+                <p>
+                  Sign in with your Elvett developer account. Upload a ZIP with index.html and assets, configure the
+                  Android wrapper and let the isolated build worker produce a real signed APK.
+                </p>
+                <ul className="developer__facts">
+                  <li>One Elvett account works on the site and in the Android app.</li>
+                  <li>Projects are built with the real Android SDK and Gradle — never executed on the website.</li>
+                  <li>Finished APKs can be downloaded securely or published straight to Elvett.</li>
+                </ul>
+              </>
+            ) : (
+              <>
+                <p className="kicker">Developer studio</p>
+                <h2>Give your releases a proper shelf.</h2>
+                <p>
+                  Sign in with your Elvett account. Publish from a public GitHub release, manage every listing, reply to
+                  reviews and follow installs in one quiet place.
+                </p>
+                <ul className="developer__facts">
+                  <li>One Elvett account works on the site and in the Android app.</li>
+                  <li>Releases are verified from public GitHub repositories owned by your GitHub username.</li>
+                  <li>The APK is checked and its SHA-256 checksum is stored before a listing goes live.</li>
+                </ul>
+              </>
+            )
           ) : (
             <>
               <p className="kicker">Developer access</p>

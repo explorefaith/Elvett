@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { prepareImageDataUrl, studioApi, type StudioBuildDetail, type StudioBuildJob } from '../lib/studio';
 import {
   developerApi,
   type PortalApplication,
@@ -87,6 +88,8 @@ const GLYPHS: Record<string, ReactNode> = {
     </>
   ),
   plus: <path d="M10 4v12M4 10h12" />,
+  code: <path d="m7 6.5-3.4 3.5L7 13.5M13 6.5l3.4 3.5-3.4 3.5M11.4 4.6 8.6 15.4" />,
+  upload: <><path d="M10 13.5V3.8m0 0L6.4 7.4M10 3.8l3.6 3.6" /><path d="M3.8 13.2v1.5a1.3 1.3 0 0 0 1.3 1.3h9.8a1.3 1.3 0 0 0 1.3-1.3v-1.5" /></>,
 };
 
 const STATUS: Record<string, { label: string; tone: string }> = {
@@ -182,6 +185,7 @@ function parseScreenshotLines(value: string): string[] {
 }
 
 function jobTag(job: PortalJob): string {
+  if (job.release_url.startsWith('web-to-apk:')) return 'Generated APK';
   const detailTag = job.validation_details?.tag;
   if (typeof detailTag === 'string' && detailTag) return detailTag;
   const last = job.release_url.split('/').filter(Boolean).pop();
@@ -214,6 +218,12 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
   const [featuredDescription, setFeaturedDescription] = useState('');
   const [screenshotText, setScreenshotText] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [buildSource, setBuildSource] = useState<{ job: StudioBuildJob; iconPreviewUrl: string | null } | null>(null);
+  const [buildLoading, setBuildLoading] = useState(false);
+  const [uploadingAsset, setUploadingAsset] = useState<string | null>(null);
+  const iconUploadRef = useRef<HTMLInputElement | null>(null);
+  const featureUploadRef = useRef<HTMLInputElement | null>(null);
+  const screenshotUploadRef = useRef<HTMLInputElement | null>(null);
 
   const [editName, setEditName] = useState('');
   const [editType, setEditType] = useState<'app' | 'game'>('app');
@@ -260,6 +270,41 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
     // Reload only when a different developer signs in.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [developer.id]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('tab') === 'publish') setTab('publish');
+    const buildId = params.get('build');
+    if (!buildId) return undefined;
+    let alive = true;
+    setBuildLoading(true);
+    setTab('publish');
+    studioApi<StudioBuildDetail>('get-build', { job_id: buildId })
+      .then((detail) => {
+        if (!alive) return;
+        const job = detail.job;
+        if (job.status !== 'succeeded' || !job.downloadAvailable) {
+          setNotice({ kind: 'error', text: 'That build has no finished APK to publish yet.' });
+          return;
+        }
+        setBuildSource({ job, iconPreviewUrl: detail.iconPreviewUrl });
+        const cfg = job.config || ({} as StudioBuildJob['config']);
+        const description = String(cfg.description || '').trim();
+        setAppName(String(cfg.name || job.result?.label || job.projectName || '').slice(0, 80));
+        setFullDescription(description.slice(0, 8000));
+        if (description.length >= 10 && description.length <= 160) setShortDescription(description);
+        setIconUrl('');
+      })
+      .catch((error) => {
+        if (alive) setNotice({ kind: 'error', text: errorMessage(error) });
+      })
+      .finally(() => {
+        if (alive) setBuildLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const categories = dashboard?.categories ?? [];
   const categoriesForType = categories.filter((category) => category.app_type === appType);
@@ -331,6 +376,7 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
   }
 
   function resetPublishForm() {
+    setBuildSource(null);
     setReleaseUrl('');
     setAppName('');
     setShortDescription('');
@@ -351,7 +397,8 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
     setPublishSuccess(null);
 
     try {
-      if (!releaseUrl.trim() || !isHttps(releaseUrl.trim())) {
+      const publishingBuild = Boolean(buildSource);
+      if (!publishingBuild && (!releaseUrl.trim() || !isHttps(releaseUrl.trim()))) {
         throw new Error('Paste a public GitHub release link, like https://github.com/owner/repo/releases/tag/v1.0.0.');
       }
       if (appName.trim().length < 2 || appName.trim().length > 80) throw new Error('App name must be between 2 and 80 characters.');
@@ -373,8 +420,7 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
       });
 
       setBusy('publish');
-      const result = await developerApi<PublishResult>('publish', {
-        release_url: releaseUrl.trim(),
+      const metadata = {
         name: appName.trim(),
         short_description: shortDescription.trim(),
         description: fullDescription.trim(),
@@ -387,8 +433,18 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
         website_url: website,
         tags: selectedTags,
         featured_description: featuredDescription.trim() || null,
-      });
+      };
+      const result = publishingBuild && buildSource
+        ? await developerApi<PublishResult>('publish-build', {
+            build_id: buildSource.job.id,
+            ...metadata,
+          })
+        : await developerApi<PublishResult>('publish', {
+            release_url: releaseUrl.trim(),
+            ...metadata,
+          });
       resetPublishForm();
+      if (publishingBuild) window.history.replaceState({}, '', '/portal');
       await refreshDashboard();
       setPublishSuccess({ applicationId: result.applicationId, message: result.message });
       setNotice({ kind: 'success', text: result.message });
@@ -558,6 +614,67 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
     }
   }
 
+  async function uploadPublishImage(
+    file: File,
+    kind: 'icon' | 'feature_graphic',
+    maxDimension: number,
+    maxBytes: number,
+  ) {
+    if (uploadingAsset) return;
+    setNotice(null);
+    setUploadingAsset(kind);
+    try {
+      const prepared = await prepareImageDataUrl(file, {
+        maxDimension,
+        maxBytes,
+        format: 'png',
+        label: kind === 'icon' ? 'Icon' : 'Feature graphic',
+      });
+      const uploaded = await studioApi<{ url: string }>('upload-asset', {
+        kind,
+        data_url: prepared.dataUrl,
+      });
+      if (kind === 'icon') setIconUrl(uploaded.url);
+      else setFeatureGraphicUrl(uploaded.url);
+      setNotice({ kind: 'success', text: `${kind === 'icon' ? 'Icon' : 'Feature graphic'} uploaded.` });
+    } catch (error) {
+      setNotice({ kind: 'error', text: errorMessage(error) });
+    } finally {
+      setUploadingAsset(null);
+    }
+  }
+
+  async function uploadPublishScreenshots(fileList: FileList | null) {
+    if (!fileList?.length || uploadingAsset) return;
+    setNotice(null);
+    setUploadingAsset('screenshot');
+    try {
+      const current = parseScreenshotLines(screenshotText);
+      if (current.length >= 8) throw new Error('Add up to 8 screenshots.');
+      const files = Array.from(fileList).slice(0, 8 - current.length);
+      const added: string[] = [];
+      for (const file of files) {
+        const prepared = await prepareImageDataUrl(file, {
+          maxDimension: 1600,
+          maxBytes: 2.5 * 1024 * 1024,
+          format: 'jpeg',
+          label: 'Screenshot',
+        });
+        const uploaded = await studioApi<{ url: string }>('upload-asset', {
+          kind: 'screenshot',
+          data_url: prepared.dataUrl,
+        });
+        added.push(uploaded.url);
+      }
+      setScreenshotText([...current, ...added].join('\n'));
+      setNotice({ kind: 'success', text: `${added.length} screenshot${added.length === 1 ? '' : 's'} uploaded.` });
+    } catch (error) {
+      setNotice({ kind: 'error', text: errorMessage(error) });
+    } finally {
+      setUploadingAsset(null);
+    }
+  }
+
   function handleTypeChange(nextType: 'app' | 'game') {
     setAppType(nextType);
     const nextCategory = categories.find((category) => category.app_type === nextType);
@@ -661,6 +778,10 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                   {navCounts[item.id] !== undefined && navCounts[item.id]! > 0 && <em>{navCounts[item.id]}</em>}
                 </button>
               ))}
+              <a className="studio-nav__item" href="/portal/web-to-apk">
+                <Glyph name="code" />
+                <span>Web-to-APK Studio</span>
+              </a>
             </nav>
 
             <div className="studio-rail__foot">
@@ -683,9 +804,14 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                     <h1 className="studio-title">Your shelf, at a glance.</h1>
                     <p className="studio-lede">Publish a verified GitHub release, keep listings current, and answer the people using your apps. Signed in as {email}.</p>
                   </div>
-                  <button type="button" className="button button--primary studio-cta" onClick={() => openTab('publish')}>
-                    <Glyph name="plus" /> Publish a release
-                  </button>
+                  <div className="studio-head__actions">
+                    <a className="button button--outline studio-cta" href="/portal/web-to-apk">
+                      <Glyph name="code" /> Web-to-APK Studio
+                    </a>
+                    <button type="button" className="button button--primary studio-cta" onClick={() => openTab('publish')}>
+                      <Glyph name="plus" /> Publish a release
+                    </button>
+                  </div>
                 </header>
 
                 <dl className="stat-band">
@@ -829,14 +955,16 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                           <StatusPill status={app.status} />
                         </div>
                         <div className="shelf-row__actions">
-                          <button
-                            type="button"
-                            className="button button--outline button--small"
-                            onClick={() => handleSync(app)}
-                            disabled={busy === `sync:${app.id}`}
-                          >
-                            <Glyph name="sync" /> {busy === `sync:${app.id}` ? 'Syncing…' : 'Sync release'}
-                          </button>
+                          {app.github_repo_full_name && (
+                            <button
+                              type="button"
+                              className="button button--outline button--small"
+                              onClick={() => handleSync(app)}
+                              disabled={busy === `sync:${app.id}`}
+                            >
+                              <Glyph name="sync" /> {busy === `sync:${app.id}` ? 'Syncing…' : 'Sync release'}
+                            </button>
+                          )}
                           <button type="button" className="button button--primary button--small" onClick={() => openManager(app.id)}>
                             Manage
                           </button>
@@ -864,14 +992,16 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                     </div>
                   </div>
                   <div className="manager-head__actions">
-                    <button
-                      type="button"
-                      className="button button--outline button--small"
-                      onClick={() => handleSync(selectedApp)}
-                      disabled={busy === `sync:${selectedApp.id}`}
-                    >
-                      <Glyph name="sync" /> {busy === `sync:${selectedApp.id}` ? 'Checking GitHub…' : 'Sync latest release'}
-                    </button>
+                    {selectedApp.github_repo_full_name && (
+                      <button
+                        type="button"
+                        className="button button--outline button--small"
+                        onClick={() => handleSync(selectedApp)}
+                        disabled={busy === `sync:${selectedApp.id}`}
+                      >
+                        <Glyph name="sync" /> {busy === `sync:${selectedApp.id}` ? 'Checking GitHub…' : 'Sync latest release'}
+                      </button>
+                    )}
                     {selectedApp.status === 'published' ? (
                       <button
                         type="button"
@@ -940,7 +1070,11 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                   <div className="manager-section__head">
                     <div>
                       <h2 id="release-title">Current release</h2>
-                      <p>Verified from GitHub. The Android app downloads the APK from this release and checks its SHA-256.</p>
+                      <p>
+                        {selectedApp.github_release_url
+                          ? 'Verified from GitHub. The Android app downloads the APK from this release and checks its SHA-256.'
+                          : 'Built and signed by the Elvett Web-to-APK Studio. The Android app downloads the APK from Elvett storage and checks its SHA-256.'}
+                      </p>
                     </div>
                     {selectedApp.github_release_url && (
                       <a className="text-link" href={selectedApp.github_release_url} target="_blank" rel="noreferrer">
@@ -952,12 +1086,12 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                   <div className="release-panel">
                     <dl className="release-facts">
                       <div>
-                        <dt>GitHub repository</dt>
-                        <dd>{selectedApp.github_repo_full_name ?? '—'}</dd>
+                        <dt>{selectedApp.github_repo_full_name ? 'GitHub repository' : 'Release source'}</dt>
+                        <dd>{selectedApp.github_repo_full_name ?? 'Elvett Web-to-APK Studio'}</dd>
                       </div>
                       <div>
                         <dt>Release tag</dt>
-                        <dd>{selectedApp.github_tag ?? '—'}</dd>
+                        <dd>{selectedApp.github_tag ?? (selectedApp.github_repo_full_name ? '—' : 'Generated build')}</dd>
                       </div>
                       <div>
                         <dt>Version code</dt>
@@ -1141,8 +1275,12 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                 <header className="studio-head">
                   <div>
                     <p className="kicker">New release</p>
-                    <h1 className="studio-title">Publish from GitHub.</h1>
-                    <p className="studio-lede">Point Elvett at a published release in your public repository. We read the APK, check who owns it, and put the listing on the shelf.</p>
+                    <h1 className="studio-title">{buildSource ? 'Publish your built APK.' : 'Publish from GitHub.'}</h1>
+                    <p className="studio-lede">
+                      {buildSource
+                        ? 'Review the prefilled listing, add screenshots and a privacy policy link, then confirm publication. Elvett re-checks the generated APK before it goes live.'
+                        : 'Point Elvett at a published release in your public repository. We read the APK, check who owns it, and put the listing on the shelf.'}
+                    </p>
                   </div>
                 </header>
 
@@ -1164,26 +1302,67 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                         <div className="form-step__head">
                           <span className="form-step__num">01</span>
                           <div>
-                            <h2>GitHub release link</h2>
-                            <p>The release must be published, in a public repository owned by @{activeDeveloper.github_username}, with one .apk asset.</p>
+                            <h2>{buildSource ? 'Generated APK' : 'GitHub release link'}</h2>
+                            <p>
+                              {buildSource
+                                ? 'This APK was built and signed by the Elvett Web-to-APK Studio. Package, version, size and checksum come from the generated build.'
+                                : `The release must be published, in a public repository owned by @${activeDeveloper.github_username}, with one .apk asset.`}
+                            </p>
                           </div>
                         </div>
-                        <div className="field">
-                          <label htmlFor="publish-release">Release page link</label>
-                          <input
-                            id="publish-release"
-                            name="release-url"
-                            type="url"
-                            inputMode="url"
-                            autoComplete="off"
-                            spellCheck={false}
-                            placeholder="https://github.com/your-name/your-app/releases/tag/v1.0.0"
-                            value={releaseUrl}
-                            onChange={(event) => setReleaseUrl(event.target.value)}
-                            required
-                          />
-                          <p className="field__hint">Also accepts …/releases/latest. Do not paste the APK download link.</p>
-                        </div>
+                        {buildLoading ? (
+                          <p className="panel__loading" aria-live="polite">Loading your generated APK…</p>
+                        ) : buildSource ? (
+                          <div className="publish-build-card">
+                            <div className="publish-build-card__icon">
+                              {buildSource.iconPreviewUrl ? (
+                                <img src={buildSource.iconPreviewUrl} alt="" />
+                              ) : (
+                                <span aria-hidden="true">{String(buildSource.job.config?.name || 'A').slice(0, 1).toUpperCase()}</span>
+                              )}
+                            </div>
+                            <div className="publish-build-card__text">
+                              <strong>{String(buildSource.job.config?.name || buildSource.job.result?.label || buildSource.job.projectName)}</strong>
+                              <span>{buildSource.job.result?.packageName || buildSource.job.apkPackage || String(buildSource.job.config?.packageName || '')}</span>
+                              <span>
+                                Version {buildSource.job.result?.versionName || buildSource.job.apkVersionName || String(buildSource.job.config?.versionName || '—')} (code{' '}
+                                {buildSource.job.result?.versionCode ?? buildSource.job.apkVersionCode ?? 0}) ·{' '}
+                                {formatBytes(buildSource.job.result?.size ?? buildSource.job.artifactSize ?? 0)}
+                              </span>
+                              <span className="publish-build-card__sha">
+                                SHA-256 {(buildSource.job.result?.sha256 || buildSource.job.artifactSha256 || '').slice(0, 16)}…
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              className="text-button"
+                              onClick={() => {
+                                setBuildSource(null);
+                                resetPublishForm();
+                                setNotice(null);
+                              }}
+                            >
+                              Use a GitHub release instead
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="field">
+                            <label htmlFor="publish-release">Release page link</label>
+                            <input
+                              id="publish-release"
+                              name="release-url"
+                              type="url"
+                              inputMode="url"
+                              autoComplete="off"
+                              spellCheck={false}
+                              placeholder="https://github.com/your-name/your-app/releases/tag/v1.0.0"
+                              value={releaseUrl}
+                              onChange={(event) => setReleaseUrl(event.target.value)}
+                              required
+                            />
+                            <p className="field__hint">Also accepts …/releases/latest. Do not paste the APK download link.</p>
+                          </div>
+                        )}
                       </section>
 
                       <section className="form-step">
@@ -1244,8 +1423,25 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
 
                         <div className="field__row">
                           <div className="field">
-                            <label htmlFor="publish-icon">Icon link <span className="optional">optional</span></label>
-                            <input id="publish-icon" name="icon-url" type="url" placeholder="Leave empty to read it from the APK" value={iconUrl} onChange={(event) => setIconUrl(event.target.value)} />
+                            <label htmlFor="publish-icon">Icon <span className="optional">optional</span></label>
+                            <div className="field__inline">
+                              <input id="publish-icon" name="icon-url" type="url" placeholder="https://…/icon.png or upload" value={iconUrl} onChange={(event) => setIconUrl(event.target.value)} />
+                              <input
+                                ref={iconUploadRef}
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                className="wtap-visually-hidden"
+                                onChange={(event) => {
+                                  const selected = event.target.files?.[0] ?? null;
+                                  event.target.value = '';
+                                  if (selected) void uploadPublishImage(selected, 'icon', 512, 2 * 1024 * 1024);
+                                }}
+                              />
+                              <button type="button" className="button button--outline button--small" onClick={() => iconUploadRef.current?.click()} disabled={uploadingAsset !== null}>
+                                <Glyph name="upload" /> {uploadingAsset === 'icon' ? 'Uploading…' : 'Upload'}
+                              </button>
+                            </div>
+                            <p className="field__hint">Leave empty to use the launcher icon from the APK.</p>
                           </div>
                           <div className="field">
                             <label htmlFor="publish-featured">Featured line <span className="optional">optional</span></label>
@@ -1254,14 +1450,48 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                         </div>
 
                         <div className="field">
-                          <label htmlFor="publish-graphic">Feature graphic link <span className="optional">optional</span></label>
-                          <input id="publish-graphic" name="feature-graphic" type="url" placeholder="https://…/banner.png" value={featureGraphicUrl} onChange={(event) => setFeatureGraphicUrl(event.target.value)} />
+                          <label htmlFor="publish-graphic">Feature graphic <span className="optional">optional</span></label>
+                          <div className="field__inline">
+                            <input id="publish-graphic" name="feature-graphic" type="url" placeholder="https://…/banner.png or upload" value={featureGraphicUrl} onChange={(event) => setFeatureGraphicUrl(event.target.value)} />
+                            <input
+                              ref={featureUploadRef}
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              className="wtap-visually-hidden"
+                              onChange={(event) => {
+                                const selected = event.target.files?.[0] ?? null;
+                                event.target.value = '';
+                                if (selected) void uploadPublishImage(selected, 'feature_graphic', 1600, 2.5 * 1024 * 1024);
+                              }}
+                            />
+                            <button type="button" className="button button--outline button--small" onClick={() => featureUploadRef.current?.click()} disabled={uploadingAsset !== null}>
+                              <Glyph name="upload" /> {uploadingAsset === 'feature_graphic' ? 'Uploading…' : 'Upload'}
+                            </button>
+                          </div>
+                          <p className="field__hint">Promotional banner shown near the top of the listing. PNG, JPEG or WebP up to 2.5 MB.</p>
                         </div>
 
                         <div className="field">
-                          <label htmlFor="publish-screenshots">Screenshot links <span className="optional">optional</span></label>
+                          <label htmlFor="publish-screenshots">Screenshots <span className="optional">optional</span></label>
                           <textarea id="publish-screenshots" name="screenshots" rows={3} placeholder={'https://…/screen-1.png\nhttps://…/screen-2.png'} value={screenshotText} onChange={(event) => setScreenshotText(event.target.value)} />
-                          <p className="field__hint">One https:// image link per line, up to 8.</p>
+                          <div className="field__inline field__inline--end">
+                            <input
+                              ref={screenshotUploadRef}
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              multiple
+                              className="wtap-visually-hidden"
+                              onChange={(event) => {
+                                const files = event.target.files;
+                                void uploadPublishScreenshots(files);
+                                event.target.value = '';
+                              }}
+                            />
+                            <button type="button" className="button button--outline button--small" onClick={() => screenshotUploadRef.current?.click()} disabled={uploadingAsset !== null || parseScreenshotLines(screenshotText).length >= 8}>
+                              <Glyph name="upload" /> {uploadingAsset === 'screenshot' ? 'Uploading…' : 'Upload screenshots'}
+                            </button>
+                          </div>
+                          <p className="field__hint">One https:// image link per line, up to 8. Uploaded images are stored on Elvett and added here automatically.</p>
                         </div>
 
                         {(dashboard?.tags.length ?? 0) > 0 && (
@@ -1289,11 +1519,21 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                           <span className="form-step__num">03</span>
                           <div>
                             <h2>Verify and publish</h2>
-                            <p>Elvett downloads the APK, reads its manifest and checksum, then publishes the listing. This can take up to a minute.</p>
+                            <p>
+                              {buildSource
+                                ? 'Elvett re-checks the generated APK integrity, manifest and checksum, then publishes the listing. Confirm below to put it on the shelf.'
+                                : 'Elvett downloads the APK, reads its manifest and checksum, then publishes the listing. This can take up to a minute.'}
+                            </p>
                           </div>
                         </div>
-                        <button type="submit" className="button button--primary publish-submit" disabled={busy === 'publish'}>
-                          {busy === 'publish' ? 'Checking release and APK…' : 'Verify and publish'}
+                        <button type="submit" className="button button--primary publish-submit" disabled={busy === 'publish' || buildLoading}>
+                          {busy === 'publish'
+                            ? buildSource
+                              ? 'Publishing generated APK…'
+                              : 'Checking release and APK…'
+                            : buildSource
+                              ? 'Confirm and publish to Elvett'
+                              : 'Verify and publish'}
                         </button>
                       </section>
                     </form>
@@ -1301,13 +1541,23 @@ export function DeveloperPortal({ developer, email, onDeveloperUpdate, onSignOut
                     <aside className="publish-aside" aria-label="Publishing checklist">
                       <div className="publish-aside__card">
                         <h2>Before you publish</h2>
-                        <ul className="checklist">
-                          <li>Public GitHub repository owned by <strong>@{activeDeveloper.github_username}</strong>.</li>
-                          <li>A published release (not a draft) with exactly one <strong>.apk</strong> file, up to 80 MB.</li>
-                          <li>A package name that is not already on Elvett.</li>
-                          <li>A public privacy policy link.</li>
-                          <li>Release notes are copied from the GitHub release description.</li>
-                        </ul>
+                        {buildSource ? (
+                          <ul className="checklist">
+                            <li>The APK was built, signed and validated by the Web-to-APK Studio.</li>
+                            <li>Elvett re-checks the APK checksum and manifest before publishing.</li>
+                            <li>A package name that is not already on Elvett.</li>
+                            <li>A public privacy policy link.</li>
+                            <li>You confirm publication explicitly with the button below.</li>
+                          </ul>
+                        ) : (
+                          <ul className="checklist">
+                            <li>Public GitHub repository owned by <strong>@{activeDeveloper.github_username}</strong>.</li>
+                            <li>A published release (not a draft) with exactly one <strong>.apk</strong> file, up to 80 MB.</li>
+                            <li>A package name that is not already on Elvett.</li>
+                            <li>A public privacy policy link.</li>
+                            <li>Release notes are copied from the GitHub release description.</li>
+                          </ul>
+                        )}
                       </div>
                       <div className="publish-aside__note">
                         <p className="kicker kicker--light">What Elvett checks</p>

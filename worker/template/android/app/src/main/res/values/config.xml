@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="show_splash">__SHOW_SPLASH__</bool>
+    <bool name="fullscreen">__FULLSCREEN__</bool>
+    <bool name="status_bar_visible">__STATUS_BAR_VISIBLE__</bool>
+    <bool name="keep_awake">__KEEP_SCREEN_AWAKE__</bool>
+</resources>

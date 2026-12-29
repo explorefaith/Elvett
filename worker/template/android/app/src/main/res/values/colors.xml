@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="app_background">__BACKGROUND_COLOR__</color>
+    <color name="splash_background">__BACKGROUND_COLOR__</color>
+    <color name="theme_color">__THEME_COLOR__</color>
+</resources>
