@@ -109,26 +109,13 @@ class AppTile extends StatelessWidget {
 
         return HoverLift(
           builder: (context, hovered) {
-            final animate = !AppMotion.reduced(context);
             final badgeWidget = badge == null
                 ? null
-                : AnimatedSwitcher(
-                    duration: animate ? AppMotion.fast : Duration.zero,
-                    switchInCurve: AppMotion.ease,
-                    switchOutCurve: AppMotion.ease,
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: ScaleTransition(
-                        scale: Tween<double>(begin: 0.94, end: 1).animate(animation),
-                        child: child,
-                      ),
-                    ),
-                    child: ContextBadge(
-                      key: ValueKey('${badge.kind.name}-${badge.label}'),
-                      info: badge,
-                      fontSize: badgeSize,
-                      dense: true,
-                    ),
+                : ContextBadge(
+                    key: ValueKey('${badge.kind.name}-${badge.label}'),
+                    info: badge,
+                    fontSize: badgeSize,
+                    dense: true,
                   );
             return Pressable(
               onTap: onTap,
@@ -145,17 +132,12 @@ class AppTile extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        AnimatedScale(
-                          scale: hovered && animate ? 1.05 : 1,
-                          duration: animate ? const Duration(milliseconds: 220) : Duration.zero,
-                          curve: AppMotion.ease,
-                          child: AppIcon(
-                            url: app.displayIcon,
-                            name: app.name,
-                            size: iconSize,
-                            radiusRatio: 0.27,
-                            heroTag: heroTag,
-                          ),
+                        AppIcon(
+                          url: app.displayIcon,
+                          name: app.name,
+                          size: iconSize,
+                          radiusRatio: 0.27,
+                          heroTag: heroTag,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -254,7 +236,6 @@ class WideAppTile extends StatelessWidget {
     final badge = resolveAppBadge(app, section: section);
     return HoverLift(
       builder: (context, hovered) {
-        final animate = !AppMotion.reduced(context);
         return Pressable(
           onTap: onTap,
           hoverScale: 1.0,
@@ -267,12 +248,7 @@ class WideAppTile extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                AnimatedScale(
-                  scale: hovered && animate ? 1.05 : 1,
-                  duration: animate ? const Duration(milliseconds: 220) : Duration.zero,
-                  curve: AppMotion.ease,
-                  child: AppIcon(url: app.displayIcon, name: app.name, size: 58, radiusRatio: 0.27, heroTag: heroTag),
-                ),
+                AppIcon(url: app.displayIcon, name: app.name, size: 58, radiusRatio: 0.27, heroTag: heroTag),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Column(
@@ -369,7 +345,6 @@ class RankedAppTile extends StatelessWidget {
     final badge = resolveAppBadge(app, section: section);
     return HoverLift(
       builder: (context, hovered) {
-        final animate = !AppMotion.reduced(context);
         return Pressable(
           onTap: onTap,
           hoverScale: 1.0,
@@ -391,12 +366,7 @@ class RankedAppTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                AnimatedScale(
-                  scale: hovered && animate ? 1.05 : 1,
-                  duration: animate ? const Duration(milliseconds: 220) : Duration.zero,
-                  curve: AppMotion.ease,
-                  child: AppIcon(url: app.displayIcon, name: app.name, size: 46, radiusRatio: 0.27, heroTag: heroTag),
-                ),
+                AppIcon(url: app.displayIcon, name: app.name, size: 46, radiusRatio: 0.27, heroTag: heroTag),
                 const SizedBox(width: 10),
                 Expanded(
                   flex: 3,

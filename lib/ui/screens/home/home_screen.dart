@@ -60,6 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final Map<String, _HomeSection> _sectionInfo = {};
   String _layoutSignature = '';
   int _request = 0;
+  double _lastScrollPixels = 0;
 
   @override
   void initState() {
@@ -79,9 +80,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final pixels = notification.metrics.pixels;
     final scrolled = pixels > 4;
     if (scrolled != _scrolled.value) _scrolled.value = scrolled;
-    if (notification is ScrollUpdateNotification ||
-        notification is ScrollEndNotification ||
-        notification is ScrollMetricsNotification) {
+    if (notification is ScrollEndNotification || notification is ScrollMetricsNotification) {
+      _lastScrollPixels = pixels;
+      _syncActiveSection(pixels);
+    } else if (notification is ScrollUpdateNotification && (pixels - _lastScrollPixels).abs() >= 24) {
+      _lastScrollPixels = pixels;
       _syncActiveSection(pixels);
     }
     return false;

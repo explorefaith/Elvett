@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_motion.dart';
 
-/// A lightweight shimmer placeholder. The sweep is a single repeating
-/// gradient; reduced-motion users see a calm static block.
-class Skeleton extends StatefulWidget {
+/// A lightweight static shimmer placeholder. No animation controller is
+/// created, so the loading grid never competes with image downloads for
+/// frames on low-end devices.
+class Skeleton extends StatelessWidget {
   const Skeleton({
     super.key,
     this.width,
@@ -20,67 +20,14 @@ class Skeleton extends StatefulWidget {
   final int lineCount;
 
   @override
-  State<Skeleton> createState() => _SkeletonState();
-}
-
-class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      if (_controller.isAnimating) _controller.stop();
-    } else if (!_controller.isAnimating) {
-      _controller.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final base = AppColors.skeletonBase;
-    final highlight = AppColors.skeletonHighlight;
-    final borderRadius = BorderRadius.circular(widget.radius);
-    final reduced = AppMotion.reduced(context);
-
-    if (reduced) {
-      return Container(
-        width: widget.width,
-        height: widget.height ?? 12,
-        decoration: BoxDecoration(color: base, borderRadius: borderRadius),
-      );
-    }
-
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final shift = -1.5 + 3.0 * _controller.value;
-        return Container(
-          width: widget.width,
-          height: widget.height ?? 12,
-          decoration: BoxDecoration(
-            borderRadius: borderRadius,
-            gradient: LinearGradient(
-              begin: Alignment(shift, 0),
-              end: Alignment(shift + 1, 0),
-              colors: [base, highlight, base],
-              stops: const [0.2, 0.5, 0.8],
-            ),
-          ),
-        );
-      },
+    return Container(
+      width: width,
+      height: height ?? 12,
+      decoration: BoxDecoration(
+        color: AppColors.skeletonBase,
+        borderRadius: BorderRadius.circular(radius),
+      ),
     );
   }
 }
@@ -103,23 +50,23 @@ class SkeletonListItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Skeleton(width: 48, height: 48, radius: 24),
+        const Skeleton(width: 48, height: 48, radius: 24),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Skeleton(width: double.infinity, height: 16, radius: 6),
+              const Skeleton(width: double.infinity, height: 16, radius: 6),
               const SizedBox(height: 6),
               if (titleLines > 1) ...[
-                ...List.generate(titleLines, (_) => Skeleton(width: double.infinity, height: 12, radius: 6)),
+                for (var i = 0; i < titleLines; i++) const Skeleton(width: double.infinity, height: 12, radius: 6),
               ] else ...[
-                Skeleton(width: double.infinity, height: 16, radius: 6),
+                const Skeleton(width: double.infinity, height: 16, radius: 6),
               ],
               if (subtitleLines > 1) ...[
-                ...List.generate(subtitleLines, (_) => Skeleton(width: 160, height: 12, radius: 6)),
+                for (var i = 0; i < subtitleLines; i++) const Skeleton(width: 160, height: 12, radius: 6),
               ] else ...[
-                Skeleton(width: 160, height: 12, radius: 6),
+                const Skeleton(width: 160, height: 12, radius: 6),
               ],
             ],
           ),

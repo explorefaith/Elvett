@@ -36,7 +36,7 @@ class AppArtwork extends StatelessWidget {
               fit: BoxFit.contain,
               alignment: Alignment.center,
               memCacheWidth: decodeWidth(context, width),
-              fadeInDuration: const Duration(milliseconds: 240),
+              fadeInDuration: Duration.zero,
               fadeInCurve: Curves.easeOut,
               placeholder: (_, _) => const SizedBox.shrink(),
               errorWidget: (_, _, _) => _Wash(app: app, iconScale: iconScale),

@@ -205,7 +205,7 @@ class _Avatar extends StatelessWidget {
                 fit: BoxFit.cover,
                 memCacheWidth: decodeWidth(context, inner, max: 160),
                 memCacheHeight: decodeWidth(context, inner, max: 160),
-                fadeInDuration: const Duration(milliseconds: 220),
+                fadeInDuration: Duration.zero,
                 fadeInCurve: Curves.easeOut,
                 placeholder: (_, _) => fallback,
                 errorWidget: (_, _, _) => fallback,

@@ -26,6 +26,12 @@ class _HoverLiftState extends State<HoverLift> {
 
   @override
   Widget build(BuildContext context) {
+    // Touch devices never hover; avoid building implicit animation layers for
+    // every card in a grid.
+    final platform = Theme.of(context).platform;
+    if (platform == TargetPlatform.android || platform == TargetPlatform.iOS || platform == TargetPlatform.fuchsia) {
+      return widget.builder(context, false);
+    }
     final reduced = AppMotion.reduced(context);
     final active = _hovered && widget.enabled && !reduced;
     final duration = reduced ? Duration.zero : const Duration(milliseconds: 240);

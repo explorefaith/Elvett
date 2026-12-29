@@ -830,7 +830,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                           imageUrl: shot.imageUrl,
                           fit: BoxFit.cover,
                           memCacheWidth: screenshotWidth,
-                          fadeInDuration: const Duration(milliseconds: 220),
+                          fadeInDuration: Duration.zero,
                           fadeInCurve: Curves.easeOut,
                           placeholder: (_, _) => ColoredBox(color: AppColors.glassTint),
                           errorWidget: (_, _, _) => ColoredBox(

@@ -1,7 +1,7 @@
 <resources>
-    <color name="meowpack_sky">#CFEEFF</color>
-    <color name="meowpack_primary">#1F6FE0</color>
-    <color name="meowpack_navy">#14245F</color>
+    <color name="meowpack_sky">#FFFFFF</color>
+    <color name="meowpack_primary">#141414</color>
+    <color name="meowpack_navy">#141414</color>
     <color name="meowpack_white">#FFFFFF</color>
     <color name="meowpack_pink">#F7BFCE</color>
 </resources>

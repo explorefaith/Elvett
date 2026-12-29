@@ -689,7 +689,7 @@ class DeveloperProfileCard extends StatelessWidget {
                             fit: BoxFit.cover,
                             memCacheWidth: decodeWidth(context, 60, max: 256),
                             memCacheHeight: decodeWidth(context, 60, max: 256),
-                            fadeInDuration: const Duration(milliseconds: 220),
+                            fadeInDuration: Duration.zero,
                             fadeInCurve: Curves.easeOut,
                             placeholder: (_, _) => ColoredBox(
                               color: AppColors.glassTint,

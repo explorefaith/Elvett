@@ -6,7 +6,7 @@ class AppMotion {
   static const Duration fast = Duration(milliseconds: 160);
   static const Duration normal = Duration(milliseconds: 320);
   static const Duration slow = Duration(milliseconds: 520);
-  static const Duration page = Duration(milliseconds: 380);
+  static const Duration page = Duration(milliseconds: 260);
 
   static const Curve ease = Cubic(0.22, 1.0, 0.36, 1.0);
   static const Curve easeSoft = Cubic(0.25, 0.8, 0.25, 1.0);
@@ -32,38 +32,17 @@ Widget buildMeowPackPageTransition(
   Widget child,
 ) {
   if (AppMotion.reduced(context)) return child;
-  final curved = CurvedAnimation(
-    parent: animation,
-    curve: AppMotion.pageIn,
-    reverseCurve: AppMotion.pageOut,
-  );
+  final curved = CurvedAnimation(parent: animation, curve: AppMotion.pageIn, reverseCurve: AppMotion.pageOut);
   final fade = CurvedAnimation(
     parent: animation,
-    curve: const Interval(0.0, 0.72, curve: Curves.easeOut),
+    curve: const Interval(0.0, 0.85, curve: Curves.easeOut),
     reverseCurve: Curves.easeIn,
   );
-  final settled = CurvedAnimation(parent: secondaryAnimation, curve: AppMotion.pageIn);
-  final settleFade = CurvedAnimation(
-    parent: secondaryAnimation,
-    curve: const Interval(0.0, 0.7, curve: Curves.easeOut),
-  );
-  return SlideTransition(
-    position: Tween<Offset>(begin: Offset.zero, end: const Offset(-0.03, 0)).animate(settled),
-    child: ScaleTransition(
-      scale: Tween<double>(begin: 1.0, end: 0.985).animate(settled),
-      child: FadeTransition(
-        opacity: Tween<double>(begin: 1.0, end: 0.9).animate(settleFade),
-        child: FadeTransition(
-          opacity: fade,
-          child: SlideTransition(
-            position: Tween<Offset>(begin: const Offset(0.07, 0.012), end: Offset.zero).animate(curved),
-            child: ScaleTransition(
-              scale: Tween<double>(begin: 0.984, end: 1.0).animate(curved),
-              child: child,
-            ),
-          ),
-        ),
-      ),
+  return FadeTransition(
+    opacity: fade,
+    child: SlideTransition(
+      position: Tween<Offset>(begin: const Offset(0.045, 0), end: Offset.zero).animate(curved),
+      child: child,
     ),
   );
 }
@@ -89,7 +68,7 @@ class MeowPackPageRoute<T> extends PageRouteBuilder<T> {
       : super(
           settings: settings,
           transitionDuration: AppMotion.page,
-          reverseTransitionDuration: const Duration(milliseconds: 300),
+          reverseTransitionDuration: const Duration(milliseconds: 220),
           pageBuilder: (context, animation, secondaryAnimation) => builder(context),
           transitionsBuilder: buildMeowPackPageTransition,
         );

@@ -14,21 +14,21 @@ export type ReleaseInfo = {
 };
 
 const REPOSITORY = 'explorefaith/MeowPack';
-const FALLBACK_TAG = 'v0.6.5';
-const FALLBACK_APK_NAME = 'MeowPack-0.6.5.apk';
+const FALLBACK_TAG = 'v0.6.6';
+const FALLBACK_APK_NAME = 'MeowPack-0.6.6.apk';
 
 export const GITHUB_REPO_URL = `https://github.com/${REPOSITORY}`;
 
 export const FALLBACK_RELEASE: ReleaseInfo = {
   tag: FALLBACK_TAG,
-  version: '0.6.5',
-  name: 'MeowPack 0.6.5',
+  version: '0.6.6',
+  name: 'MeowPack 0.6.6',
   apkName: FALLBACK_APK_NAME,
   apkUrl: `${GITHUB_REPO_URL}/releases/download/${FALLBACK_TAG}/${FALLBACK_APK_NAME}`,
   htmlUrl: `${GITHUB_REPO_URL}/releases`,
-  size: 67505888,
+  size: 67194588,
   publishedAt: '2026-12-29T20:14:54Z',
-  sha256: '7930c955cf2ff38ee602070f9d0bd6f1cc9cccf4fd41f0cac640c23a2beace42',
+  sha256: '8c3b063bc5267fa58b182dee428983494c71dba1931764516b1e0571bae68f4a',
   source: 'fallback',
 };
 

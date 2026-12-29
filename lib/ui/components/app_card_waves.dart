@@ -1,15 +1,11 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 
-/// Quiet paper surface for a discovery card.
+/// Quiet white surface for a discovery card with a faint neutral wave.
 ///
-/// Every card shares the same warm neutral wash so the app icon and title stay
-/// the focus; only a faint, barely-there wave varies with [seed] to keep the
-/// grid from feeling mechanical. The painter stays cheap: a few bezier paths
-/// and linear/radial gradients clipped by the card's rounded surface.
+/// The painter uses plain solid fills (no shaders) and is cheap enough to sit
+/// inside scrolling grids; cards are isolated in their own repaint layer.
 class AppCardWaves extends StatelessWidget {
   const AppCardWaves({super.key, required this.seed, this.hint = '', this.intensity = 1});
 
@@ -30,8 +26,8 @@ class AppCardWaves extends StatelessWidget {
   }
 }
 
-/// A discovery card surface with a warm paper background, a subtle hairline
-/// border and a soft shadow. The artwork always sits behind [child].
+/// A discovery card surface with a white background, a subtle wave, a
+/// hairline border and one soft shadow. The artwork always sits behind [child].
 class AppCardSurface extends StatelessWidget {
   const AppCardSurface({
     super.key,
@@ -57,36 +53,34 @@ class AppCardSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final borderRadius = BorderRadius.circular(radius);
-    final surface = Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        borderRadius: borderRadius,
-        boxShadow: [
-          BoxShadow(color: AppColors.shadowSoft, blurRadius: 4, offset: Offset(0, 1)),
-          BoxShadow(color: AppColors.shadow, blurRadius: 16, offset: Offset(0, 6), spreadRadius: -6),
-        ],
-      ),
-      foregroundDecoration: BoxDecoration(
-        borderRadius: borderRadius,
-        border: Border.all(color: AppColors.border, width: 1),
-      ),
-      child: ClipRRect(
-        borderRadius: borderRadius,
-        child: Stack(
-          fit: StackFit.passthrough,
-          children: [
-            Positioned.fill(
-              child: IgnorePointer(
-                child: AppCardWaves(seed: seed, hint: hint, intensity: intensity),
-              ),
-            ),
-            Padding(padding: padding, child: child),
+    return RepaintBoundary(
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: borderRadius,
+          border: Border.all(color: AppColors.border, width: 1),
+          boxShadow: const [
+            BoxShadow(color: AppColors.shadowSoft, blurRadius: 8, offset: Offset(0, 3), spreadRadius: -4),
           ],
+        ),
+        child: ClipRRect(
+          borderRadius: borderRadius,
+          child: Stack(
+            fit: StackFit.passthrough,
+            children: [
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: AppCardWaves(seed: seed, hint: hint, intensity: intensity),
+                ),
+              ),
+              Padding(padding: padding, child: child),
+            ],
+          ),
         ),
       ),
     );
-    return surface;
   }
 }
 
@@ -128,10 +122,6 @@ const _variants = [
   _WaveShape(topStart: 0.28, topC1: 0.54, topC2: 0.70, topEnd: 0.46, bottomStart: 0.46, bottomC1: 0.58, bottomC2: 0.78, bottomEnd: 0.26),
 ];
 
-const _paperBase = Color(0xFFFDFCFA);
-const _paperWarm = Color(0xFFF3EEE5);
-const _paperWave = Color(0xFFEDE6DA);
-
 class _PaperPainter extends CustomPainter {
   const _PaperPainter({required this.variant, required this.intensity});
 
@@ -141,58 +131,29 @@ class _PaperPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || intensity <= 0) return;
-    final rect = Offset.zero & size;
     final shape = _variants[variant % _variants.length];
     final w = size.width;
     final h = size.height;
 
-    // 1. Warm paper base, slightly lighter toward the centre so text stays crisp.
-    final basePaint = Paint()
-      ..shader = ui.Gradient.linear(
-        Offset.zero,
-        Offset(w, h),
-        const [Color(0xFFFEFDFC), _paperBase, Color(0xFFFAF8F4)],
-        const [0, 0.55, 1],
-      );
-    canvas.drawRect(rect, basePaint);
+    final paint = Paint()..style = PaintingStyle.fill;
 
-    // 2. Oversized curved region in the top-right, barely tinted warm.
+    // Top-right swell.
+    paint.color = const Color(0xFFF7F8FA);
     final topPath = Path()
       ..moveTo(w * shape.topStart, -2)
       ..cubicTo(w * shape.topC1, h * 0.20, w * shape.topC2, h * 0.34, w + 2, h * shape.topEnd)
       ..lineTo(w + 2, -2)
       ..close();
-    final topPaint = Paint()
-      ..shader = ui.Gradient.linear(
-        Offset(w, 0),
-        Offset(w * 0.30, h * 0.72),
-        [
-          _paperWarm.withValues(alpha: (0.55 * intensity).clamp(0.0, 1.0)),
-          _paperWarm.withValues(alpha: (0.22 * intensity).clamp(0.0, 1.0)),
-          _paperWarm.withValues(alpha: 0),
-        ],
-        const [0, 0.62, 1],
-      );
-    canvas.drawPath(topPath, topPaint);
+    canvas.drawPath(topPath, paint);
 
-    // 3. Main bottom-right wave.
+    // Bottom-right swell.
+    paint.color = const Color(0xFFF1F3F6);
     final bottomPath = Path()
       ..moveTo(w + 2, h * shape.bottomStart)
       ..cubicTo(w * shape.bottomC1, h * (shape.bottomStart + 0.08), w * shape.bottomC2, h * 0.74, w * shape.bottomEnd, h + 2)
       ..lineTo(w + 2, h + 2)
       ..close();
-    final bottomPaint = Paint()
-      ..shader = ui.Gradient.linear(
-        Offset(w, h * shape.bottomStart),
-        Offset(w * shape.bottomEnd, h + 2),
-        [
-          _paperWave.withValues(alpha: (0.42 * intensity).clamp(0.0, 1.0)),
-          _paperWave.withValues(alpha: (0.16 * intensity).clamp(0.0, 1.0)),
-          _paperWave.withValues(alpha: 0),
-        ],
-        const [0, 0.60, 1],
-      );
-    canvas.drawPath(bottomPath, bottomPaint);
+    canvas.drawPath(bottomPath, paint);
   }
 
   @override

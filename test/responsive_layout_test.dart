@@ -136,11 +136,11 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('page surface uses the sky background at $label', (tester) async {
+    testWidgets('page surface is pure white at $label', (tester) async {
       await pumpScreen(tester, const Scaffold(body: HomeScreen()), size, textScale: scale);
       final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
       expect(scaffold.backgroundColor ?? buildThemeData().scaffoldBackgroundColor, AppColors.background);
-      expect(AppColors.background, const Color(0xFFCFEEFF));
+      expect(AppColors.background, const Color(0xFFFFFFFF));
     });
   }
 }
