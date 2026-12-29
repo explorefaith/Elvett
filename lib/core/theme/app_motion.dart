@@ -48,7 +48,7 @@ Widget buildElvettPageTransition(
     curve: const Interval(0.0, 0.7, curve: Curves.easeOut),
   );
   return SlideTransition(
-    position: Tween<Offset>(begin: const Offset(-0.03, 0), end: Offset.zero).animate(settled),
+    position: Tween<Offset>(begin: Offset.zero, end: const Offset(-0.03, 0)).animate(settled),
     child: ScaleTransition(
       scale: Tween<double>(begin: 1.0, end: 0.985).animate(settled),
       child: FadeTransition(
