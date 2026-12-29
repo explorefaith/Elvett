@@ -6576,3 +6576,194 @@ body {
     background: linear-gradient(155deg, #1f3a80 0%, #132458 55%, #0b1742 100%);
   }
 }
+
+/* MeowPack final palette + legibility ---------------------------- */
+:root {
+  --paper: #cfeeff;
+  --paper-deep: #b3e2ff;
+  --card: #ffffff;
+  --field: #f4faff;
+  --ink: #14245f;
+  --ink-soft: #2a3d78;
+  --muted: #4e5f8f;
+  --rule: rgba(20, 36, 95, 0.12);
+  --rule-strong: rgba(20, 36, 95, 0.28);
+  --bronze: #1f6fe0;
+  --bronze-bright: #3b86ef;
+  --primary: #1f6fe0;
+  --primary-strong: #1558b8;
+  --pink: #f7bfce;
+  --pink-soft: #fde9ee;
+  --navy: #14245f;
+  --night: #14245f;
+  --night-soft: #1b2f6b;
+  --on-night: #f7faff;
+  --night-soft-text: rgba(247, 250, 255, 0.74);
+  --night-rule: rgba(247, 250, 255, 0.18);
+  --glass-border: rgba(20, 36, 95, 0.12);
+  --glass-edge: #ffffff;
+  --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 250, 255, 0.86) 55%, rgba(228, 244, 255, 0.74) 100%);
+  --glass-bg-strong: linear-gradient(180deg, #ffffff 0%, #eaf5ff 100%);
+  --glass-shadow: 0 26px 60px -34px rgba(20, 36, 95, 0.32), 0 3px 10px rgba(20, 36, 95, 0.06),
+    inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 rgba(20, 36, 95, 0.04);
+  --shadow-soft: 0 18px 40px -28px rgba(20, 36, 95, 0.42), 0 2px 8px rgba(20, 36, 95, 0.07);
+  --shadow-card: 0 26px 60px -36px rgba(20, 36, 95, 0.5), 0 4px 14px rgba(20, 36, 95, 0.08);
+  --glow-one: rgba(255, 255, 255, 0.78);
+  --glow-two: rgba(247, 191, 206, 0.58);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #14245f;
+    --paper-deep: #0e1a49;
+    --card: #1b2f6b;
+    --field: #22397c;
+    --ink: #f2f7ff;
+    --ink-soft: #d6e4ff;
+    --muted: #a9bdec;
+    --rule: rgba(255, 255, 255, 0.16);
+    --rule-strong: rgba(255, 255, 255, 0.34);
+    --bronze: #7fb2ff;
+    --bronze-bright: #a9c8ff;
+    --primary: #1f6fe0;
+    --primary-strong: #3b86ef;
+    --pink: #f7bfce;
+    --pink-soft: #4a315f;
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --glass-edge: rgba(255, 255, 255, 0.18);
+    --glass-bg: linear-gradient(145deg, rgba(34, 57, 124, 0.94) 0%, rgba(27, 47, 107, 0.88) 55%, rgba(20, 36, 95, 0.78) 100%);
+    --glass-bg-strong: linear-gradient(180deg, #22397c 0%, #1b2f6b 100%);
+    --glass-shadow: 0 26px 60px -30px rgba(0, 0, 0, 0.7), 0 3px 10px rgba(0, 0, 0, 0.28),
+      inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+    --shadow-soft: 0 18px 40px -22px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.25);
+    --shadow-card: 0 26px 60px -30px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.28);
+    --glow-one: rgba(91, 155, 255, 0.2);
+    --glow-two: rgba(247, 191, 206, 0.16);
+  }
+}
+
+html,
+body {
+  background-color: var(--paper);
+  background-image: radial-gradient(60rem 42rem at 8% -8%, var(--glow-one), transparent 62%),
+    radial-gradient(42rem 34rem at 96% 4%, var(--glow-two), transparent 60%);
+  background-attachment: fixed;
+  color: var(--ink);
+}
+
+.page {
+  background: transparent;
+}
+
+.header__inner {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: var(--glass-border);
+  box-shadow: 0 14px 34px -22px rgba(20, 36, 95, 0.28), inset 0 1px 0 #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  .header__inner {
+    background: rgba(27, 47, 107, 0.78);
+    box-shadow: 0 14px 34px -22px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  .button--danger,
+  .button--danger:hover {
+    background: linear-gradient(180deg, #4a2430 0%, #3b1c27 100%);
+    color: #ffd9dc;
+  }
+
+  .button--danger-ghost {
+    color: #ffb4ae;
+  }
+
+  .button--ghost:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+
+/* Dark sections keep light ink regardless of the glass theme above. */
+.plate,
+.plate__live,
+.plate__word,
+.plate__rows dd {
+  color: var(--on-night);
+}
+
+.plate__top {
+  border-bottom-color: var(--night-rule);
+  color: rgba(247, 250, 255, 0.72);
+}
+
+.plate__seal {
+  color: var(--pink);
+}
+
+.plate__rows {
+  border-top-color: var(--night-rule);
+}
+
+.plate__rows > div {
+  border-bottom-color: var(--night-rule);
+}
+
+.plate__rows dt {
+  color: rgba(247, 250, 255, 0.66);
+}
+
+.plate__rows dd.mono {
+  color: rgba(247, 250, 255, 0.88);
+}
+
+.plate__foot {
+  color: rgba(247, 250, 255, 0.68);
+}
+
+.plate__mark-svg {
+  color: var(--on-night);
+}
+
+.model {
+  color: var(--on-night);
+}
+
+.model__head h2 {
+  color: var(--on-night);
+}
+
+.model__head > p:last-child {
+  color: var(--night-soft-text);
+}
+
+.model .kicker--light {
+  color: var(--pink);
+}
+
+.steps {
+  border-top-color: transparent;
+}
+
+.steps h3 {
+  color: var(--on-night);
+}
+
+.steps p {
+  color: rgba(247, 250, 255, 0.74);
+}
+
+.steps__num {
+  background: var(--pink);
+  color: var(--navy);
+}
+
+.model__note {
+  color: var(--on-night);
+}
+
+.model__note p {
+  color: rgba(247, 250, 255, 0.78);
+}
+
+.model__note strong {
+  color: #ffffff;
+}
