@@ -24,6 +24,7 @@ const POLL_MS = Math.max(250, Number(getEnv('WORKER_POLL_MS', '1500')) || 1500);
 const CONCURRENCY = Math.max(1, Math.min(8, Number(getEnv('WORKER_CONCURRENCY', '1')) || 1));
 const STALE_MINUTES = Math.max(5, Number(getEnv('WORKER_STALE_MINUTES', '20')) || 20);
 const BUILD_TIMEOUT_MS = Math.max(60000, Number(getEnv('BUILD_TIMEOUT_MS', String(10 * 60 * 1000))) || 600000);
+const DRAIN = /^(1|true|yes)$/i.test(getEnv('WORKER_DRAIN', ''));
 
 const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -322,7 +323,7 @@ function startJob(job) {
 }
 
 async function main() {
-  console.log(`Elvett APK worker ${WORKER_ID} started (concurrency ${CONCURRENCY}, poll ${POLL_MS}ms).`);
+  console.log(`Elvett APK worker ${WORKER_ID} started (concurrency ${CONCURRENCY}, poll ${POLL_MS}ms${DRAIN ? ', drain mode' : ''}).`);
   const portValue = Number(getEnv('PORT', '0'));
   const healthServer = Number.isInteger(portValue) && portValue > 0
     ? startHealthServer({ port: portValue, workerId: WORKER_ID, isStopping: () => stopping })
@@ -339,6 +340,7 @@ async function main() {
         startJob(job);
         continue;
       }
+      if (DRAIN && active.size === 0) break;
     }
     await sleep(POLL_MS);
   }

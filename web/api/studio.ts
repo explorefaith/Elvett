@@ -338,6 +338,32 @@ function publicJob(job: BuildJobRow): Record<string, unknown> {
   };
 }
 
+async function notifyBuildQueue(): Promise<void> {
+  const token = process.env.GITHUB_WORKER_TOKEN || '';
+  if (!token) return;
+  const repo = process.env.GITHUB_WORKER_REPO || 'explorefaith/Elvett';
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const response = await fetch(`https://api.github.com/repos/${repo}/dispatches`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Elvett-APK-Studio',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+      body: JSON.stringify({ event_type: 'apk-build-queued' }),
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!response.ok) console.warn('APK worker dispatch returned', response.status);
+  } catch (error) {
+    console.warn('APK worker dispatch skipped:', error instanceof Error ? error.message : String(error));
+  }
+}
+
 /* Actions ------------------------------------------------------------------ */
 
 async function prepareBuild(ctx: Context, body: ApiBody): Promise<Record<string, unknown>> {
@@ -476,6 +502,7 @@ async function startBuild(ctx: Context, body: ApiBody): Promise<Record<string, u
   if (update.error || !update.data) {
     throw new ApiError(500, `Could not queue the build. ${update.error?.message ?? ''}`.trim());
   }
+  await notifyBuildQueue();
   return { job: publicJob(update.data as BuildJobRow) };
 }
 
@@ -582,6 +609,7 @@ async function retryBuild(ctx: Context, body: ApiBody): Promise<Record<string, u
   if (update.error || !update.data) {
     throw new ApiError(500, `Could not rebuild this project. ${update.error?.message ?? ''}`.trim());
   }
+  await notifyBuildQueue();
   return { job: publicJob(update.data as BuildJobRow) };
 }
 
