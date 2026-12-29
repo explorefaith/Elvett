@@ -4,8 +4,9 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/haptics.dart';
-import 'pressable.dart';
+import '../../core/utils/responsive.dart';
 import 'liquid_glass.dart';
+import 'pressable.dart';
 
 class GlassDock extends StatelessWidget {
   const GlassDock({
@@ -39,6 +40,7 @@ class GlassDock extends StatelessWidget {
         : tucked
             ? const Offset(0, 0.14)
             : Offset.zero;
+    final gutter = contentGutter(context);
     return AnimatedSlide(
       duration: duration,
       curve: AppMotion.ease,
@@ -52,7 +54,7 @@ class GlassDock extends StatelessWidget {
           duration: reduced ? Duration.zero : AppMotion.fast,
           opacity: show ? (tucked ? 0.94 : 1) : 0,
           child: Padding(
-            padding: EdgeInsets.fromLTRB(18, 0, 18, bottom + 10),
+            padding: EdgeInsets.fromLTRB(gutter, 0, gutter, bottom + 10),
             child: _DockSurface(
               selectedIndex: selectedIndex,
               onChanged: onChanged,
@@ -83,8 +85,8 @@ class _DockSurface extends StatelessWidget {
     final reduced = AppMotion.reduced(context);
     final duration = reduced ? Duration.zero : AppMotion.normal;
     return LiquidGlass(
-      height: 74,
-      radius: 30,
+      height: 64,
+      radius: 28,
       tone: LiquidGlassTone.light,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
       child: LayoutBuilder(
@@ -99,15 +101,17 @@ class _DockSurface extends StatelessWidget {
                   duration: duration,
                   curve: AppMotion.ease,
                   left: selectedIndex.clamp(0, count - 1) * itemWidth + 3,
-                  top: 2,
-                  bottom: 2,
+                  top: 0,
+                  bottom: 0,
                   width: (itemWidth - 6).clamp(0.0, double.infinity),
-                  child: LiquidGlass(
-                    radius: 22,
-                    tone: LiquidGlassTone.strong,
-                    elevated: false,
-                    padding: EdgeInsets.zero,
-                    child: const SizedBox.expand(),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.ink,
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: const [
+                        BoxShadow(color: AppColors.shadowMedium, blurRadius: 10, offset: Offset(0, 3), spreadRadius: -2),
+                      ],
+                    ),
                   ),
                 ),
               Row(
@@ -147,15 +151,16 @@ class _DockLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.textPrimary : AppColors.textMuted;
+    final color = selected ? AppColors.white : AppColors.textMuted;
+    final iconColor = selected ? AppColors.white : AppColors.textSecondary;
     return Column(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Icon(
           selected ? item.selectedIcon : item.icon,
-          size: 21,
-          color: selected ? AppColors.textPrimary : AppColors.textSecondary,
+          size: 20,
+          color: iconColor,
         ),
         const SizedBox(height: 2),
         Flexible(
@@ -165,7 +170,9 @@ class _DockLabel extends StatelessWidget {
               item.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppText.caption(10, color: color).copyWith(fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
+              style: AppText.sans(10.5, color: color, height: 1.2).copyWith(
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
             ),
           ),
         ),

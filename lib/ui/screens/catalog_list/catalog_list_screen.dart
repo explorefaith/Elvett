@@ -148,7 +148,7 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
     final subtitleBlock = hasSubtitle ? 4 + subtitleHeight : 0.0;
     final expandedHeader = top + 10 + 42 + subtitleBlock + 2 + titleLarge * 1.12 * scale + 14;
     final collapsedHeader = top + 10 + 42 + 10;
-    final sortExtent = 40 + 18 * scale;
+    final sortExtent = 54 + 16 * scale;
 
     return Scaffold(
       backgroundColor: AppColors.surface,

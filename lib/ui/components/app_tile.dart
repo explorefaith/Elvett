@@ -60,7 +60,14 @@ class AppStats extends StatelessWidget {
 /// figures and a metadata-backed contextual badge. No figures or badges are
 /// invented: everything comes from [app] or the [section] it is shown in.
 class AppTile extends StatelessWidget {
-  const AppTile({super.key, required this.app, required this.onTap, this.section, this.heroTag});
+  const AppTile({
+    super.key,
+    required this.app,
+    required this.onTap,
+    this.section,
+    this.heroTag,
+    this.showCategory = false,
+  });
 
   final Application app;
   final VoidCallback onTap;
@@ -72,21 +79,33 @@ class AppTile extends StatelessWidget {
   /// Shared-element tag linking this card's icon to the listing page.
   final String? heroTag;
 
+  /// Shows the listing's category under the developer name (used by search
+  /// results, where the card is not already inside a category page).
+  final bool showCategory;
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth.isFinite ? constraints.maxWidth : 170.0;
         final compact = width < 150;
-        final wide = width >= 240;
-        final padding = compact ? 12.0 : (wide ? 18.0 : 16.0);
-        final iconSize = compact ? 50.0 : (wide ? 64.0 : 60.0);
-        final titleSize = compact ? 16.0 : (wide ? 20.0 : 19.0);
-        final devSize = compact ? 12.0 : (wide ? 14.5 : 14.0);
-        final statsSize = compact ? 11.5 : (wide ? 13.5 : 13.0);
-        final badgeSize = compact ? 11.0 : (wide ? 12.5 : 12.0);
-        final categorySize = compact ? 11.0 : (wide ? 12.5 : 12.0);
-        final badge = resolveAppBadge(app, section: section);
+        final padding = compact ? 12.0 : 16.0;
+        final iconSize = compact ? 48.0 : 54.0;
+        final titleSize = compact ? 15.5 : 17.0;
+        final devSize = compact ? 11.5 : 12.5;
+        final metaSize = compact ? 10.5 : 11.5;
+        final statsSize = compact ? 11.5 : 12.5;
+        final badgeSize = compact ? 10.5 : 11.5;
+        final resolved = resolveAppBadge(app, section: section);
+        // Open-source and raw version labels repeat on almost every card and
+        // crowd out the useful figures, so cards only surface editorial or
+        // state badges. Both remain visible on the details page.
+        final badge = resolved == null ||
+                resolved.kind == AppBadgeKind.openSource ||
+                resolved.kind == AppBadgeKind.version
+            ? null
+            : resolved;
+        final category = showCategory ? app.categoryName.trim() : '';
 
         return HoverLift(
           builder: (context, hovered) {
@@ -108,6 +127,7 @@ class AppTile extends StatelessWidget {
                       key: ValueKey('${badge.kind.name}-${badge.label}'),
                       info: badge,
                       fontSize: badgeSize,
+                      dense: true,
                     ),
                   );
             return Pressable(
@@ -144,16 +164,16 @@ class AppTile extends StatelessWidget {
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               alignment: AlignmentDirectional.topEnd,
-                              child: AppTypeBadge(isGame: app.isGame, fontSize: categorySize),
+                              child: AppTypeBadge(isGame: app.isGame, fontSize: metaSize),
                             ),
                           ),
                         ),
                       ],
                     ),
-                    SizedBox(height: compact ? 10 : 12),
+                    SizedBox(height: compact ? 9 : 11),
                     Text(
                       app.name,
-                      maxLines: 2,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppText.sans(
                         titleSize,
@@ -162,45 +182,50 @@ class AppTile extends StatelessWidget {
                         letterSpacing: -0.3,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
                       app.developerName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppText.sans(devSize, weight: FontWeight.w500, color: AppColors.textMuted, height: 1.25),
                     ),
+                    if (category.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        category,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.sans(metaSize, weight: FontWeight.w600, color: AppColors.textFaint, height: 1.25),
+                      ),
+                    ],
                     const Spacer(),
-                    LayoutBuilder(
-                      builder: (context, rowConstraints) {
-                        return Row(
-                          children: [
-                            Expanded(
-                              child: Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: AlignmentDirectional.centerStart,
-                                  child: AppStats(app: app, fontSize: statsSize),
-                                ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: AppStats(app: app, fontSize: statsSize),
+                            ),
+                          ),
+                        ),
+                        if (badgeWidget != null) ...[
+                          const SizedBox(width: 4),
+                          ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: width * 0.46),
+                            child: Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: badgeWidget,
                               ),
                             ),
-                            if (badgeWidget != null) ...[
-                              const SizedBox(width: 4),
-                              ConstrainedBox(
-                                constraints: BoxConstraints(maxWidth: rowConstraints.maxWidth * 0.52),
-                                child: Align(
-                                  alignment: AlignmentDirectional.centerEnd,
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: AlignmentDirectional.centerEnd,
-                                    child: badgeWidget,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        );
-                      },
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
@@ -456,10 +481,10 @@ SliverGridDelegateWithFixedCrossAxisCount appGridDelegate(BuildContext context) 
   final usable = width - side * 2 - gap * (columns - 1);
   final cell = math.max(80.0, usable / columns);
   final compact = cell < 150;
-  final base = compact ? 184.0 : 204.0;
-  final minHeight = base + 100.0 * (scale - 1.0);
-  final cap = (compact ? 210.0 : 252.0) + 100.0 * (scale - 1.0);
-  final height = math.max(minHeight, math.min(cell * 1.1, cap));
+  final base = compact ? 164.0 : 178.0;
+  final minHeight = base + 88.0 * (scale - 1.0);
+  final cap = (compact ? 178.0 : 200.0) + 88.0 * (scale - 1.0);
+  final height = math.max(minHeight, math.min(cell * 1.02, cap));
   return SliverGridDelegateWithFixedCrossAxisCount(
     crossAxisCount: columns,
     crossAxisSpacing: gap,

@@ -102,11 +102,10 @@ class ContextBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final foreground = info.foreground;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: dense ? 6.5 : 8, vertical: dense ? 3 : 4),
+      padding: EdgeInsets.symmetric(horizontal: dense ? 7 : 9, vertical: dense ? 3.5 : 4.5),
       decoration: BoxDecoration(
         color: info.background,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.glassRim.withValues(alpha: 0.7), width: 1),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -133,17 +132,14 @@ class AppTypeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = isGame ? AppColors.gameAccent : AppColors.textSecondary;
-    final background = isGame ? AppColors.gameAccentSurface : AppColors.surface.withValues(alpha: 0.72);
+    final foreground = isGame ? AppColors.gameAccent : AppColors.textMuted;
+    final background = isGame ? AppColors.gameAccentSurface : AppColors.surface;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: fontSize * 0.85, vertical: fontSize * 0.42),
+      padding: EdgeInsets.symmetric(horizontal: fontSize * 0.72, vertical: fontSize * 0.34),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.glassRim.withValues(alpha: 0.9), width: 1),
-        boxShadow: const [
-          BoxShadow(color: AppColors.shadowSoft, blurRadius: 6, offset: Offset(0, 2)),
-        ],
+        border: Border.all(color: isGame ? AppColors.gameAccentSurface : AppColors.border, width: 1),
       ),
       child: Text(
         isGame ? 'Game' : 'App',

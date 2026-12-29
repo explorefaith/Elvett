@@ -480,6 +480,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   backgroundColor: AppColors.surface,
                   surfaceTintColor: Colors.transparent,
                   expandedHeight: headerHeight,
+                  leadingWidth: 64,
                   leading: Center(
                     child: GlassIconButton(
                       icon: AppIcons.back,
@@ -510,7 +511,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                             tooltip: 'Share',
                             onPressed: _share,
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 16),
                         ],
                   flexibleSpace: FlexibleSpaceBar(
                     collapseMode: CollapseMode.parallax,

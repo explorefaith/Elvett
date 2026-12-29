@@ -33,11 +33,14 @@ String deviceType(BuildContext context) {
 }
 
 /// Horizontal gutter for content inside a centered reading column.
+///
+/// Keeps text, controls and cards comfortably away from the screen edges on
+/// every phone size while staying compact on very narrow devices.
 double contentGutter(BuildContext context) {
   final width = screenWidth(context);
-  if (width < 360) return 14;
-  if (width < 600) return 16;
-  return 20;
+  if (width < 360) return 16;
+  if (width < 600) return 20;
+  return 24;
 }
 
 /// Side inset for full-width pages: compact gutters on phones, a centered
@@ -45,6 +48,13 @@ double contentGutter(BuildContext context) {
 double pageSideInset(BuildContext context) {
   final width = screenWidth(context);
   return width > 1260 ? (width - 1180) / 2 : contentGutter(context);
+}
+
+/// Height of the floating bottom dock including its safe-area inset and the
+/// gap below it. Used for bottom scrims and scroll clearance.
+double dockClearance(BuildContext context) {
+  final bottom = MediaQuery.paddingOf(context).bottom;
+  return 64 + 10 + bottom;
 }
 
 /// Bottom padding that keeps scrollable content clear of the system

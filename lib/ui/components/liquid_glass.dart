@@ -61,7 +61,7 @@ class LiquidGlass extends StatelessWidget {
         borderRadius: borderRadius,
         clipBehavior: clipBehavior,
         child: CustomPaint(
-          foregroundPainter: _GlassRimPainter(radius: radius, colors: palette.rim),
+          foregroundPainter: _GlassRimPainter(radius: radius, colors: palette.rim, borderColor: palette.border),
           child: Stack(
             fit: StackFit.passthrough,
             children: [
@@ -146,6 +146,7 @@ class LiquidGlass extends StatelessWidget {
             BoxShadow(color: Color(0x1F141414), blurRadius: 28, offset: Offset(0, 14), spreadRadius: -6),
             BoxShadow(color: Color(0x12000000), blurRadius: 6, offset: Offset(0, 2)),
           ],
+          border: Color(0x1F141414),
         );
       case LiquidGlassTone.dark:
         return const _GlassPalette(
@@ -157,6 +158,7 @@ class LiquidGlass extends StatelessWidget {
             BoxShadow(color: Color(0x24000000), blurRadius: 18, offset: Offset(0, 8), spreadRadius: -2),
             BoxShadow(color: Color(0x14000000), blurRadius: 3, offset: Offset(0, 1)),
           ],
+          border: Color(0x33FFFFFF),
         );
       case LiquidGlassTone.tinted:
         final base = tint ?? AppColors.ink;
@@ -171,6 +173,7 @@ class LiquidGlass extends StatelessWidget {
             BoxShadow(color: Color(0x24000000), blurRadius: 18, offset: Offset(0, 8), spreadRadius: -2),
             BoxShadow(color: Color(0x14000000), blurRadius: 3, offset: Offset(0, 1)),
           ],
+          border: Color(0x33FFFFFF),
         );
       case LiquidGlassTone.light:
         return const _GlassPalette(
@@ -182,6 +185,7 @@ class LiquidGlass extends StatelessWidget {
             BoxShadow(color: Color(0x1A141414), blurRadius: 22, offset: Offset(0, 12), spreadRadius: -6),
             BoxShadow(color: Color(0x0F000000), blurRadius: 5, offset: Offset(0, 1)),
           ],
+          border: Color(0x1F141414),
         );
     }
   }
@@ -194,6 +198,7 @@ class _GlassPalette {
     required this.caustic,
     required this.rim,
     required this.shadow,
+    required this.border,
   });
 
   final List<Color> fill;
@@ -201,13 +206,17 @@ class _GlassPalette {
   final List<Color> caustic;
   final List<Color> rim;
   final List<BoxShadow> shadow;
+
+  /// Hairline outline that keeps light glass surfaces legible on white.
+  final Color border;
 }
 
 class _GlassRimPainter extends CustomPainter {
-  const _GlassRimPainter({required this.radius, required this.colors});
+  const _GlassRimPainter({required this.radius, required this.colors, required this.borderColor});
 
   final double radius;
   final List<Color> colors;
+  final Color borderColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -225,9 +234,19 @@ class _GlassRimPainter extends CustomPainter {
         stops: const [0, 0.42, 1],
       ).createShader(rect);
     canvas.drawRRect(rrect, paint);
+    final borderPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = borderColor;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect.deflate(0.5), Radius.circular(math.max(0.0, r - 0.125))),
+      borderPaint,
+    );
   }
 
   @override
   bool shouldRepaint(covariant _GlassRimPainter oldDelegate) =>
-      oldDelegate.radius != radius || !listEquals(oldDelegate.colors, colors);
+      oldDelegate.radius != radius ||
+      oldDelegate.borderColor != borderColor ||
+      !listEquals(oldDelegate.colors, colors);
 }

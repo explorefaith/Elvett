@@ -7,6 +7,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_scroll.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/utils/responsive.dart';
 import '../../ui/components/ambient_backdrop.dart';
 import '../../ui/components/dock.dart';
 import '../../ui/components/glass_button.dart';
@@ -188,30 +189,54 @@ class _ShellScreenState extends State<ShellScreen> with SingleTickerProviderStat
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 60;
     return Scaffold(
       resizeToAvoidBottomInset: true,
+      extendBody: true,
       body: AmbientBackdrop(
-        child: NotificationListener<ScrollNotification>(
-          onNotification: _onScroll,
-          // Tabs are built when first opened, so launching the app does not also
-          // fetch or lay out Search, Downloads and Profile behind the home page.
-          child: FadeTransition(
-            opacity: _tabFade,
-            child: SlideTransition(
-              position: _tabSlide,
-              child: IndexedStack(
-                index: _selectedIndex,
-                children: [
-                  for (var index = 0; index < _pages.length; index += 1)
-                    _visited.contains(index)
-                        ? PrimaryScrollController(
-                            controller: _controllers[index],
-                            automaticallyInheritForPlatforms: _allPlatforms,
-                            child: _pages[index],
-                          )
-                        : const SizedBox.shrink(),
-                ],
+        child: Stack(
+          children: [
+            NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              // Tabs are built when first opened, so launching the app does not also
+              // fetch or lay out Search, Downloads and Profile behind the home page.
+              child: FadeTransition(
+                opacity: _tabFade,
+                child: SlideTransition(
+                  position: _tabSlide,
+                  child: IndexedStack(
+                    index: _selectedIndex,
+                    children: [
+                      for (var index = 0; index < _pages.length; index += 1)
+                        _visited.contains(index)
+                            ? PrimaryScrollController(
+                                controller: _controllers[index],
+                                automaticallyInheritForPlatforms: _allPlatforms,
+                                child: _pages[index],
+                              )
+                            : const SizedBox.shrink(),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
+            if (!keyboardOpen)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: dockClearance(context) + 26,
+                child: const IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0x00FFFFFF), Color(0xE6FFFFFF), AppColors.white],
+                        stops: [0, 0.28, 1],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
       bottomNavigationBar: keyboardOpen

@@ -39,6 +39,7 @@ class AppIcon extends StatelessWidget {
                 width: innerSize,
                 height: innerSize,
                 fit: BoxFit.cover,
+                filterQuality: FilterQuality.medium,
                 memCacheWidth: cacheWidth,
                 memCacheHeight: cacheWidth,
                 fadeInDuration: const Duration(milliseconds: 220),
