@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/manrope';
 import '@fontsource-variable/newsreader';
 import './styles.css';
+import './appstore.css';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(
@@ -10,3 +11,11 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Service worker is an optional speed-up; the site works without it.
+    });
+  });
+}
