@@ -1,0 +1,3 @@
+# The MeowPack scanner intentionally uses only the Python 3.11+ standard library.
+# No third-party packages are required for static analysis, AI calls, dynamic
+# orchestration, storage access or the worker queue.

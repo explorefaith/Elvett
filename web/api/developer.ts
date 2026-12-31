@@ -5,7 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import AppInfoParser from 'app-info-parser';
-import JSZip from 'jszip';
+import { ApiError, fail } from '../server/errors.js';
+import { extractFromZip, iconFromDataUrl, inspectRelease, sniffImage, type IconData } from '../server/github.js';
+import { notifySubmissionReceived } from '../server/email.js';
+import { BUILD_ARTIFACT_BUCKET, queueVerification } from '../server/submissions.js';
 
 const MAX_APK_BYTES = 80 * 1024 * 1024;
 const MAX_SCREENSHOTS = 8;
@@ -100,21 +103,6 @@ type BuildJobRow = {
   apk_target_sdk: number | null;
   apk_permissions: string[] | null;
 };
-
-class ApiError extends Error {
-  status: number;
-  errors?: string[];
-
-  constructor(status: number, message: string, errors?: string[]) {
-    super(message);
-    this.status = status;
-    this.errors = errors;
-  }
-}
-
-function fail(message: string, status = 400, errors?: string[]): never {
-  throw new ApiError(status, message, errors);
-}
 
 function env(name: string): string {
   const value = process.env[name];
@@ -270,320 +258,6 @@ async function resolveCategory(admin: SupabaseClient, slug: string): Promise<Cat
   if (error) throw new ApiError(500, `Could not load categories. ${error.message}`);
   if (!data) fail('Choose a valid category.', 400);
   return data as CategoryRow;
-}
-
-/* GitHub release verification --------------------------------------------- */
-
-type ReleaseRef = { owner: string; repo: string; tag: string | null; latest: boolean };
-
-type GitHubRepo = {
-  id: number;
-  full_name: string;
-  html_url: string;
-  private: boolean;
-  owner: { login: string };
-};
-
-type GitHubAsset = {
-  id: number;
-  name: string;
-  size: number;
-  state?: string;
-  browser_download_url: string;
-};
-
-type GitHubRelease = {
-  id: number;
-  tag_name: string;
-  name: string | null;
-  html_url: string;
-  body: string | null;
-  draft: boolean;
-  prerelease: boolean;
-  published_at: string | null;
-  created_at: string;
-  assets: GitHubAsset[];
-};
-
-type IconData = { buffer: Buffer; contentType: string; extension: string };
-
-type VerifiedRelease = {
-  repoId: number;
-  repoFullName: string;
-  repoHtmlUrl: string;
-  ownerLogin: string;
-  releaseId: number;
-  releaseUrl: string;
-  tag: string;
-  releaseNotes: string;
-  releaseDate: string;
-  assetName: string;
-  assetUrl: string;
-  size: number;
-  sha256: string;
-  packageName: string;
-  versionName: string;
-  versionCode: number;
-  minSdk: number;
-  targetSdk: number | null;
-  permissions: string[];
-  architectures: string[];
-  icon: IconData | null;
-};
-
-function githubHeaders(accept = 'application/vnd.github+json'): Record<string, string> {
-  const headers: Record<string, string> = {
-    Accept: accept,
-    'User-Agent': 'MeowPack-Release-Verifier',
-    'X-GitHub-Api-Version': '2022-11-28',
-  };
-  if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  return headers;
-}
-
-async function githubJson<T>(url: string, missingMessage: string): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(url, { headers: githubHeaders() });
-  } catch {
-    fail('Could not reach GitHub. Try again in a moment.', 502);
-  }
-  if (!response.ok) {
-    if ((response.status === 403 || response.status === 429) && response.headers.get('x-ratelimit-remaining') === '0') {
-      fail('GitHub API rate limit reached. Wait a few minutes and try again.', 503);
-    }
-    if (response.status === 404) fail(missingMessage, 404);
-    fail(`GitHub returned an error (${response.status}). Try again in a moment.`, 502);
-  }
-  return (await response.json()) as T;
-}
-
-function parseReleaseUrl(value: string): ReleaseRef {
-  const clean = requiredText(value, 'GitHub release link', 10, 500);
-  let url: URL;
-  try {
-    url = new URL(clean);
-  } catch {
-    fail('Use a public GitHub release link, like https://github.com/owner/repo/releases/tag/v1.0.0.');
-  }
-  if (url.protocol !== 'https:' || !['github.com', 'www.github.com'].includes(url.hostname.toLowerCase())) {
-    fail('Use a public GitHub release link, like https://github.com/owner/repo/releases/tag/v1.0.0.');
-  }
-  const parts = url.pathname.split('/').filter(Boolean);
-  if (parts.length < 4 || parts[2] !== 'releases') {
-    fail('Use a release page link, not a file or download link.');
-  }
-  const owner = parts[0];
-  const repo = parts[1];
-  if (!/^[A-Za-z0-9_.-]+$/.test(owner) || !/^[A-Za-z0-9_.-]+$/.test(repo)) {
-    fail('Use a public GitHub release link, like https://github.com/owner/repo/releases/tag/v1.0.0.');
-  }
-  if (parts[3] === 'latest' && parts.length === 4) {
-    return { owner, repo, tag: null, latest: true };
-  }
-  if (parts[3] === 'tag' && parts.length >= 5) {
-    return { owner, repo, tag: decodeURIComponent(parts.slice(4).join('/')), latest: false };
-  }
-  fail('Paste the release page link (…/releases/tag/v1.0.0 or …/releases/latest), not a download link.');
-}
-
-function sniffImage(buffer: Buffer): { contentType: string; extension: string } | null {
-  if (buffer.length >= 8 && buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) {
-    return { contentType: 'image/png', extension: 'png' };
-  }
-  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-    return { contentType: 'image/jpeg', extension: 'jpg' };
-  }
-  if (
-    buffer.length >= 12 &&
-    buffer.slice(0, 4).toString('ascii') === 'RIFF' &&
-    buffer.slice(8, 12).toString('ascii') === 'WEBP'
-  ) {
-    return { contentType: 'image/webp', extension: 'webp' };
-  }
-  return null;
-}
-
-function iconFromDataUrl(value: string | undefined): IconData | null {
-  if (!value?.startsWith('data:image/')) return null;
-  const match = /^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/i.exec(value);
-  if (!match) return null;
-  try {
-    const buffer = Buffer.from(match[2], 'base64');
-    if (!buffer.length || buffer.length > 2 * 1024 * 1024) return null;
-    const sniffed = sniffImage(buffer);
-    return sniffed ? { buffer, ...sniffed } : null;
-  } catch {
-    return null;
-  }
-}
-
-function densityRank(name: string): number {
-  if (/xxxhdpi/i.test(name)) return 5;
-  if (/xxhdpi/i.test(name)) return 4;
-  if (/xhdpi/i.test(name)) return 3;
-  if (/hdpi/i.test(name)) return 2;
-  if (/mdpi/i.test(name)) return 1;
-  return 0;
-}
-
-async function extractFromZip(buffer: Buffer): Promise<{ architectures: string[]; icon: IconData | null }> {
-  try {
-    const zip = await JSZip.loadAsync(buffer);
-    const names = Object.keys(zip.files);
-    const architectures = Array.from(
-      new Set(
-        names
-          .map((name) => /^lib\/([^/]+)\/[^/]+\.so$/.exec(name)?.[1])
-          .filter((value): value is string => Boolean(value)),
-      ),
-    ).sort();
-
-    const candidates = names.filter(
-      (name) =>
-        /\.(png|webp)$/i.test(name) &&
-        /(?:^|\/)(ic_launcher|icon|launcher|app_icon)[^/]*\.(png|webp)$/i.test(name) &&
-        !/(foreground|background|monochrome|round)/i.test(name),
-    );
-    const exact = candidates.filter((name) => /\/ic_launcher\.(png|webp)$/i.test(name));
-    const pool = (exact.length ? exact : candidates).sort((a, b) => densityRank(b) - densityRank(a));
-    let icon: IconData | null = null;
-    for (const name of pool.slice(0, 8)) {
-      try {
-        const file = await zip.file(name)?.async('nodebuffer');
-        if (!file || !file.length || file.length > 2 * 1024 * 1024) continue;
-        const sniffed = sniffImage(Buffer.from(file));
-        if (sniffed) {
-          icon = { buffer: Buffer.from(file), ...sniffed };
-          break;
-        }
-      } catch {
-        // Try the next candidate.
-      }
-    }
-    return { architectures, icon };
-  } catch {
-    return { architectures: [], icon: null };
-  }
-}
-
-async function inspectRelease(developer: DeveloperRow, releaseLink: string): Promise<VerifiedRelease> {
-  const ref = parseReleaseUrl(releaseLink);
-  const repo = await githubJson<GitHubRepo>(
-    `https://api.github.com/repos/${ref.owner}/${ref.repo}`,
-    'GitHub could not find that public repository. Check the link and make sure the repository is public.',
-  );
-  if (repo.private) fail('Only public GitHub repositories can be published on MeowPack.');
-  if (repo.owner.login.toLowerCase() !== developer.github_username.toLowerCase()) {
-    fail(
-      `This repository belongs to @${repo.owner.login}, but your developer account is linked to @${developer.github_username}. Use a repository owned by @${developer.github_username}.`,
-      403,
-    );
-  }
-
-  const release = ref.latest
-    ? await githubJson<GitHubRelease>(
-        `https://api.github.com/repos/${repo.full_name}/releases/latest`,
-        'This repository has no published release yet. Publish a release with an APK first.',
-      )
-    : await githubJson<GitHubRelease>(
-        `https://api.github.com/repos/${repo.full_name}/releases/tags/${encodeURIComponent(ref.tag ?? '')}`,
-        'GitHub could not find a published release with that tag. Check the link and publish the release first.',
-      );
-  if (release.draft) fail('This release is a draft. Publish it on GitHub first.');
-
-  const apkAssets = (release.assets ?? []).filter(
-    (asset) => asset.name.toLowerCase().endsWith('.apk') && (asset.state ?? 'uploaded') === 'uploaded',
-  );
-  if (!apkAssets.length) {
-    fail('This release has no APK file. Attach one universal .apk file to the release and try again.');
-  }
-  if (apkAssets.length > 1) {
-    fail(`This release has ${apkAssets.length} APK files (${apkAssets.map((asset) => asset.name).join(', ')}). Attach one universal APK.`);
-  }
-  const asset = apkAssets[0];
-  if (!asset.size || asset.size <= 0) fail('The APK file is empty.');
-  if (asset.size > MAX_APK_BYTES) {
-    fail(`The APK is ${(asset.size / 1048576).toFixed(1)} MB. The portal accepts APKs up to ${MAX_APK_BYTES / 1048576} MB.`);
-  }
-
-  let download: Response;
-  try {
-    download = await fetch(asset.browser_download_url, {
-      headers: { 'User-Agent': 'MeowPack-Release-Verifier', Accept: 'application/octet-stream' },
-      redirect: 'follow',
-    });
-  } catch {
-    fail('Could not download the APK from GitHub. Try again in a moment.', 502);
-  }
-  if (!download.ok) fail(`Could not download the APK from GitHub (${download.status}).`, 502);
-  const buffer = Buffer.from(await download.arrayBuffer());
-  if (!buffer.length) fail('The downloaded APK was empty.');
-  if (buffer.length > MAX_APK_BYTES) {
-    fail(`The APK is larger than ${MAX_APK_BYTES / 1048576} MB.`);
-  }
-  const sha256 = createHash('sha256').update(buffer).digest('hex');
-
-  const tempFile = join(tmpdir(), `meowpack-${randomUUID()}.apk`);
-  let parsed: Awaited<ReturnType<AppInfoParser['parse']>>;
-  try {
-    await writeFile(tempFile, buffer);
-    parsed = await new AppInfoParser(tempFile).parse();
-  } catch {
-    fail('This APK could not be read. Upload a valid signed Android APK.');
-  } finally {
-    await unlink(tempFile).catch(() => undefined);
-  }
-
-  const packageName = text(parsed.package);
-  if (!PACKAGE_NAME.test(packageName)) {
-    fail('The APK package name is missing or invalid.');
-  }
-  const versionName = text(parsed.versionName);
-  if (!versionName || versionName.length > 64) fail('The APK version name is missing or too long.');
-  const versionCode = Number(parsed.versionCode);
-  if (!Number.isInteger(versionCode) || versionCode <= 0) fail('The APK version code is missing or invalid.');
-  const minSdk = Number(parsed.usesSdk?.minSdkVersion ?? 0);
-  if (!Number.isInteger(minSdk) || minSdk < 21 || minSdk > 100) {
-    fail('The APK minimum Android version (minSdk) must be between 21 and 100.');
-  }
-  const targetSdkRaw = Number(parsed.usesSdk?.targetSdkVersion ?? 0);
-  const targetSdk = Number.isInteger(targetSdkRaw) && targetSdkRaw >= minSdk && targetSdkRaw <= 100 ? targetSdkRaw : null;
-
-  const permissions = Array.from(
-    new Set(
-      (parsed.usesPermissions ?? [])
-        .map((item) => text(item?.name))
-        .filter((name) => name.length > 0 && name.length <= 120),
-    ),
-  ).slice(0, 120);
-
-  const zipInfo = await extractFromZip(buffer);
-  const icon = iconFromDataUrl(parsed.icon) ?? zipInfo.icon;
-
-  return {
-    repoId: repo.id,
-    repoFullName: repo.full_name,
-    repoHtmlUrl: repo.html_url,
-    ownerLogin: repo.owner.login,
-    releaseId: release.id,
-    releaseUrl: release.html_url,
-    tag: release.tag_name,
-    releaseNotes: (release.body ?? '').trim().slice(0, 4000),
-    releaseDate: release.published_at ?? release.created_at ?? new Date().toISOString(),
-    assetName: asset.name,
-    assetUrl: asset.browser_download_url,
-    size: buffer.length,
-    sha256,
-    packageName,
-    versionName: versionName.slice(0, 64),
-    versionCode,
-    minSdk,
-    targetSdk,
-    permissions,
-    architectures: zipInfo.architectures,
-    icon,
-  };
 }
 
 async function storeIcon(
@@ -824,7 +498,7 @@ async function publishApplication(ctx: Context, body: ApiBody): Promise<Record<s
         feature_graphic_url: featureGraphicUrl,
         privacy_policy_url: privacyPolicyUrl,
         website_url: websiteUrl,
-        status: 'published',
+        status: 'pending_review',
         version_name: verified.versionName,
         version_code: verified.versionCode,
         min_sdk: verified.minSdk,
@@ -841,7 +515,7 @@ async function publishApplication(ctx: Context, body: ApiBody): Promise<Record<s
         github_release_id: verified.releaseId,
         github_tag: verified.tag,
         is_free: true,
-        published_at: nowIso,
+        published_at: null,
       })
       .select('id')
       .single();
@@ -869,7 +543,7 @@ async function publishApplication(ctx: Context, body: ApiBody): Promise<Record<s
       apk_download_url: verified.assetUrl,
       is_current: true,
     });
-    if (versionInsert.error) throw new ApiError(500, `Could not save the verified release. ${versionInsert.error.message}`);
+    if (versionInsert.error) throw new ApiError(500, `Could not save the release metadata. ${versionInsert.error.message}`);
 
     if (screenshotUrls.length) {
       const screenshotsInsert = await ctx.admin.from('screenshots').insert(
@@ -909,30 +583,69 @@ async function publishApplication(ctx: Context, body: ApiBody): Promise<Record<s
 
     await ctx.admin
       .from('publishing_jobs')
-      .update({
-        application_id: createdAppId,
-        release_url: verified.releaseUrl,
-        status: 'published',
-        error_message: null,
-        validation_details: {
-          stage: 'published',
-          package_name: verified.packageName,
-          version_name: verified.versionName,
-          version_code: verified.versionCode,
-          sha256: verified.sha256,
-          size: verified.size,
-          apk_asset: verified.assetName,
-          tag: verified.tag,
-        },
-        completed_at: new Date().toISOString(),
-      })
+      .update({ application_id: createdAppId, release_url: verified.releaseUrl })
       .eq('id', jobId);
+
+    const submission = await queueVerification({
+      admin: ctx.admin,
+      developerId: developer.id,
+      userId: ctx.user.id,
+      developerEmail: ctx.user.email ?? null,
+      applicationId: createdAppId,
+      kind: 'new_listing',
+      releaseUrl: verified.releaseUrl,
+      repoFullName: verified.repoFullName,
+      tag: verified.tag,
+      releaseId: verified.releaseId,
+      assetName: verified.assetName,
+      assetUrl: verified.assetUrl,
+      assetId: verified.assetId,
+      assetUpdatedAt: verified.assetUpdatedAt,
+      assetDigest: verified.assetDigest,
+      packageName: verified.packageName,
+      versionName: verified.versionName,
+      versionCode: verified.versionCode,
+      apkSha256: verified.sha256,
+      apkSize: verified.size,
+      metadata: {
+        name,
+        short_description: shortDescription,
+        description,
+        category_slug: category.slug,
+        app_type: appType,
+        icon_url: iconUrl,
+        feature_graphic_url: featureGraphicUrl,
+        privacy_policy_url: privacyPolicyUrl,
+        website_url: websiteUrl,
+        tags: tagSlugs,
+        featured_description: featuredDescription,
+        screenshot_urls: screenshotUrls,
+      },
+      pendingRelease: {},
+      artifactBuffer: verified.apkBuffer,
+      artifactKind: 'github_apk',
+      publishingJobId: jobId,
+    });
+
+    try {
+      await notifySubmissionReceived(ctx.admin, {
+        submissionId: submission.submissionId,
+        submissionRef: submission.submissionRef,
+        applicationId: createdAppId,
+        developerId: developer.id,
+        recipient: ctx.user.email ?? null,
+        appName: name,
+        versionName: verified.versionName,
+      });
+    } catch (error) {
+      console.warn('Submission received email skipped:', error instanceof Error ? error.message : String(error));
+    }
 
     return {
       jobId,
-      status: 'published',
+      status: 'processing',
       applicationId: createdAppId,
-      message: `${name} ${verified.versionName} is live on MeowPack.`,
+      message: `${name} ${verified.versionName} was submitted for automated security verification. It will appear on MeowPack once the review passes.`,
       errors: [],
     };
   } catch (error) {
@@ -959,6 +672,7 @@ async function syncRelease(ctx: Context, body: ApiBody): Promise<Record<string, 
   const developer = await requireDeveloper(ctx.admin, ctx.user.id);
   const app = await getOwnedApplication(ctx.admin, developer.id, text(body.application_id));
   if (!app.github_repo_full_name) fail('This listing is not linked to a GitHub repository.');
+  if (app.status === 'suspended') fail('This listing is suspended. Contact the MeowPack team before submitting another release.', 403);
 
   const latestLink = `https://github.com/${app.github_repo_full_name}/releases/latest`;
   const jobResult = await ctx.admin
@@ -988,6 +702,12 @@ async function syncRelease(ctx: Context, body: ApiBody): Promise<Record<string, 
     }
 
     if (verified.versionCode <= app.version_code) {
+      if (app.status !== 'published') {
+        fail(
+          `The latest release is version ${verified.versionName} (code ${verified.versionCode}), which was already reviewed for this listing. Publish a new GitHub release with an incremented versionCode, then sync again.`,
+          409,
+        );
+      }
       const nowIso = new Date().toISOString();
       await ctx.admin
         .from('github_repositories')
@@ -1015,105 +735,97 @@ async function syncRelease(ctx: Context, body: ApiBody): Promise<Record<string, 
     }
 
     stage = 'release';
+    const { data: existingVersion } = await ctx.admin
+      .from('application_versions')
+      .select('id')
+      .eq('application_id', app.id)
+      .eq('version_code', verified.versionCode)
+      .maybeSingle();
+    if (existingVersion) {
+      fail(`Version code ${verified.versionCode} is already in this app's release history. Bump the version code and publish a new GitHub release.`, 409);
+    }
+
     let iconUrl = app.icon_url;
     if (!iconUrl) {
       iconUrl = await storeIcon(ctx.admin, developer.id, verified.packageName, verified.icon);
-    }
-
-    const versionInsert = await ctx.admin.from('application_versions').insert({
-      application_id: app.id,
-      version_name: verified.versionName,
-      version_code: verified.versionCode,
-      release_notes: verified.releaseNotes,
-      release_date: verified.releaseDate,
-      min_sdk: verified.minSdk,
-      target_sdk: verified.targetSdk,
-      architectures: verified.architectures,
-      permissions: verified.permissions,
-      download_size: verified.size,
-      sha256: verified.sha256,
-      github_release_url: verified.releaseUrl,
-      github_tag: verified.tag,
-      apk_asset_name: verified.assetName,
-      apk_download_url: verified.assetUrl,
-      is_current: true,
-    });
-    if (versionInsert.error) {
-      if (versionInsert.error.code === '23505') {
-        fail(`Version code ${verified.versionCode} is already in this app's release history. Bump the version code and publish a new GitHub release.`, 409);
-      }
-      throw new ApiError(500, `Could not save the new release. ${versionInsert.error.message}`);
-    }
-
-    const appUpdate = await ctx.admin
-      .from('applications')
-      .update({
-        version_name: verified.versionName,
-        version_code: verified.versionCode,
-        min_sdk: verified.minSdk,
-        target_sdk: verified.targetSdk,
-        supported_architectures: verified.architectures,
-        permissions: verified.permissions,
-        download_size: verified.size,
-        sha256: verified.sha256,
-        release_notes: verified.releaseNotes,
-        release_date: verified.releaseDate,
-        last_updated_at: verified.releaseDate,
-        github_release_url: verified.releaseUrl,
-        github_release_id: verified.releaseId,
-        github_tag: verified.tag,
-        icon_url: iconUrl,
-      })
-      .eq('id', app.id);
-    if (appUpdate.error) throw new ApiError(500, `Could not update the listing. ${appUpdate.error.message}`);
-
-    const nowIso = new Date().toISOString();
-    await ctx.admin
-      .from('github_repositories')
-      .update({ last_synced_at: nowIso })
-      .eq('developer_id', developer.id)
-      .eq('full_name', verified.repoFullName);
-
-    stage = 'notifications';
-    const { data: savedRows } = await ctx.admin.from('wishlists').select('user_id').eq('application_id', app.id);
-    if (savedRows?.length) {
-      const notifications = savedRows.map((row) => ({
-        user_id: row.user_id,
-        title: `New release: ${app.name}`,
-        body: `Version ${verified.versionName} is ready to download.`,
-        type: 'update',
-        application_id: app.id,
-      }));
-      const notifyResult = await ctx.admin.from('notifications').insert(notifications);
-      if (notifyResult.error) console.warn('Release notifications skipped:', notifyResult.error.message);
     }
 
     await ctx.admin
       .from('publishing_jobs')
       .update({
         release_url: verified.releaseUrl,
-        status: 'published',
-        error_message: null,
-        validation_details: {
-          stage: 'published',
-          mode: 'sync',
-          tag: verified.tag,
-          package_name: verified.packageName,
-          version_name: verified.versionName,
-          version_code: verified.versionCode,
-          sha256: verified.sha256,
-          size: verified.size,
-          apk_asset: verified.assetName,
-        },
-        completed_at: nowIso,
+        validation_details: { stage: 'verification_queued', mode: 'sync' },
       })
       .eq('id', jobId);
 
+    const submission = await queueVerification({
+      admin: ctx.admin,
+      developerId: developer.id,
+      userId: ctx.user.id,
+      developerEmail: ctx.user.email ?? null,
+      applicationId: app.id,
+      kind: 'new_release',
+      releaseUrl: verified.releaseUrl,
+      repoFullName: verified.repoFullName,
+      tag: verified.tag,
+      releaseId: verified.releaseId,
+      assetName: verified.assetName,
+      assetUrl: verified.assetUrl,
+      assetId: verified.assetId,
+      assetUpdatedAt: verified.assetUpdatedAt,
+      assetDigest: verified.assetDigest,
+      packageName: verified.packageName,
+      versionName: verified.versionName,
+      versionCode: verified.versionCode,
+      apkSha256: verified.sha256,
+      apkSize: verified.size,
+      metadata: { mode: 'sync', application_id: app.id },
+      pendingRelease: {
+        version_name: verified.versionName,
+        version_code: verified.versionCode,
+        min_sdk: verified.minSdk,
+        target_sdk: verified.targetSdk,
+        architectures: verified.architectures,
+        permissions: verified.permissions,
+        download_size: verified.size,
+        sha256: verified.sha256,
+        release_notes: verified.releaseNotes,
+        release_date: verified.releaseDate,
+        github_release_url: verified.releaseUrl,
+        github_release_id: verified.releaseId,
+        github_tag: verified.tag,
+        apk_asset_name: verified.assetName,
+        apk_asset_url: verified.assetUrl,
+        icon_url: iconUrl,
+      },
+      artifactBuffer: verified.apkBuffer,
+      artifactKind: 'github_apk',
+      publishingJobId: jobId,
+    });
+
+    if (app.status !== 'published') {
+      await ctx.admin.from('applications').update({ status: 'pending_review', published_at: null }).eq('id', app.id);
+    }
+
+    try {
+      await notifySubmissionReceived(ctx.admin, {
+        submissionId: submission.submissionId,
+        submissionRef: submission.submissionRef,
+        applicationId: app.id,
+        developerId: developer.id,
+        recipient: ctx.user.email ?? null,
+        appName: app.name,
+        versionName: verified.versionName,
+      });
+    } catch (error) {
+      console.warn('Submission received email skipped:', error instanceof Error ? error.message : String(error));
+    }
+
     return {
       jobId,
-      status: 'published',
+      status: 'processing',
       applicationId: app.id,
-      message: `${app.name} updated to ${verified.versionName}.`,
+      message: `${app.name} ${verified.versionName} was submitted for automated security verification. The current version stays live until the new release passes.`,
       errors: [],
     };
   } catch (error) {
@@ -1181,7 +893,8 @@ async function publishBuild(ctx: Context, body: ApiBody): Promise<Record<string,
   const jobId = String(jobResult.data.id);
   let stage = 'metadata';
   let createdAppId: string | null = null;
-  let publicArtifactPath: string | null = null;
+  let reusedAppId: string | null = null;
+  let reusedPreviousStatus: string | null = null;
 
   try {
     const name = requiredText(body.name, 'App name', 2, 80);
@@ -1263,77 +976,92 @@ async function publishBuild(ctx: Context, body: ApiBody): Promise<Record<string,
     stage = 'duplicates';
     const { data: existingPackage } = await ctx.admin
       .from('applications')
-      .select('id, name')
+      .select('id, name, developer_id, status')
       .eq('package_name', packageName)
       .maybeSingle();
     if (existingPackage) {
-      fail(`${packageName} is already listed as "${existingPackage.name}". Use Sync release on that listing for a newer version, or choose a new package name.`, 409);
+      const canReuse =
+        existingPackage.developer_id === developer.id &&
+        ['rejected', 'draft'].includes(String(existingPackage.status));
+      if (!canReuse) {
+        fail(`${packageName} is already listed as "${existingPackage.name}". Use Sync release on that listing for a newer version, or choose a new package name.`, 409);
+      }
+      reusedAppId = String(existingPackage.id);
+      reusedPreviousStatus = String(existingPackage.status);
     }
 
     stage = 'release';
-    await ensureReleasesBucket(ctx.admin);
     const zipInfo = await extractFromZip(buffer);
     const iconData = (await downloadBuildIcon(ctx.admin, build)) ?? iconFromDataUrl(parsed.icon) ?? zipInfo.icon;
     const iconUrl = requestedIconUrl ?? (await storeIcon(ctx.admin, developer.id, packageName, iconData));
 
     const assetName = `${packageName}-${versionName}.apk`;
-    publicArtifactPath = `${developer.id}/${packageName}/${Date.now()}-${versionName.replace(/[^A-Za-z0-9._-]/g, '_')}.apk`;
-    const upload = await ctx.admin.storage.from('app-releases').upload(publicArtifactPath, buffer, {
-      contentType: 'application/vnd.android.package-archive',
-      cacheControl: '31536000',
-      upsert: false,
-    });
-    if (upload.error) {
-      throw new ApiError(500, `Could not store the public APK download. ${upload.error.message}`);
-    }
-    const apkDownloadUrl = ctx.admin.storage.from('app-releases').getPublicUrl(publicArtifactPath).data.publicUrl;
     const normalizedReleaseNotes =
       releaseNotes ?? `Built from ${build.project_name} with the MeowPack Web-to-APK Studio.`;
 
     stage = 'publish';
     const slug = await uniqueSlug(ctx.admin, name);
     const nowIso = new Date().toISOString();
-    const appInsert = await ctx.admin
-      .from('applications')
-      .insert({
-        developer_id: developer.id,
-        category_id: category.id,
-        name,
-        slug,
-        package_name: packageName,
-        short_description: shortDescription,
-        description,
-        featured_description: featuredDescription,
-        app_type: appType,
-        icon_url: iconUrl,
-        feature_graphic_url: featureGraphicUrl,
-        privacy_policy_url: privacyPolicyUrl,
-        website_url: websiteUrl,
-        status: 'published',
-        version_name: versionName,
-        version_code: versionCode,
-        min_sdk: minSdk,
-        target_sdk: targetSdk,
-        supported_architectures: zipInfo.architectures,
-        permissions,
-        download_size: buffer.length,
-        sha256,
-        release_notes: normalizedReleaseNotes,
-        release_date: nowIso,
-        last_updated_at: nowIso,
-        is_free: true,
-        published_at: nowIso,
-      })
-      .select('id')
-      .single();
-    if (appInsert.error) {
-      supabaseConflict(appInsert.error, 'Could not create the app listing.');
+    const listingFields = {
+      category_id: category.id,
+      name,
+      short_description: shortDescription,
+      description,
+      featured_description: featuredDescription,
+      app_type: appType,
+      icon_url: iconUrl,
+      feature_graphic_url: featureGraphicUrl,
+      privacy_policy_url: privacyPolicyUrl,
+      website_url: websiteUrl,
+      status: 'pending_review',
+      version_name: versionName,
+      version_code: versionCode,
+      min_sdk: minSdk,
+      target_sdk: targetSdk,
+      supported_architectures: zipInfo.architectures,
+      permissions,
+      download_size: buffer.length,
+      sha256,
+      release_notes: normalizedReleaseNotes,
+      release_date: nowIso,
+      last_updated_at: nowIso,
+      is_free: true,
+      published_at: null,
+    };
+    let targetAppId: string;
+    if (reusedAppId) {
+      const appUpdate = await ctx.admin
+        .from('applications')
+        .update(listingFields)
+        .eq('id', reusedAppId)
+        .eq('developer_id', developer.id);
+      if (appUpdate.error) throw new ApiError(500, `Could not update the app listing. ${appUpdate.error.message}`);
+      const oldShots = await ctx.admin.from('screenshots').delete().eq('application_id', reusedAppId);
+      if (oldShots.error) throw new ApiError(500, `Could not replace screenshots. ${oldShots.error.message}`);
+      const oldTags = await ctx.admin.from('application_tags').delete().eq('application_id', reusedAppId);
+      if (oldTags.error) throw new ApiError(500, `Could not replace tags. ${oldTags.error.message}`);
+      targetAppId = reusedAppId;
+    } else {
+      const appInsert = await ctx.admin
+        .from('applications')
+        .insert({
+          developer_id: developer.id,
+          slug,
+          package_name: packageName,
+          ...listingFields,
+        })
+        .select('id')
+        .single();
+      if (appInsert.error) {
+        supabaseConflict(appInsert.error, 'Could not create the app listing.');
+      }
+      if (!appInsert.data) throw new ApiError(500, 'Could not create the app listing.');
+      createdAppId = String(appInsert.data.id);
+      targetAppId = createdAppId;
     }
-    if (!appInsert.data) throw new ApiError(500, 'Could not create the app listing.');
-    createdAppId = String(appInsert.data.id);
 
     const versionInsert = await ctx.admin.from('application_versions').insert({
-      application_id: createdAppId,
+      application_id: targetAppId,
       version_name: versionName,
       version_code: versionCode,
       release_notes: normalizedReleaseNotes,
@@ -1345,7 +1073,7 @@ async function publishBuild(ctx: Context, body: ApiBody): Promise<Record<string,
       download_size: buffer.length,
       sha256,
       apk_asset_name: assetName,
-      apk_download_url: apkDownloadUrl,
+      apk_download_url: null,
       is_current: true,
     });
     if (versionInsert.error) {
@@ -1358,7 +1086,7 @@ async function publishBuild(ctx: Context, body: ApiBody): Promise<Record<string,
     if (screenshotUrls.length) {
       const screenshotsInsert = await ctx.admin.from('screenshots').insert(
         screenshotUrls.map((url, index) => ({
-          application_id: createdAppId,
+          application_id: targetAppId,
           url,
           sort_order: index,
           alt_text: `${name} screenshot ${index + 1}`,
@@ -1371,7 +1099,7 @@ async function publishBuild(ctx: Context, body: ApiBody): Promise<Record<string,
       const { data: matchedTags } = await ctx.admin.from('tags').select('id, slug').in('slug', tagSlugs);
       if (matchedTags?.length) {
         const tagInsert = await ctx.admin.from('application_tags').insert(
-          matchedTags.map((tag) => ({ application_id: createdAppId, tag_id: tag.id })),
+          matchedTags.map((tag) => ({ application_id: targetAppId, tag_id: tag.id })),
         );
         if (tagInsert.error) throw new ApiError(500, `Could not save tags. ${tagInsert.error.message}`);
       }
@@ -1380,39 +1108,86 @@ async function publishBuild(ctx: Context, body: ApiBody): Promise<Record<string,
     await ctx.admin
       .from('publishing_jobs')
       .update({
-        application_id: createdAppId,
-        status: 'published',
-        error_message: null,
-        validation_details: {
-          stage: 'published',
-          source: 'web-to-apk',
-          build_id: build.id,
-          package_name: packageName,
-          version_name: versionName,
-          version_code: versionCode,
-          sha256,
-          size: buffer.length,
-          apk_asset: assetName,
-          download_url: apkDownloadUrl,
-        },
-        completed_at: new Date().toISOString(),
+        application_id: targetAppId,
+        validation_details: { stage: 'verification_queued', source: 'web-to-apk', build_id: build.id },
       })
       .eq('id', jobId);
 
+    const submission = await queueVerification({
+      admin: ctx.admin,
+      developerId: developer.id,
+      userId: ctx.user.id,
+      developerEmail: ctx.user.email ?? null,
+      applicationId: targetAppId,
+      kind: 'build',
+      releaseUrl: `web-to-apk:${build.id}`,
+      packageName,
+      versionName,
+      versionCode,
+      apkSha256: sha256,
+      apkSize: buffer.length,
+      metadata: {
+        name,
+        short_description: shortDescription,
+        description,
+        category_slug: category.slug,
+        app_type: appType,
+        icon_url: iconUrl,
+        feature_graphic_url: featureGraphicUrl,
+        privacy_policy_url: privacyPolicyUrl,
+        website_url: websiteUrl,
+        tags: tagSlugs,
+        featured_description: featuredDescription,
+        screenshot_urls: screenshotUrls,
+        source_build_id: build.id,
+      },
+      pendingRelease: {
+        build_id: build.id,
+        version_name: versionName,
+        version_code: versionCode,
+        min_sdk: minSdk,
+        target_sdk: targetSdk,
+        architectures: zipInfo.architectures,
+        permissions,
+        release_notes: normalizedReleaseNotes,
+        asset_name: assetName,
+      },
+      artifactBuffer: buffer,
+      artifactKind: 'web_build_apk',
+      // Verify in place: the build worker's private object is reused instead of
+      // uploading a second copy into Supabase Storage.
+      artifactBucket: BUILD_ARTIFACT_BUCKET,
+      artifactPath: build.artifact_path,
+      publishingJobId: jobId,
+    });
+
+    try {
+      await notifySubmissionReceived(ctx.admin, {
+        submissionId: submission.submissionId,
+        submissionRef: submission.submissionRef,
+        applicationId: targetAppId,
+        developerId: developer.id,
+        recipient: ctx.user.email ?? null,
+        appName: name,
+        versionName,
+      });
+    } catch (error) {
+      console.warn('Submission received email skipped:', error instanceof Error ? error.message : String(error));
+    }
+
     return {
       jobId,
-      status: 'published',
-      applicationId: createdAppId,
-      message: `${name} ${versionName} is live on MeowPack.`,
+      status: 'processing',
+      applicationId: targetAppId,
+      message: `${name} ${versionName} was submitted for automated security verification. It will appear on MeowPack once the review passes.`,
       errors: [],
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Publishing failed.';
     if (createdAppId) {
       await ctx.admin.from('applications').delete().eq('id', createdAppId);
-    }
-    if (publicArtifactPath) {
-      await ctx.admin.storage.from('app-releases').remove([publicArtifactPath]).catch(() => undefined);
+    } else if (reusedAppId && reusedPreviousStatus) {
+      await ctx.admin.from('applications').update({ status: reusedPreviousStatus }).eq('id', reusedAppId);
     }
     await ctx.admin
       .from('publishing_jobs')
@@ -1527,6 +1302,18 @@ async function setListingStatus(ctx: Context, body: ApiBody): Promise<Record<str
     }
     if (!hasVerifiedRelease || app.sha256.length !== 64 || !app.version_name) {
       fail('This listing has no verified release yet. Sync a GitHub release before publishing.');
+    }
+    const { data: approval } = await ctx.admin
+      .from('verification_submissions')
+      .select('id, status')
+      .eq('application_id', app.id)
+      .eq('status', 'approved')
+      .eq('apk_sha256', app.sha256)
+      .order('completed_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!approval) {
+      fail('This listing has not passed automated security verification yet. Submit the release for verification before publishing.', 409);
     }
     const result = await ctx.admin
       .from('applications')

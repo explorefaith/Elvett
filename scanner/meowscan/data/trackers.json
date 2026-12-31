@@ -1,0 +1,218 @@
+[
+  {
+    "id": "admob",
+    "name": "Google AdMob",
+    "publisher": "Google",
+    "category": "advertising",
+    "class_prefixes": ["Lcom/google/android/gms/ads/", "Lcom/google/ads/"],
+    "capabilities": ["advertising identifier", "device identifiers", "approximate location"],
+    "associated_permissions": ["android.permission.INTERNET", "com.google.android.gms.permission.AD_ID"]
+  },
+  {
+    "id": "firebase_analytics",
+    "name": "Firebase Analytics",
+    "publisher": "Google",
+    "category": "analytics",
+    "class_prefixes": ["Lcom/google/firebase/analytics/", "Lcom/google/android/gms/measurement/"],
+    "capabilities": ["app usage events", "device identifiers", "crash diagnostics"],
+    "associated_permissions": ["android.permission.INTERNET"]
+  },
+  {
+    "id": "firebase_crashlytics",
+    "name": "Firebase Crashlytics",
+    "publisher": "Google",
+    "category": "analytics",
+    "class_prefixes": ["Lcom/google/firebase/crashlytics/"],
+    "capabilities": ["crash reports", "device state", "installation identifiers"],
+    "associated_permissions": ["android.permission.INTERNET"]
+  },
+  {
+    "id": "play_services",
+    "name": "Google Play Services",
+    "publisher": "Google",
+    "category": "platform",
+    "class_prefixes": ["Lcom/google/android/gms/common/"],
+    "capabilities": ["platform services", "device identifiers"],
+    "associated_permissions": []
+  },
+  {
+    "id": "facebook",
+    "name": "Meta / Facebook SDK",
+    "publisher": "Meta",
+    "category": "analytics",
+    "class_prefixes": ["Lcom/facebook/", "Lcom/facebook/ads/"],
+    "capabilities": ["app events", "advertising identifier", "device identifiers"],
+    "associated_permissions": ["android.permission.INTERNET", "com.facebook.sdk.appEvent"]
+  },
+  {
+    "id": "appsflyer",
+    "name": "AppsFlyer",
+    "publisher": "AppsFlyer",
+    "category": "attribution",
+    "class_prefixes": ["Lcom/appsflyer/"],
+    "capabilities": ["install attribution", "advertising identifier", "device identifiers"],
+    "associated_permissions": ["android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"]
+  },
+  {
+    "id": "adjust",
+    "name": "Adjust",
+    "publisher": "Adjust",
+    "category": "attribution",
+    "class_prefixes": ["Lcom/adjust/sdk/"],
+    "capabilities": ["install attribution", "advertising identifier", "device identifiers"],
+    "associated_permissions": ["android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"]
+  },
+  {
+    "id": "branch",
+    "name": "Branch",
+    "publisher": "Branch Metrics",
+    "category": "attribution",
+    "class_prefixes": ["Lio/branch/"],
+    "capabilities": ["deep links", "install attribution", "device identifiers"],
+    "associated_permissions": ["android.permission.INTERNET"]
+  },
+  {
+    "id": "mixpanel",
+    "name": "Mixpanel",
+    "publisher": "Mixpanel",
+    "category": "analytics",
+    "class_prefixes": ["Lcom/mixpanel/android/"],
+    "capabilities": ["app usage events", "device identifiers"],
+    "associated_permissions": ["android.permission.INTERNET"]
+  },
+  {
+    "id": "amplitude",
+    "name": "Amplitude",
+    "publisher": "Amplitude",
+    "category": "analytics",
+    "class_prefixes": ["Lcom/amplitude/"],
+    "capabilities": ["app usage events", "device identifiers"],
+    "associated_permissions": ["android.permission.INTERNET"]
+  },
+  {
+    "id": "segment",
+    "name": "Segment",
+    "publisher": "Twilio Segment",
+    "category": "analytics",
+    "class_prefixes": ["Lcom/segment/analytics/"],
+    "capabilities": ["analytics event routing", "device identifiers"],
+    "associated_permissions": ["android.permission.INTERNET"]
+  },
+  {
+    "id": "onesignal",
+    "name": "OneSignal",
+    "publisher": "OneSignal",
+    "category": "messaging",
+    "class_prefixes": ["Lcom/onesignal/"],
+    "capabilities": ["push notifications", "device identifiers", "location (optional)"],
+    "associated_permissions": ["android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS"]
+  },
+  {
+    "id": "unity_ads",
+    "name": "Unity Ads",
+    "publisher": "Unity",
+    "category": "advertising",
+    "class_prefixes": ["Lcom/unity3d/ads/", "Lcom/unity3d/services/"],
+    "capabilities": ["advertising identifier", "device identifiers"],
+    "associated_permissions": ["android.permission.INTERNET"]
+  },
+  {
+    "id": "applovin",
+    "name": "AppLovin",
+    "publisher": "AppLovin",
+    "category": "advertising",
+    "class_prefixes": ["Lcom/applovin/"],
+    "capabilities": ["advertising identifier", "device identifiers", "approximate location"],
+    "associated_permissions": ["android.permission.INTERNET"]
+  },
+  {
+    "id": "ironsource",
+    "name": "ironSource",
+    "publisher": "Unity",
+    "category": "advertising",
+    "class_prefixes": ["Lcom/ironsource/"],
+    "capabilities": ["advertising identifier", "device identifiers"],
+    "associated_permissions": ["android.permission.INTERNET"]
+  },
+  {
+    "id": "vungle",
+    "name": "Vungle",
+    "publisher": "Vungle",
+    "category": "advertising",
+    "class_prefixes": ["Lcom/vungle/"],
+    "capabilities": ["advertising identifier", "device identifiers"],
+    "associated_permissions": ["android.permission.INTERNET"]
+  },
+  {
+    "id": "chartboost",
+    "name": "Chartboost",
+    "publisher": "Chartboost",
+    "category": "advertising",
+    "class_prefixes": ["Lcom/chartboost/"],
+    "capabilities": ["advertising identifier", "device identifiers"],
+    "associated_permissions": ["android.permission.INTERNET"]
+  },
+  {
+    "id": "startapp",
+    "name": "Start.io (StartApp)",
+    "publisher": "Start.io",
+    "category": "advertising",
+    "class_prefixes": ["Lcom/startapp/"],
+    "capabilities": ["advertising identifier", "device identifiers", "approximate location"],
+    "associated_permissions": ["android.permission.INTERNET"]
+  },
+  {
+    "id": "appmetrica",
+    "name": "Yandex AppMetrica",
+    "publisher": "Yandex",
+    "category": "analytics",
+    "class_prefixes": ["Lcom/yandex/metrica/"],
+    "capabilities": ["app usage events", "device identifiers"],
+    "associated_permissions": ["android.permission.INTERNET"]
+  },
+  {
+    "id": "sentry",
+    "name": "Sentry",
+    "publisher": "Functional Software",
+    "category": "analytics",
+    "class_prefixes": ["Lio/sentry/"],
+    "capabilities": ["crash reports", "device state"],
+    "associated_permissions": ["android.permission.INTERNET"]
+  },
+  {
+    "id": "datadog",
+    "name": "Datadog",
+    "publisher": "Datadog",
+    "category": "analytics",
+    "class_prefixes": ["Lcom/datadog/android/"],
+    "capabilities": ["performance monitoring", "crash reports", "device identifiers"],
+    "associated_permissions": ["android.permission.INTERNET"]
+  },
+  {
+    "id": "amazon_ads",
+    "name": "Amazon Ads",
+    "publisher": "Amazon",
+    "category": "advertising",
+    "class_prefixes": ["Lcom/amazon/device/ads/"],
+    "capabilities": ["advertising identifier", "device identifiers"],
+    "associated_permissions": ["android.permission.INTERNET"]
+  },
+  {
+    "id": "huawei_hms",
+    "name": "Huawei Mobile Services",
+    "publisher": "Huawei",
+    "category": "platform",
+    "class_prefixes": ["Lcom/huawei/hms/", "Lcom/huawei/agconnect/"],
+    "capabilities": ["platform services", "push notifications", "device identifiers"],
+    "associated_permissions": ["android.permission.INTERNET"]
+  },
+  {
+    "id": "smaato",
+    "name": "Smaato",
+    "publisher": "Smaato",
+    "category": "advertising",
+    "class_prefixes": ["Lcom/smaato/sdk/"],
+    "capabilities": ["advertising identifier", "device identifiers"],
+    "associated_permissions": ["android.permission.INTERNET"]
+  }
+]

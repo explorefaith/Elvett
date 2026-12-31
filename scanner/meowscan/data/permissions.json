@@ -1,0 +1,194 @@
+{
+  "android.permission.READ_CONTACTS": {
+    "risk": "high",
+    "why": "Read the user's contact list, including names, phone numbers and email addresses.",
+    "remediation": "Request contacts access only when a visible feature needs it, explain the purpose in-app, and prefer the system contact picker so the app never receives the full address book.",
+    "keywords": ["contact", "contacts", "address book", "phonebook", "invite", "friends"]
+  },
+  "android.permission.WRITE_CONTACTS": {
+    "risk": "high",
+    "why": "Modify or delete contacts stored on the device.",
+    "remediation": "Use the system contacts intent to let the user add a contact instead of requesting write access to the whole address book.",
+    "keywords": ["contact", "contacts", "address book", "phonebook", "sync"]
+  },
+  "android.permission.READ_SMS": {
+    "risk": "critical",
+    "why": "Read all SMS messages, including one-time passcodes and private conversations.",
+    "remediation": "Use the SMS Retriever API or the system SMS consent picker for verification codes. Remove SMS reading entirely if the app is not the default messaging app.",
+    "keywords": ["sms", "message", "messaging", "otp", "verification code", "inbox"]
+  },
+  "android.permission.RECEIVE_SMS": {
+    "risk": "high",
+    "why": "Intercept incoming SMS messages while the app is running.",
+    "remediation": "Use the SMS Retriever API for one-time codes and remove the RECEIVE_SMS permission unless the app is the default SMS handler.",
+    "keywords": ["sms", "message", "messaging", "otp", "verification code"]
+  },
+  "android.permission.SEND_SMS": {
+    "risk": "high",
+    "why": "Send SMS messages, which can incur charges and be abused for premium-rate fraud.",
+    "remediation": "Remove SEND_SMS unless messaging is a core feature. Prefer an explicit user action with confirmation and never send messages silently.",
+    "keywords": ["sms", "message", "messaging", "text", "send"]
+  },
+  "android.permission.READ_CALL_LOG": {
+    "risk": "high",
+    "why": "Read incoming, outgoing and missed call history.",
+    "remediation": "Remove call-log access unless the app is a dialer or call-tracking tool. Use the system call log picker for a single call history entry when needed.",
+    "keywords": ["call log", "call history", "dialer", "calls", "phone"]
+  },
+  "android.permission.WRITE_CALL_LOG": {
+    "risk": "high",
+    "why": "Modify or delete the device call history.",
+    "remediation": "Remove WRITE_CALL_LOG unless the app is the default dialer. Document the reason clearly if it is truly required.",
+    "keywords": ["call log", "call history", "dialer", "calls"]
+  },
+  "android.permission.ACCESS_FINE_LOCATION": {
+    "risk": "high",
+    "why": "Access precise GPS location, which can reveal home, work and travel patterns.",
+    "remediation": "Request only when a user-triggered feature needs location, prefer ACCESS_COARSE_LOCATION where possible, and degrade gracefully when permission is denied.",
+    "keywords": ["location", "map", "maps", "nearby", "gps", "delivery", "ride", "weather", "navigation", "tracking"]
+  },
+  "android.permission.ACCESS_COARSE_LOCATION": {
+    "risk": "medium",
+    "why": "Access approximate network-based location.",
+    "remediation": "Request coarse location only for approximate features such as local content or weather, and never in the background unless required.",
+    "keywords": ["location", "map", "maps", "nearby", "weather", "region", "city"]
+  },
+  "android.permission.ACCESS_BACKGROUND_LOCATION": {
+    "risk": "critical",
+    "why": "Access location while the app is not in use, enabling continuous tracking.",
+    "remediation": "Remove background location unless tracking is the core, clearly disclosed purpose. Prefer foreground-only location with an explicit user control.",
+    "keywords": ["tracking", "fitness", "running", "delivery", "ride", "navigation", "location"]
+  },
+  "android.permission.RECORD_AUDIO": {
+    "risk": "high",
+    "why": "Record audio from the microphone.",
+    "remediation": "Request microphone permission only while recording, show a clear recording indicator, and delete recordings on request.",
+    "keywords": ["voice", "record", "recording", "audio", "microphone", "call", "music", "speech"]
+  },
+  "android.permission.CAMERA": {
+    "risk": "high",
+    "why": "Capture photos and video from the camera.",
+    "remediation": "Request camera access only when the user starts a camera feature and avoid background camera access.",
+    "keywords": ["camera", "photo", "photos", "scan", "scanner", "qr", "barcode", "selfie", "video", "picture"]
+  },
+  "android.permission.READ_PHONE_STATE": {
+    "risk": "high",
+    "why": "Read phone state and, on older Android versions, device identifiers such as IMEI.",
+    "remediation": "Remove READ_PHONE_STATE where possible. Use the Install Referrer API or per-app identifiers instead of IMEI/IMSI.",
+    "keywords": ["phone", "call", "sim", "network", "carrier", "dialer"]
+  },
+  "android.permission.READ_PHONE_NUMBERS": {
+    "risk": "medium",
+    "why": "Read phone numbers associated with the device SIM.",
+    "remediation": "Ask the user to enter their number instead of reading SIM data.",
+    "keywords": ["phone", "number", "sim", "call"]
+  },
+  "android.permission.READ_MEDIA_IMAGES": {
+    "risk": "medium",
+    "why": "Read image files from shared storage.",
+    "remediation": "Use the Android photo picker for user-selected images and request media access only for a visible gallery feature.",
+    "keywords": ["photo", "photos", "gallery", "image", "images", "picture", "media"]
+  },
+  "android.permission.READ_MEDIA_VIDEO": {
+    "risk": "medium",
+    "why": "Read video files from shared storage.",
+    "remediation": "Use the system picker for user-selected videos and remove broad media permission when unnecessary.",
+    "keywords": ["video", "videos", "gallery", "media", "movie"]
+  },
+  "android.permission.READ_MEDIA_AUDIO": {
+    "risk": "medium",
+    "why": "Read audio files from shared storage.",
+    "remediation": "Use the system document picker for user-selected audio files and avoid broad media access.",
+    "keywords": ["audio", "music", "player", "sound", "media"]
+  },
+  "android.permission.READ_EXTERNAL_STORAGE": {
+    "risk": "medium",
+    "why": "Read files from shared external storage (legacy permission).",
+    "remediation": "Use scoped storage, MediaStore or the system document picker instead of broad external storage access.",
+    "keywords": ["file", "files", "download", "storage", "gallery", "document", "media"]
+  },
+  "android.permission.WRITE_EXTERNAL_STORAGE": {
+    "risk": "medium",
+    "why": "Write files to shared external storage (legacy permission).",
+    "remediation": "Save app files in app-specific storage or use MediaStore for user-visible downloads.",
+    "keywords": ["file", "files", "download", "storage", "save", "export"]
+  },
+  "android.permission.MANAGE_EXTERNAL_STORAGE": {
+    "risk": "critical",
+    "why": "Broad access to all shared storage files, far beyond what most apps need.",
+    "remediation": "Remove MANAGE_EXTERNAL_STORAGE and use scoped storage, MediaStore or the Storage Access Framework. Google Play restricts this permission.",
+    "keywords": ["file manager", "file explorer", "backup", "cleaner", "storage"]
+  },
+  "android.permission.REQUEST_INSTALL_PACKAGES": {
+    "risk": "critical",
+    "why": "Install other APK packages, a common vector for droppers and sideloaded malware.",
+    "remediation": "Remove REQUEST_INSTALL_PACKAGES unless the app is an app store or installer. Use the Play Store or a user-driven package installer intent instead.",
+    "keywords": ["installer", "install", "store", "marketplace", "updater", "package"]
+  },
+  "android.permission.SYSTEM_ALERT_WINDOW": {
+    "risk": "critical",
+    "why": "Draw overlays on top of other apps, often abused for tapjacking and credential phishing.",
+    "remediation": "Remove SYSTEM_ALERT_WINDOW or restrict overlays to a clearly disclosed feature such as a floating timer. Avoid overlaying sensitive apps.",
+    "keywords": ["overlay", "floating", "bubble", "screen", "assistant"]
+  },
+  "android.permission.BIND_ACCESSIBILITY_SERVICE": {
+    "risk": "critical",
+    "why": "Accessibility services can read screen content and perform actions in other apps.",
+    "remediation": "Remove the accessibility service unless the app is genuinely an accessibility tool. Clearly explain what it does and never use it to automate other apps or capture credentials.",
+    "keywords": ["accessibility", "screen reader", "automation", "assistant", "automation"]
+  },
+  "android.permission.PACKAGE_USAGE_STATS": {
+    "risk": "high",
+    "why": "Read which apps are used and how often (requires special access).",
+    "remediation": "Remove unless the app is a digital wellbeing or device-management tool; explain the access clearly.",
+    "keywords": ["usage", "screen time", "wellbeing", "monitor", "apps"]
+  },
+  "android.permission.POST_NOTIFICATIONS": {
+    "risk": "low",
+    "why": "Show notifications to the user.",
+    "remediation": "Request notification permission only when useful and let users control categories.",
+    "keywords": []
+  },
+  "android.permission.RECEIVE_BOOT_COMPLETED": {
+    "risk": "medium",
+    "why": "Start background work automatically after the device boots.",
+    "remediation": "Use WorkManager for deferrable background work and remove boot receivers that are not essential.",
+    "keywords": ["background", "alarm", "reminder", "widget", "sync"]
+  },
+  "android.permission.FOREGROUND_SERVICE": {
+    "risk": "low",
+    "why": "Run a long-running foreground service with a visible notification.",
+    "remediation": "Use foreground services only for user-visible ongoing work and declare the narrowest foreground service type.",
+    "keywords": ["download", "upload", "sync", "tracking", "navigation", "music"]
+  },
+  "android.permission.FOREGROUND_SERVICE_LOCATION": {
+    "risk": "high",
+    "why": "Run a foreground service that accesses location.",
+    "remediation": "Only use location foreground services for active navigation or tracking features disclosed to the user.",
+    "keywords": ["navigation", "tracking", "fitness", "delivery", "ride"]
+  },
+  "android.permission.FOREGROUND_SERVICE_MICROPHONE": {
+    "risk": "high",
+    "why": "Run a foreground service that records microphone audio.",
+    "remediation": "Use only for active call recording or voice features initiated by the user; show an obvious ongoing notification.",
+    "keywords": ["record", "recording", "voice", "call", "microphone"]
+  },
+  "android.permission.FOREGROUND_SERVICE_CAMERA": {
+    "risk": "high",
+    "why": "Run a foreground service that accesses the camera.",
+    "remediation": "Use only for user-visible recording or video-call features and stop the service when the task ends.",
+    "keywords": ["camera", "video", "record", "stream", "call"]
+  },
+  "android.permission.QUERY_ALL_PACKAGES": {
+    "risk": "high",
+    "why": "List every installed application on the device.",
+    "remediation": "Declare a <queries> element for only the packages or intents your app needs instead of QUERY_ALL_PACKAGES.",
+    "keywords": ["launcher", "app list", "packages", "installer", "manager"]
+  },
+  "android.permission.BLUETOOTH_SCAN": {
+    "risk": "medium",
+    "why": "Scan for nearby Bluetooth devices (can be used for location inference).",
+    "remediation": "Request Bluetooth permissions only for active device features and avoid background scanning.",
+    "keywords": ["bluetooth", "device", "wearable", "nearby", "scan"]
+  }
+}

@@ -1,0 +1,22 @@
+# Local-only build/tooling artifacts — Vercel project root is web/
+/build/
+/.dart_tool/
+/android/
+/.cloud-attachments/
+/.freebuff/
+/.git/
+/.vercel/
+/dev/
+/worker/
+/scanner/
+/supabase/
+/tools/
+/test/
+/lib/
+/assets/
+/licenses/
+.env
+.env.*
+!.env.example
+/web/dist/
+*.log
