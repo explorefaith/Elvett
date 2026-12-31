@@ -1,0 +1,63 @@
+name: Security Verification Worker
+
+on:
+  repository_dispatch:
+    types: [security-scan-queued]
+  workflow_dispatch:
+  schedule:
+    - cron: '*/10 * * * *'
+
+concurrency:
+  group: security-verification-worker
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run scanner unit tests
+        working-directory: scanner
+        run: python3 -m unittest discover -s tests -t . -v
+
+      # Static analysis, AI explanation and finalization. Dynamic emulator
+      # analysis is disabled on this shared runner; releases go through manual
+      # review whenever the active policy requires dynamic analysis. Run the
+      # same worker on the dedicated Android analysis VPS with
+      # DYNAMIC_ANALYSIS_ENABLED=true for automated dynamic coverage.
+      - name: Process queued verifications
+        working-directory: scanner
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://meowpack.vercel.app' }}
+          VERIFICATION_INTERNAL_SECRET: ${{ secrets.VERIFICATION_INTERNAL_SECRET }}
+          # Decrypts the admin-managed AI provider keys stored in Supabase.
+          # Must match the Vercel and local worker value.
+          AI_PROVIDER_ENCRYPTION_KEY: ${{ secrets.AI_PROVIDER_ENCRYPTION_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL }}
+          OPENROUTER_FALLBACK_MODELS: ${{ vars.OPENROUTER_FALLBACK_MODELS }}
+          OPENROUTER_DAILY_LIMIT: '100'
+          WORKER_ID: github-actions-security-worker
+          WORKER_POLL_MS: '1000'
+          WORKER_DRAIN: '1'
+          SCAN_TIMEOUT_SECONDS: '300'
+          DYNAMIC_ANALYSIS_ENABLED: 'false'
+        run: python3 -m meowscan.worker
+
+      - name: Purge expired private APK artifacts
+        if: always()
+        working-directory: scanner
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python3 -m meowscan.worker --cleanup

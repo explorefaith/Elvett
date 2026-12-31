@@ -287,6 +287,29 @@ async function getOwnedJob(admin: SupabaseClient, developer: DeveloperRow, jobId
   return job;
 }
 
+// The security verifier reads studio APKs in place from the artifact object,
+// so a build that is still being verified (or waiting for a reviewer) must keep
+// it. Deleting or rebuilding it would break publication after approval.
+async function assertBuildNotUnderVerification(admin: SupabaseClient, jobId: string): Promise<void> {
+  const { data, error } = await admin
+    .from('verification_submissions')
+    .select('submission_ref')
+    .eq('kind', 'build')
+    .filter('pending_release->>build_id', 'eq', jobId)
+    .in('status', ['pending', 'under_review', 'scan_complete', 'manual_review'])
+    .limit(1)
+    .maybeSingle();
+  if (error) {
+    throw new ApiError(500, `Could not confirm this build is not under security verification. ${error.message}`);
+  }
+  if (data) {
+    fail(
+      `This build is still under security verification (${String(data.submission_ref)}). Wait for the result before deleting or rebuilding it.`,
+      409,
+    );
+  }
+}
+
 type StoredFileInfo = { name: string; size: number };
 
 async function listJobFolder(admin: SupabaseClient, userId: string, jobId: string): Promise<Map<string, StoredFileInfo>> {
@@ -565,6 +588,7 @@ async function retryBuild(ctx: Context, body: ApiBody): Promise<Record<string, u
   if (['uploading', 'queued', 'running'].includes(job.status)) {
     fail('This build is already in progress.', 409);
   }
+  await assertBuildNotUnderVerification(ctx.admin, job.id);
   const files = await listJobFolder(ctx.admin, ctx.user.id, job.id);
   if (!files.get('project.zip')) {
     fail('The uploaded project is no longer stored. Start a new build instead.', 410);
@@ -617,6 +641,7 @@ async function deleteBuild(ctx: Context, body: ApiBody): Promise<Record<string, 
   const developer = await requireDeveloper(ctx.admin, ctx.user.id);
   const job = await getOwnedJob(ctx.admin, developer, body.job_id);
   if (job.status === 'running') fail('Wait for the running build to finish before deleting it.', 409);
+  await assertBuildNotUnderVerification(ctx.admin, job.id);
 
   try {
     if (job.artifact_path) {

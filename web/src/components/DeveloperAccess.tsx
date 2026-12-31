@@ -52,6 +52,29 @@ function isHttpsUrl(value: string): boolean {
   }
 }
 
+async function authApi(action: string, payload: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+  let response: Response;
+  try {
+    response = await fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, ...payload }),
+    });
+  } catch {
+    throw new Error('Could not reach the account service. Check your connection and try again.');
+  }
+  let body: Record<string, unknown> = {};
+  try {
+    body = (await response.json()) as Record<string, unknown>;
+  } catch {
+    body = {};
+  }
+  if (!response.ok) {
+    throw new Error(typeof body.error === 'string' && body.error ? body.error : 'Could not complete that request. Try again.');
+  }
+  return body;
+}
+
 function authErrorText(message: string): string {
   const lower = message.toLowerCase();
   if (lower.includes('invalid login credentials')) return 'That email and password do not match. Check them and try again.';
@@ -103,6 +126,12 @@ export function DeveloperAccess({
   const [otp, setOtp] = useState('');
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
+  const [resetMode, setResetMode] = useState(false);
+  const [resetStep, setResetStep] = useState<'request' | 'verify'>('request');
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetCode, setResetCode] = useState('');
+  const [resetPassword, setResetPassword] = useState('');
+  const [resetBusy, setResetBusy] = useState(false);
 
   const [devName, setDevName] = useState('');
   const [slug, setSlug] = useState('');
@@ -232,25 +261,15 @@ export function DeveloperAccess({
       return;
     }
     setSubmitting(true);
-    const { data, error } = await supabase.auth.signUp({
-      email: cleanEmail,
-      password,
-      options: { data: { display_name: cleanName } },
-    });
+    try {
+      await authApi('signup', { email: cleanEmail, password, display_name: cleanName });
+    } catch (error) {
+      setSubmitting(false);
+      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not create the account. Try again.' });
+      return;
+    }
     setSubmitting(false);
-    if (error) {
-      setNotice({ kind: 'error', text: authErrorText(error.message) });
-      return;
-    }
     setPassword('');
-    if (data.session) {
-      setNotice({ kind: 'success', text: 'Account created. You are signed in.' });
-      return;
-    }
-    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-      setNotice({ kind: 'error', text: 'An account already uses this email. Sign in instead.' });
-      return;
-    }
     setPendingEmail(cleanEmail);
     setOtp('');
     setNotice({ kind: 'info', text: `We sent a verification code to ${cleanEmail}. Enter it below.` });
@@ -281,13 +300,70 @@ export function DeveloperAccess({
   async function handleResend() {
     if (resending || !pendingEmail) return;
     setResending(true);
-    const { error } = await supabase.auth.resend({ type: 'signup', email: pendingEmail });
-    setResending(false);
-    if (error) {
-      setNotice({ kind: 'error', text: authErrorText(error.message) });
+    try {
+      await authApi('signup-resend', { email: pendingEmail });
+    } catch (error) {
+      setResending(false);
+      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not send a new code. Try again.' });
       return;
     }
+    setResending(false);
+    setOtp('');
     setNotice({ kind: 'info', text: `A new code was sent to ${pendingEmail}. Check your inbox and spam folder.` });
+  }
+
+  async function handleResetRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (resetBusy) return;
+    setNotice(null);
+    const cleanEmail = resetEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setNotice({ kind: 'error', text: 'Enter a valid email address.' });
+      return;
+    }
+    setResetBusy(true);
+    try {
+      await authApi('password-reset-send', { email: cleanEmail });
+      setResetStep('verify');
+      setResetCode('');
+      setResetPassword('');
+      setNotice({ kind: 'info', text: `If an account exists for ${cleanEmail}, we sent a reset code. Check your inbox and spam folder.` });
+    } catch (error) {
+      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not send the reset code. Try again.' });
+    } finally {
+      setResetBusy(false);
+    }
+  }
+
+  async function handleResetComplete(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (resetBusy) return;
+    setNotice(null);
+    const cleanEmail = resetEmail.trim().toLowerCase();
+    const code = resetCode.replace(/\D/g, '');
+    if (code.length < 4) {
+      setNotice({ kind: 'error', text: 'Enter the full code from your email.' });
+      return;
+    }
+    if (resetPassword.length < 8) {
+      setNotice({ kind: 'error', text: 'Use a password with at least 8 characters.' });
+      return;
+    }
+    setResetBusy(true);
+    try {
+      await authApi('password-reset-complete', { email: cleanEmail, code, password: resetPassword });
+      setResetMode(false);
+      setResetStep('request');
+      setResetCode('');
+      setResetPassword('');
+      setEmail(cleanEmail);
+      setPassword('');
+      setNotice({ kind: 'success', text: 'Password updated. Sign in with your new password.' });
+    } catch (error) {
+      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not reset the password. Try again.' });
+    } finally {
+      setResetBusy(false);
+    }
   }
 
   async function handleSignOut() {
@@ -548,7 +624,76 @@ export function DeveloperAccess({
                   </div>
                 )}
 
-                {mode === 'login' ? (
+                {mode === 'login' && resetMode ? (
+                  resetStep === 'request' ? (
+                    <form id="account-form" onSubmit={handleResetRequest} noValidate>
+                      <div className="field">
+                        <label htmlFor="reset-email">Account email</label>
+                        <input
+                          id="reset-email"
+                          name="email"
+                          type="email"
+                          inputMode="email"
+                          autoComplete="email"
+                          placeholder="you@example.com"
+                          value={resetEmail}
+                          onChange={(event) => setResetEmail(event.target.value)}
+                          required
+                        />
+                        <p className="field__hint">We will email you a one-time code to reset your password.</p>
+                      </div>
+                      <button type="submit" className="button button--primary form__submit" disabled={resetBusy}>
+                        {resetBusy ? 'Sending code…' : 'Send reset code'}
+                      </button>
+                      <p className="field__hint panel__footnote">
+                        <button type="button" className="text-button" onClick={() => { setResetMode(false); setResetStep('request'); setNotice(null); }}>
+                          Back to sign in
+                        </button>
+                      </p>
+                    </form>
+                  ) : (
+                    <form id="account-form" onSubmit={handleResetComplete} noValidate>
+                      <p className="field__hint" style={{ marginTop: 0 }}>Code sent to <strong>{resetEmail.trim().toLowerCase()}</strong>.</p>
+                      <div className="field">
+                        <label htmlFor="reset-code">Reset code</label>
+                        <input
+                          id="reset-code"
+                          name="otp"
+                          type="text"
+                          className="otp-input"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          placeholder="Code from email"
+                          maxLength={10}
+                          value={resetCode}
+                          onChange={(event) => setResetCode(event.target.value.replace(/\D/g, ''))}
+                          required
+                        />
+                      </div>
+                      <div className="field">
+                        <label htmlFor="reset-password">New password</label>
+                        <input
+                          id="reset-password"
+                          name="new-password"
+                          type="password"
+                          autoComplete="new-password"
+                          placeholder="At least 8 characters"
+                          value={resetPassword}
+                          onChange={(event) => setResetPassword(event.target.value)}
+                          required
+                        />
+                      </div>
+                      <button type="submit" className="button button--primary form__submit" disabled={resetBusy}>
+                        {resetBusy ? 'Updating password…' : 'Update password'}
+                      </button>
+                      <p className="field__hint panel__footnote">
+                        <button type="button" className="text-button" onClick={() => { setResetStep('request'); setNotice(null); }}>Send a new code</button>{' '}
+                        or{' '}
+                        <button type="button" className="text-button" onClick={() => { setResetMode(false); setResetStep('request'); setNotice(null); }}>back to sign in</button>.
+                      </p>
+                    </form>
+                  )
+                ) : mode === 'login' ? (
                   <form id="account-form" onSubmit={handleSignIn} noValidate>
                     <div className="field">
                       <label htmlFor="login-email">Email</label>
@@ -580,6 +725,11 @@ export function DeveloperAccess({
                     <button type="submit" className="button button--primary form__submit" disabled={submitting}>
                       {submitting ? 'Signing in…' : 'Sign in'}
                     </button>
+                    <p className="field__hint panel__footnote">
+                      <button type="button" className="text-button" onClick={() => { setResetMode(true); setResetStep('request'); setResetEmail(email); setNotice(null); }}>
+                        Forgot password?
+                      </button>
+                    </p>
                   </form>
                 ) : (
                   <form id="account-form" onSubmit={handleSignUp} noValidate>

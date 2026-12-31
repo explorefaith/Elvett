@@ -30,6 +30,8 @@ The cat-panda mascot lives in `assets/brand/` and `web/public/`.
 | `lib/`, `android/`, `assets/`, `test/` | Flutter Android app |
 | `web/` | Marketing site, developer portal, Web-to-APK Studio UI, Vercel API routes |
 | `worker/` | Isolated APK build worker + Android wrapper template |
+| `scanner/` | Isolated Python APK security scanner worker (static + dynamic + OpenRouter) |
+| `docs/security-verification.md` | Automated security verification and publishing pipeline documentation |
 | `supabase/migrations/` | Database schema (migration files are never renamed) |
 | `tools/marketplace/` | Catalog/import tooling |
 
@@ -64,3 +66,16 @@ users keep updates, sign-ins, downloads and saved data:
 
 Fonts are licensed under the SIL Open Font License; see `licenses/`. Other
 project licensing follows the repository owner's terms.
+
+## Security verification
+
+New releases submitted through the existing developer studio are verified before
+publication: GitHub release/APK download validation, APK integrity and signature
+checks, permission/manifest/API/SDK/secret/endpoint analysis, optional isolated
+dynamic analysis, deterministic risk scoring, AI-assisted explanations and
+remediation guides, automated publishing decisions, and private tokenised
+report pages with Resend email notifications.
+
+See [docs/security-verification.md](docs/security-verification.md) and
+[scanner/README.md](scanner/README.md) for the pipeline, environment variables,
+deployment and dynamic-analysis host setup.
