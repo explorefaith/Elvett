@@ -7,6 +7,7 @@ import { SiteHeader } from './components/site/SiteHeader';
 import { AppDetailPage } from './pages/AppDetailPage';
 import { CatalogPage } from './pages/CatalogPage';
 import { HomePage } from './pages/HomePage';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { DocsPage, PrivacyPage, TermsPage } from './pages/InfoPages';
 import { usePathname } from './lib/router';
 
@@ -44,8 +45,11 @@ function App() {
     } else if (path === '/terms') {
       page = <TermsPage />;
       title = 'Terms of Service — MeowPack';
-    } else {
+    } else if (path === '/') {
       page = <HomePage />;
+    } else {
+      page = <NotFoundPage path={path} />;
+      title = '404 — Page not found · MeowPack';
     }
   }
 
