@@ -48,9 +48,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        applyWindowPreferences();
 
         setContentView(R.layout.activity_main);
+        // Must run after setContentView: the decor view (and its insets
+        // controller) does not exist before the content view is installed.
+        applyWindowPreferences();
         webView = findViewById(R.id.webview);
         splashView = findViewById(R.id.splash);
 
@@ -96,16 +98,20 @@ public class MainActivity extends Activity {
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            WindowInsetsController controller = window.getInsetsController();
-            if (controller != null && (hideStatus || hideNav || immersive)) {
-                if (immersive) {
-                    controller.setSystemBarsBehavior(
-                            WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            try {
+                WindowInsetsController controller = window.getDecorView().getWindowInsetsController();
+                if (controller != null && (hideStatus || hideNav || immersive)) {
+                    if (immersive) {
+                        controller.setSystemBarsBehavior(
+                                WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    }
+                    int types = 0;
+                    if (hideStatus) types |= WindowInsets.Type.statusBars();
+                    if (hideNav) types |= WindowInsets.Type.navigationBars();
+                    if (types != 0) controller.hide(types);
                 }
-                int types = 0;
-                if (hideStatus) types |= WindowInsets.Type.statusBars();
-                if (hideNav) types |= WindowInsets.Type.navigationBars();
-                if (types != 0) controller.hide(types);
+            } catch (RuntimeException ignored) {
+                // Some vendor ROMs fail before the decor view is attached.
             }
         } else {
             int flags = window.getDecorView().getSystemUiVisibility();
