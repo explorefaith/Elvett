@@ -149,7 +149,8 @@ export function TermsPage() {
       <h2>Downloads and third-party software</h2>
       <p>
         APKs are downloaded from GitHub Releases and installed by Android. Application software is provided by its
-        developer under that developer&apos;s own terms and licence.
+        developer under that developer&apos;s own terms and licence. Third-party apps can contain harmful code and
+        request sensitive permissions; read our <Link to="/safety">Safety Policy</Link> before installing.
       </p>
 
       <h2>Changes</h2>
@@ -161,6 +162,170 @@ export function TermsPage() {
       <p>
         Questions about these terms can be raised in the{' '}
         <a href={GITHUB_REPO_URL} target="_blank" rel="noreferrer">MeowPack GitHub repository</a>.
+      </p>
+    </InfoShell>
+  );
+}
+
+export function SafetyPolicyPage() {
+  return (
+    <InfoShell
+      eyebrow="Safety Policy"
+      title="Safety Policy"
+      lede="MeowPack lists third-party Android apps. Even with checksum and release checks, no marketplace can promise that an app is completely safe — please protect your device and your data."
+    >
+      <h2>Third-party software warning</h2>
+      <p>
+        Every app and game on MeowPack is built and published by an independent developer, not by MeowPack. Although
+        listings are tied to public GitHub releases and downloads are checked against their SHA-256 checksum, that only
+        confirms the file matches the published release. It does not prove that the app is free of malware, viruses,
+        spyware, adware, unwanted trackers, phishing code or other harmful behaviour. An app can also be safe today and
+        become risky after an update, or its release account can be compromised.
+      </p>
+      <p>
+        You install third-party apps at your own risk. MeowPack is not responsible for any damage, data loss, account
+        compromise, device malfunction or financial loss caused by an app you choose to install.
+      </p>
+
+      <h2>Never grant sensitive permissions blindly</h2>
+      <p>
+        Android permissions can give an app deep access to your phone and your personal life. Do not approve a
+        permission request just to get past a screen — read it first, and deny anything that does not clearly match the
+        app&apos;s purpose.
+      </p>
+      <ul>
+        <li>
+          <strong>SMS, call logs and phone:</strong> a game, wallpaper, calculator or document app has no reason to read
+          your messages or calls. This is one of the most common ways OTPs and bank alerts are stolen.
+        </li>
+        <li>
+          <strong>Contacts and calendar:</strong> deny access unless you truly need contact sync; malware often harvests
+          and uploads contact lists.
+        </li>
+        <li>
+          <strong>Microphone and camera:</strong> only allow while you are actually using the feature, and look for the
+          green or amber indicator when they are active.
+        </li>
+        <li>
+          <strong>Location:</strong> refuse &ldquo;Allow all the time&rdquo; unless the app is a map, ride, weather or
+          safety service that genuinely needs it. Prefer &ldquo;Only this time&rdquo;.
+        </li>
+        <li>
+          <strong>Accessibility services:</strong> this permission can read your screen, tap buttons and control other
+          apps. Never enable it for an app you do not fully trust.
+        </li>
+        <li>
+          <strong>Notification access:</strong> it can read notification contents, including OTPs and messages. Deny it
+          unless the app is a trusted tool you understand.
+        </li>
+        <li>
+          <strong>Device administrator:</strong> this can lock, wipe or prevent uninstalling an app. Almost no ordinary
+          app needs it.
+        </li>
+        <li>
+          <strong>Display over other apps (screen overlays):</strong> overlays can fake login screens or steal taps. Deny
+          unless clearly required.
+        </li>
+        <li>
+          <strong>Install unknown apps and usage access:</strong> these let an app install other apps or monitor what you
+          use. Keep them off for untrusted apps.
+        </li>
+        <li>
+          <strong>Files, photos, videos and media:</strong> the system photo picker should be enough for choosing one
+          image. Be cautious with full storage access.
+        </li>
+      </ul>
+      <p>
+        If an app refuses to work without a permission it clearly does not need, do not grant it — uninstall the app and
+        look for an alternative. You can review and revoke permissions later in Android Settings → Apps → app →
+        Permissions.
+      </p>
+
+      <h2>Do not share personal data with unfamiliar apps</h2>
+      <ul>
+        <li>
+          Never type your passwords, OTP codes, PINs, card or bank details, national ID numbers or private messages into
+          an app you do not trust.
+        </li>
+        <li>
+          Do not upload personal photos, documents, chats, contact lists or account credentials unless you understand and
+          trust how the app uses them.
+        </li>
+        <li>
+          Be careful with login screens that ask for social, email or bank credentials; use official apps or websites for
+          sensitive accounts.
+        </li>
+        <li>
+          Use unique passwords and two-factor authentication for important accounts. If you reused a password in a
+          third-party app, change it immediately.
+        </li>
+        <li>
+          MeowPack never asks for your banking details, OTPs or device passwords. Anyone claiming to be MeowPack support
+          and asking for them is a scam.
+        </li>
+      </ul>
+
+      <h2>Check before you install</h2>
+      <ol>
+        <li>
+          Check the developer name, GitHub repository and release history. Prefer apps with a clear source and recent,
+          honest updates.
+        </li>
+        <li>Compare the package name, version, size and SHA-256 checksum shown on the listing.</li>
+        <li>Read the permission list and the app&apos;s privacy policy; avoid apps with no explanation for sensitive access.</li>
+        <li>
+          Look for a suspiciously small or vague description, copied branding, fake reviews or a brand-new account with a
+          &ldquo;too good to be true&rdquo; app.
+        </li>
+        <li>Keep Google Play Protect and your system security updates on, and run a scan if anything feels wrong.</li>
+        <li>Avoid modified, cracked, patched or &ldquo;free premium&rdquo; APKs shared outside official channels.</li>
+      </ol>
+
+      <h2>About MeowPack checks and auto-update</h2>
+      <p>
+        MeowPack verifies release links, APK metadata and SHA-256 checksums, and may show automated security reports.
+        These checks reduce risk but cannot detect every threat, especially a malicious update from an otherwise trusted
+        developer. Automatic updates download only from the listed release link and are verified before Android&apos;s
+        installer opens; even so, review the apps you keep and turn auto-update off in Profile if you prefer to approve
+        each update yourself. Installation still requires your confirmation in Android&apos;s system installer.
+      </p>
+
+      <h2>If you suspect an app is unsafe</h2>
+      <ol>
+        <li>
+          Disconnect from the internet if you see strange pop-ups, excessive battery drain, unknown charges or apps you
+          did not install.
+        </li>
+        <li>Uninstall the app and revoke any permissions, accessibility access or notification access you granted it.</li>
+        <li>Run a device scan with Google Play Protect or another trusted security app.</li>
+        <li>
+          Change passwords for accounts you used while the app was installed, enable two-factor authentication, and
+          contact your bank if you entered payment details.
+        </li>
+        <li>Check for unknown devices or sessions in your important accounts and back up your data.</li>
+      </ol>
+
+      <h2>Children and vulnerable users</h2>
+      <p>
+        Supervise installs for children and anyone who needs help managing their device. Use Android Family Link or
+        similar controls, keep &ldquo;install unknown apps&rdquo; off for untrusted sources, and review new apps together.
+      </p>
+
+      <h2>Reporting unsafe apps</h2>
+      <p>
+        If an app looks malicious, deceptive, abusive or broken, report it using the report option on its listing or open
+        an issue on the <a href={GITHUB_REPO_URL} target="_blank" rel="noreferrer">MeowPack GitHub repository</a>.
+        MeowPack may hide, restrict or remove listings that fail verification or violate our policies, but we cannot
+        guarantee that every report will be reviewed before you download an app.
+      </p>
+
+      <h2>No guarantee and limitation of liability</h2>
+      <p>
+        MeowPack and its verification tools are provided &ldquo;as is&rdquo;. This Safety Policy is practical guidance,
+        not legal, security or antivirus advice, and it does not replace your own judgement or the security controls on
+        your device. To the fullest extent permitted by law, MeowPack is not liable for loss or damage arising from
+        third-party apps, downloads, websites or permissions you approve. See also our{' '}
+        <Link to="/terms">Terms of Service</Link> and <Link to="/privacy">Privacy Policy</Link>.
       </p>
     </InfoShell>
   );

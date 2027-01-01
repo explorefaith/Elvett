@@ -43,6 +43,7 @@ export function SiteFooter() {
                 <button type="button" className="as-footer__linkbtn" onClick={() => setFeedbackOpen(true)}>
                   Send feedback
                 </button>
+                <Link to="/safety">Safety Policy</Link>
                 <Link to="/privacy">Privacy Policy</Link>
                 <Link to="/terms">Terms of Service</Link>
               </div>

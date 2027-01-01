@@ -8,7 +8,7 @@ import { AppDetailPage } from './pages/AppDetailPage';
 import { CatalogPage } from './pages/CatalogPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { DocsPage, PrivacyPage, TermsPage } from './pages/InfoPages';
+import { DocsPage, PrivacyPage, SafetyPolicyPage, TermsPage } from './pages/InfoPages';
 import { usePathname } from './lib/router';
 
 function App() {
@@ -46,6 +46,9 @@ function App() {
     } else if (path === '/terms') {
       page = <TermsPage />;
       title = 'Terms of Service — MeowPack';
+    } else if (path === '/safety') {
+      page = <SafetyPolicyPage />;
+      title = 'Safety Policy — MeowPack';
     } else if (path === '/') {
       page = <HomePage />;
     } else {
