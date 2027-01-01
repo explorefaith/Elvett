@@ -1,11 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { PALS, S, type Palette, type Sprite } from './sprites';
 
-const W = 384;
-const H = 216;
-const GROUND = 182;
-const CLIP_SECONDS = 18;
-const TOTAL_FRAMES = 432;
 const TAU = Math.PI * 2;
 
 type EyeBox = { x: number; y: number; w: number; h: number };
@@ -117,7 +112,7 @@ function pixelCircle(
   }
 }
 
-function buildBackground(): HTMLCanvasElement {
+function buildBackground(W: number, H: number, groundY: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -125,47 +120,46 @@ function buildBackground(): HTMLCanvasElement {
   if (!g) return canvas;
   g.imageSmoothingEnabled = false;
 
-  // Dither-stepped sky.
-  const bands: [number, string][] = [
-    [0, '#b5e3ff'],
-    [30, '#c2eaff'],
-    [60, '#ceefff'],
-    [92, '#dbf3ff'],
-    [122, '#e8f7ff'],
-    [146, '#f1fbff'],
-  ];
-  for (let i = 0; i < bands.length; i += 1) {
-    const [y0, color] = bands[i];
-    const y1 = i + 1 < bands.length ? bands[i + 1][0] : 164;
-    g.fillStyle = color;
+  const grassTop = groundY - 24;
+
+  // Dither-stepped sky, stretched to fill the viewport above the meadow.
+  const skyColors = ['#b5e3ff', '#c2eaff', '#ceefff', '#dbf3ff', '#e8f7ff', '#f1fbff'];
+  const skyEnd = Math.min(H, grassTop + 8);
+  for (let i = 0; i < skyColors.length; i += 1) {
+    const y0 = Math.round((i * skyEnd) / skyColors.length);
+    const y1 = Math.round(((i + 1) * skyEnd) / skyColors.length);
+    g.fillStyle = skyColors[i];
     g.fillRect(0, y0, W, y1 - y0);
-    if (i + 1 < bands.length) {
-      fillChecker(g, 0, y1 - 6, W, 6, 2, bands[i + 1][1], color);
+    if (i + 1 < skyColors.length) {
+      fillChecker(g, 0, y1 - 6, W, 6, 2, skyColors[i + 1], skyColors[i]);
     }
   }
 
   // Pixel sun.
-  pixelCircle(g, 332, 43, 27, 3, '#e8f8ff');
-  pixelCircle(g, 332, 43, 21, 3, '#fff0b8');
-  pixelCircle(g, 332, 43, 13, 3, '#ffe08a');
+  const sunX = Math.max(40, W - 48);
+  const sunY = Math.max(44, Math.round(H * 0.15));
+  pixelCircle(g, sunX, sunY, 27, 3, '#e8f8ff');
+  pixelCircle(g, sunX, sunY, 21, 3, '#fff0b8');
+  pixelCircle(g, sunX, sunY, 13, 3, '#ffe08a');
 
-  // Layered hills.
+  // Layered hills hugging the horizon.
+  const hillBase = grassTop + 14;
   for (let x = 0; x < W; x += 4) {
-    const far = Math.round(130 + Math.sin(x * 0.021 + 0.7) * 9 + Math.sin(x * 0.053 + 2) * 4);
+    const far = Math.round(grassTop - 30 + Math.sin(x * 0.021 + 0.7) * 9 + Math.sin(x * 0.053 + 2) * 4);
     g.fillStyle = '#b4dff9';
-    g.fillRect(x, far, 4, 168 - far);
+    g.fillRect(x, far, 4, hillBase - far);
   }
   for (let x = 0; x < W; x += 4) {
-    const near = Math.round(145 + Math.sin(x * 0.018 + 2.4) * 8 + Math.sin(x * 0.047) * 3);
+    const near = Math.round(grassTop - 14 + Math.sin(x * 0.018 + 2.4) * 8 + Math.sin(x * 0.047) * 3);
     g.fillStyle = '#9ed3f2';
-    g.fillRect(x, near, 4, 168 - near);
+    g.fillRect(x, near, 4, hillBase - near);
   }
 
   // Meadow.
   g.fillStyle = '#99d386';
-  g.fillRect(0, 158, W, H - 158);
+  g.fillRect(0, grassTop, W, H - grassTop);
   for (let x = 0; x < W; x += 4) {
-    const top = Math.round(156 + Math.sin(x * 0.05) * 2 + Math.sin(x * 0.013 + 1) * 2);
+    const top = Math.round(grassTop - 2 + Math.sin(x * 0.05) * 2 + Math.sin(x * 0.013 + 1) * 2);
     g.fillStyle = '#b4e6a0';
     g.fillRect(x, top, 4, 6);
     g.fillStyle = '#a5de91';
@@ -173,60 +167,50 @@ function buildBackground(): HTMLCanvasElement {
   }
 
   const rng = seeded(404);
-  for (let i = 0; i < 34; i += 1) {
+  const patchCount = Math.max(18, Math.round(W / 11));
+  for (let i = 0; i < patchCount; i += 1) {
     const x = Math.floor(rng() * W);
-    const y = 170 + Math.floor(rng() * 42);
+    const y = grassTop + 12 + Math.floor(rng() * Math.max(6, H - grassTop - 18));
     g.fillStyle = rng() > 0.45 ? '#8cc879' : '#a9da96';
     g.fillRect(Math.floor(x / 4) * 4, Math.floor(y / 2) * 2, 4 + Math.floor(rng() * 3) * 4, 2);
   }
 
-  const flowers: [number, number][] = [
-    [22, 196],
-    [60, 208],
-    [128, 198],
-    [206, 206],
-    [286, 195],
-    [352, 209],
-    [374, 189],
-    [100, 186],
-    [184, 212],
-  ];
-  for (const [fx, fy] of flowers) {
+  const flowerCount = Math.max(7, Math.round(W / 24));
+  for (let i = 0; i < flowerCount; i += 1) {
+    const fx = Math.floor(6 + rng() * Math.max(4, W - 18));
+    const fy = Math.floor(groundY + 8 + rng() * Math.max(4, H - groundY - 18));
     drawSprite(g, S.flower, PALS.prop, fx, fy, 2);
   }
 
-  const tufts: [number, number][] = [
-    [12, 184],
-    [88, 193],
-    [168, 201],
-    [242, 189],
-    [304, 207],
-    [340, 184],
-    [366, 202],
-  ];
-  for (const [tx, ty] of tufts) {
+  const tuftCount = Math.max(6, Math.round(W / 22));
+  for (let i = 0; i < tuftCount; i += 1) {
+    const tx = Math.floor(6 + rng() * Math.max(4, W - 18));
+    const ty = Math.floor(grassTop + 6 + rng() * Math.max(4, H - grassTop - 14));
     drawSprite(g, S.tuft, PALS.prop, tx, ty, 2);
   }
 
   // A tiny wooden sign marking the missing page.
-  const signX = 282;
-  g.fillStyle = '#7a573a';
-  g.fillRect(signX + 15, 166, 4, 22);
-  g.fillStyle = '#4a2b16';
-  g.fillRect(signX + 3, 152, 28, 20);
-  g.fillStyle = '#f6e4c8';
-  g.fillRect(signX + 5, 154, 24, 16);
-  const digits: Record<string, readonly string[]> = {
-    '4': ['101', '101', '111', '001', '001'],
-    '0': ['111', '101', '101', '101', '111'],
-  };
-  const label = '404';
-  g.fillStyle = '#4a2b16';
-  for (let d = 0; d < label.length; d += 1) {
-    const rows = digits[label[d]];
-    for (let r = 0; r < rows.length; r += 1) {
-      for (let c = 0; c < 3; c += 1) {
-        if (rows[r][c] === '1') g.fillRect(signX + 7 + d * 8 + c * 2, 157 + r * 2, 2, 2);
+  if (W >= 150) {
+    const signX = Math.min(Math.max(6, Math.round(W * 0.72) - 14), W - 36);
+    const boardY = groundY - 31;
+    g.fillStyle = '#7a573a';
+    g.fillRect(signX + 15, boardY + 14, 4, groundY + 8 - (boardY + 14));
+    g.fillStyle = '#4a2b16';
+    g.fillRect(signX + 3, boardY, 28, 20);
+    g.fillStyle = '#f6e4c8';
+    g.fillRect(signX + 5, boardY + 2, 24, 16);
+    const digits: Record<string, readonly string[]> = {
+      '4': ['101', '101', '111', '001', '001'],
+      '0': ['111', '101', '101', '101', '111'],
+    };
+    const label = '404';
+    g.fillStyle = '#4a2b16';
+    for (let d = 0; d < label.length; d += 1) {
+      const rows = digits[label[d]];
+      for (let r = 0; r < rows.length; r += 1) {
+        for (let c = 0; c < 3; c += 1) {
+          if (rows[r][c] === '1') g.fillRect(signX + 7 + d * 8 + c * 2, boardY + 5 + r * 2, 2, 2);
+        }
       }
     }
   }
@@ -234,25 +218,10 @@ function buildBackground(): HTMLCanvasElement {
   return canvas;
 }
 
-type SceneRefs = {
-  canvas: HTMLCanvasElement;
-  screen: HTMLElement;
-  frame: HTMLElement | null;
-  time: HTMLElement | null;
-  bar: HTMLElement | null;
-  pct: HTMLElement | null;
-  playhead: HTMLElement | null;
-};
-
-/** Pixel-art 404 scene wrapped in a fake video-render monitor. */
+/** Full-bleed pixel meadow for the 404 page; adapts to the viewport. */
 export function PixelRenderScene() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const screenRef = useRef<HTMLDivElement | null>(null);
-  const frameRef = useRef<HTMLSpanElement | null>(null);
-  const timeRef = useRef<HTMLSpanElement | null>(null);
-  const barRef = useRef<HTMLSpanElement | null>(null);
-  const pctRef = useRef<HTMLSpanElement | null>(null);
-  const playheadRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -260,19 +229,12 @@ export function PixelRenderScene() {
     if (!canvas || !screen) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.imageSmoothingEnabled = false;
 
-    const refs: SceneRefs = {
-      canvas,
-      screen,
-      frame: frameRef.current,
-      time: timeRef.current,
-      bar: barRef.current,
-      pct: pctRef.current,
-      playhead: playheadRef.current,
-    };
+    let W = 384;
+    let H = 216;
+    let GROUND = 182;
+    let bg: HTMLCanvasElement | null = null;
 
-    const bg = buildBackground();
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const critters: Critter[] = [
@@ -282,11 +244,11 @@ export function PixelRenderScene() {
         sprite: S.catSit,
         pal: PALS.orangeCat,
         scale: 3,
-        x: 74,
+        x: 54,
         y: GROUND,
-        minX: 58,
-        maxX: 100,
-        homeX: 74,
+        minX: 54,
+        maxX: 54,
+        homeX: 54,
         movable: false,
         speed: 0,
         facing: 1,
@@ -328,11 +290,11 @@ export function PixelRenderScene() {
         sprite: S.pandaSit,
         pal: PALS.panda,
         scale: 3,
-        x: 228,
+        x: 240,
         y: GROUND,
-        minX: 210,
+        minX: 240,
         maxX: 240,
-        homeX: 228,
+        homeX: 240,
         movable: false,
         speed: 0,
         facing: 1,
@@ -351,11 +313,11 @@ export function PixelRenderScene() {
         sprite: S.pandaSit,
         pal: PALS.pandaBaby,
         scale: 2,
-        x: 326,
+        x: 315,
         y: GROUND,
-        minX: 292,
-        maxX: 366,
-        homeX: 326,
+        minX: 288,
+        maxX: 356,
+        homeX: 315,
         movable: true,
         speed: 26,
         facing: 1,
@@ -370,15 +332,72 @@ export function PixelRenderScene() {
       },
     ];
 
-    const pointer = { x: W * 0.5, y: H * 0.5, active: false };
-    const yarn = { x: 182, y: GROUND - 10, vx: 32, vy: 0 };
+    const pointer = { x: 200, y: 120, active: false };
+    const yarn = { x: 182, y: 172, vx: 32, vy: 0 };
     const bfly = { x: 196, y: 104, vx: 0, vy: 0 };
-    const clouds: Cloud[] = [
-      { x: 24, y: 26, scale: 2, speed: 3.2 },
-      { x: 164, y: 44, scale: 3, speed: 2.2 },
-      { x: 286, y: 18, scale: 2, speed: 2.8 },
-    ];
+    let clouds: Cloud[] = [];
     const particles: Particle[] = [];
+
+    const layoutWorld = () => {
+      for (const critter of critters) critter.y = GROUND;
+
+      const catAx = Math.round(W * 0.14);
+      critters[0].x = catAx;
+      critters[0].homeX = catAx;
+      critters[0].minX = catAx;
+      critters[0].maxX = catAx;
+
+      const maxX = Math.max(24, W - 20);
+      const catBMin = Math.max(24, Math.round(W * 0.32));
+      const catBMax = Math.max(catBMin + 8, Math.round(W * 0.48));
+      critters[1].minX = Math.min(catBMin, maxX);
+      critters[1].maxX = Math.min(catBMax, maxX);
+      critters[1].x = Math.round((critters[1].minX + critters[1].maxX) / 2);
+      critters[1].homeX = critters[1].x;
+
+      const pandaAx = Math.round(W * 0.65);
+      critters[2].x = pandaAx;
+      critters[2].homeX = pandaAx;
+      critters[2].minX = pandaAx;
+      critters[2].maxX = pandaAx;
+
+      const pandaBMin = Math.round(W * 0.8);
+      const pandaBMax = Math.max(pandaBMin + 8, maxX);
+      critters[3].minX = Math.min(pandaBMin, maxX);
+      critters[3].maxX = Math.min(pandaBMax, maxX);
+      critters[3].x = Math.round((critters[3].minX + critters[3].maxX) / 2);
+      critters[3].homeX = critters[3].x;
+
+      yarn.x = Math.round(W * 0.5);
+      yarn.y = GROUND - 10;
+      bfly.x = Math.round(W * 0.5);
+      bfly.y = GROUND - 78;
+
+      clouds = [
+        { x: Math.round(W * 0.06), y: Math.max(14, Math.round(H * 0.09)), scale: 2, speed: 3.2 },
+        { x: Math.round(W * 0.42), y: Math.max(26, Math.round(H * 0.16)), scale: 3, speed: 2.2 },
+        { x: Math.round(W * 0.74), y: Math.max(10, Math.round(H * 0.06)), scale: 2, speed: 2.8 },
+      ];
+    };
+
+    const measure = () => {
+      const rect = screen.getBoundingClientRect();
+      const cssW = Math.max(160, rect.width);
+      const cssH = Math.max(240, rect.height);
+      const cell = Math.max(2, Math.min(4, Math.round(Math.min(cssW, cssH) / 260)));
+      const nextW = Math.max(140, Math.ceil(cssW / cell));
+      const nextH = Math.max(160, Math.ceil(cssH / cell));
+      if (canvas.width === nextW && canvas.height === nextH) return false;
+      W = nextW;
+      H = nextH;
+      GROUND = Math.round(H * 0.84);
+      canvas.width = W;
+      canvas.height = H;
+      ctx.imageSmoothingEnabled = false;
+      bg = buildBackground(W, H, GROUND);
+      layoutWorld();
+      return true;
+    };
 
     const spawnParticle = (x: number, y: number, kind: 'heart' | 'star', burst = false) => {
       const angle = burst ? rand(0, TAU) : rand(-0.55, 0.55) - Math.PI / 2;
@@ -565,7 +584,6 @@ export function PixelRenderScene() {
       const left = Math.round(c.x + lean - w / 2);
       const top = Math.round(c.y - h - hop);
 
-      // Shadow.
       ctx.fillStyle = 'rgba(11, 27, 63, 0.14)';
       ctx.fillRect(Math.round(c.x - w * 0.32), c.y - 2, Math.round(w * 0.64), 4);
 
@@ -573,7 +591,6 @@ export function PixelRenderScene() {
 
       drawSprite(ctx, c.sprite, c.pal, left, top, c.scale, c.facing < 0);
 
-      // Eyes: pupils track the pointer, periodic blink.
       const blink = !c.excited && ((t + c.phase * 2.1) % 5.2) < 0.12;
       for (const eye of c.eyes) {
         const exCol = c.facing < 0 ? spriteW - eye.x - eye.w : eye.x;
@@ -655,8 +672,8 @@ export function PixelRenderScene() {
     };
 
     const updateButterfly = (t: number, dt: number) => {
-      const anchorX = 196 + Math.sin(t * 0.33) * 54 + Math.sin(t * 1.1) * 10;
-      const anchorY = 102 + Math.sin(t * 0.74) * 20 + Math.cos(t * 1.6) * 5;
+      const anchorX = W * 0.5 + Math.sin(t * 0.33) * W * 0.16 + Math.sin(t * 1.1) * W * 0.03;
+      const anchorY = GROUND - 78 + Math.sin(t * 0.74) * 20 + Math.cos(t * 1.6) * 5;
       bfly.vx += (anchorX - bfly.x) * 2.4 * dt;
       bfly.vy += (anchorY - bfly.y) * 2.4 * dt;
       if (pointer.active) {
@@ -712,6 +729,7 @@ export function PixelRenderScene() {
     };
 
     const drawScene = (t: number, dt: number) => {
+      if (!bg) return;
       ctx.imageSmoothingEnabled = false;
       ctx.globalAlpha = 1;
       ctx.drawImage(bg, 0, 0);
@@ -725,27 +743,10 @@ export function PixelRenderScene() {
       drawParticles();
     };
 
-    const updateHud = (progress: number) => {
-      const p = Math.max(0, Math.min(1, progress));
-      const frames = Math.round(p * TOTAL_FRAMES);
-      const totalSeconds = p * CLIP_SECONDS;
-      const seconds = Math.floor(totalSeconds);
-      const framesPart = Math.floor((totalSeconds - seconds) * 24);
-      const minutes = Math.floor(seconds / 60);
-      const secs = seconds % 60;
-      if (refs.frame) {
-        refs.frame.textContent = p > 0.985 ? 'Finalizing MP4…' : `Rendering frame ${String(frames).padStart(3, '0')} / ${TOTAL_FRAMES}`;
-      }
-      if (refs.time) {
-        refs.time.textContent = `00:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}:${String(framesPart).padStart(2, '0')}`;
-      }
-      const pct = Math.round(p * 100);
-      if (refs.bar) refs.bar.style.width = `${pct}%`;
-      if (refs.pct) refs.pct.textContent = `${pct}%`;
-      if (refs.playhead) refs.playhead.style.left = `${(p * 100).toFixed(2)}%`;
-    };
+    measure();
 
     let raf = 0;
+    let resizeRaf = 0;
     let last = performance.now();
     let elapsed = 0;
     let disposed = false;
@@ -756,13 +757,22 @@ export function PixelRenderScene() {
       last = now;
       elapsed += dt;
       drawScene(elapsed, dt);
-      updateHud((elapsed % CLIP_SECONDS) / CLIP_SECONDS);
       raf = requestAnimationFrame(tick);
     };
 
+    const observer = new ResizeObserver(() => {
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        if (disposed) return;
+        const changed = measure();
+        if (changed && reduced) drawScene(0.8, 0);
+      });
+    });
+    observer.observe(screen);
+
     if (reduced) {
-      drawScene(1.4, 0);
-      updateHud(0.62);
+      drawScene(0.8, 0);
     } else {
       raf = requestAnimationFrame(tick);
     }
@@ -770,6 +780,8 @@ export function PixelRenderScene() {
     return () => {
       disposed = true;
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(resizeRaf);
+      observer.disconnect();
       screen.removeEventListener('pointermove', onMove);
       screen.removeEventListener('pointerdown', onDown);
       screen.removeEventListener('pointerleave', onLeave);
@@ -778,61 +790,15 @@ export function PixelRenderScene() {
   }, []);
 
   return (
-    <div className="pxr">
-      <div className="pxr-frame">
-        <div className="pxr-topbar">
-          <span className="pxr-rec">
-            <i aria-hidden="true" />
-            Rendering
-          </span>
-          <span className="pxr-file">meowpack_404.mp4</span>
-          <span className="pxr-spec">24 fps · 1280×720 · H.264</span>
-        </div>
-
-        <div className="pxr-screen" ref={screenRef}>
-          <canvas
-            ref={canvasRef}
-            width={W}
-            height={H}
-            className="pxr-canvas"
-            role="img"
-            aria-label="Pixel art scene of two cats and two pandas playing in a meadow while a video renders"
-          />
-          <span className="pxr-scan" aria-hidden="true" />
-          <span className="pxr-sweep" aria-hidden="true" />
-          <span className="pxr-corner pxr-corner--tl" aria-hidden="true" />
-          <span className="pxr-corner pxr-corner--tr" aria-hidden="true" />
-          <span className="pxr-corner pxr-corner--bl" aria-hidden="true" />
-          <span className="pxr-corner pxr-corner--br" aria-hidden="true" />
-          <div className="pxr-hud">
-            <span className="pxr-hud__chip" ref={frameRef}>
-              Rendering frame 000 / {TOTAL_FRAMES}
-            </span>
-            <span className="pxr-hud__chip pxr-hud__chip--time" ref={timeRef}>
-              00:00:00:00
-            </span>
-          </div>
-          <div className="pxr-progress" aria-hidden="true">
-            <span className="pxr-progress__fill" ref={barRef} />
-          </div>
-        </div>
-
-        <div className="pxr-timeline" aria-hidden="true">
-          <div className="pxr-timeline__head">
-            <span>clip_404.mp4</span>
-            <span className="pxr-timeline__pct" ref={pctRef}>
-              0%
-            </span>
-          </div>
-          <div className="pxr-track">
-            <span className="pxr-playhead" ref={playheadRef} />
-          </div>
-          <div className="pxr-timeline__meta">
-            <span>scene 01 · 404_not_found</span>
-            <span>render queue 1/1</span>
-          </div>
-        </div>
-      </div>
+    <div className="nf-scene" ref={screenRef}>
+      <canvas
+        ref={canvasRef}
+        className="nf-scene__canvas"
+        role="img"
+        aria-label="Pixel art meadow where two cats and two pandas play while a video renders"
+      />
+      <span className="nf-scene__scan" aria-hidden="true" />
+      <span className="nf-scene__sweep" aria-hidden="true" />
     </div>
   );
 }

@@ -23,6 +23,7 @@ function App() {
 
   let page: ReactNode = null;
   let title = '';
+  let notFound = false;
 
   if (!isPortal && !isAdmin) {
     title = 'MeowPack — a quieter place for Android';
@@ -48,7 +49,7 @@ function App() {
     } else if (path === '/') {
       page = <HomePage />;
     } else {
-      page = <NotFoundPage path={path} />;
+      notFound = true;
       title = '404 — Page not found · MeowPack';
     }
   }
@@ -57,6 +58,9 @@ function App() {
 
   // The admin panel brings its own shell (rail + top bar) and session gate.
   if (isAdmin) return <AdminPage />;
+
+  // The 404 page takes over the whole viewport with its pixel meadow.
+  if (notFound) return <NotFoundPage path={path} />;
 
   // Portal and studio keep their existing, fully functional screens.
   if (path === '/portal/signin') return <PortalPage mode="signin" />;
