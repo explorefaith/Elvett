@@ -36,6 +36,9 @@ class DownloadController extends ChangeNotifier {
   final ValueNotifier<String?> installPermissionRequest = ValueNotifier<String?>(null);
   String? _pendingInstallId;
   static const _storageKey = 'elvett_downloads';
+
+  /// Download record id used for MeowPack's own auto-update APK.
+  static const selfUpdateApplicationId = 'meowpack-self-update';
   static const allowedHosts = {
     'github.com',
     'objects.githubusercontent.com',
@@ -52,6 +55,7 @@ class DownloadController extends ChangeNotifier {
 
   final List<DownloadRecord> _records = [];
   final Map<String, _Task> _tasks = {};
+  final Map<String, String> _notificationKeys = {};
 
   List<DownloadRecord> get records => List.unmodifiable(_records);
   int get activeCount => _records.where((r) => r.isActive).length;
@@ -205,6 +209,54 @@ class DownloadController extends ChangeNotifier {
       versionCode: versionCode,
       assetUrl: assetUrl,
       sha256: sha256,
+      sizeBytes: sizeBytes > 0 ? sizeBytes : 0,
+      localPath: null,
+      status: DownloadRecord.queued,
+      progress: 0,
+      downloadedBytes: 0,
+      createdAt: DateTime.now(),
+    );
+    _records.add(record);
+    await _persist();
+    notifyListeners();
+    unawaited(_run(record.id));
+    return null;
+  }
+
+  /// Queue MeowPack's own update APK. Once the SHA-256 checksum verifies, the
+  /// same install pipeline opens Android's installer with the update.
+  Future<String?> enqueueUpdate({
+    required String versionName,
+    required String assetUrl,
+    required String sha256,
+    required int sizeBytes,
+  }) async {
+    final uri = Uri.tryParse(assetUrl);
+    if (uri == null || uri.scheme != 'https' || !isAllowedHost(uri.host)) {
+      return 'The update download link is not from a trusted MeowPack source.';
+    }
+    if (!RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(sha256.trim())) {
+      return 'This update has no valid SHA-256 checksum, so MeowPack cannot verify it.';
+    }
+    final existing = _records.where(
+      (r) => r.applicationId == selfUpdateApplicationId && r.status != DownloadRecord.canceled,
+    );
+    if (existing.isNotEmpty) {
+      final record = existing.first;
+      if (record.status == DownloadRecord.paused) {
+        await resume(record.id);
+      }
+      return null;
+    }
+    final record = DownloadRecord(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      applicationId: selfUpdateApplicationId,
+      appName: 'MeowPack',
+      packageName: AppConfig.androidPackageId,
+      versionName: versionName,
+      versionCode: 0,
+      assetUrl: assetUrl,
+      sha256: sha256.toLowerCase(),
       sizeBytes: sizeBytes > 0 ? sizeBytes : 0,
       localPath: null,
       status: DownloadRecord.queued,
@@ -377,7 +429,66 @@ class DownloadController extends ChangeNotifier {
       message: message,
       sizeBytes: sizeBytes,
     );
+    _syncNotification(_records[index]);
     notifyListeners();
+  }
+
+  /// Mirrors download/install state into an Android progress notification.
+  void _syncNotification(DownloadRecord record) {
+    if (record.status == DownloadRecord.canceled) {
+      if (_notificationKeys.remove(record.id) != null) {
+        unawaited(_native.cancelDownloadNotification(record.id));
+      }
+      return;
+    }
+    final percent = (record.progress * 100).round().clamp(0, 100);
+    final isUpdate = record.applicationId == selfUpdateApplicationId;
+    final name = isUpdate
+        ? 'MeowPack'
+        : (record.appName.isNotEmpty ? record.appName : record.packageName);
+    final String title;
+    final String text;
+    var progress = percent;
+    var ongoing = false;
+    switch (record.status) {
+      case DownloadRecord.queued:
+        title = isUpdate ? 'Preparing MeowPack update' : 'Preparing $name';
+        text = 'Starting download…';
+        progress = -1;
+        ongoing = true;
+      case DownloadRecord.running:
+        title = isUpdate ? 'Downloading MeowPack update' : 'Downloading $name';
+        final downloaded = formatSize(record.downloadedBytes);
+        final total = record.sizeBytes > 0 ? formatSize(record.sizeBytes) : '';
+        text = total.isEmpty ? '$downloaded · $percent%' : '$downloaded of $total · $percent%';
+        ongoing = true;
+      case DownloadRecord.paused:
+        title = 'Download paused';
+        text = '$name · $percent%';
+      case DownloadRecord.completed:
+        title = record.message == 'Installed'
+            ? '$name installed'
+            : (isUpdate ? 'MeowPack update ready' : '$name ready to install');
+        text = (record.message ?? '').isNotEmpty ? record.message! : 'Tap to install';
+        progress = 100;
+      case DownloadRecord.failed:
+        title = isUpdate ? 'MeowPack update failed' : 'Download failed';
+        text = (record.message ?? '').isNotEmpty ? record.message! : name;
+      default:
+        return;
+    }
+    final key = '$title|$text|$progress|$ongoing';
+    if (_notificationKeys[record.id] == key) return;
+    _notificationKeys[record.id] = key;
+    unawaited(
+      _native.showDownloadNotification(
+        id: record.id,
+        title: title,
+        text: text,
+        progress: progress,
+        ongoing: ongoing,
+      ),
+    );
   }
 
   Future<void> pause(String id) async {
@@ -441,6 +552,8 @@ class DownloadController extends ChangeNotifier {
   Future<void> remove(String id) async {
     await cancel(id);
     _records.removeWhere((r) => r.id == id);
+    _notificationKeys.remove(id);
+    unawaited(_native.cancelDownloadNotification(id));
     await _persist();
     notifyListeners();
   }

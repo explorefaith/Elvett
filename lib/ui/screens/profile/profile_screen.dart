@@ -15,6 +15,7 @@ import '../../../data/repositories/catalog_repository.dart';
 import '../../../data/repositories/download_controller.dart';
 import '../../components/app_tile.dart';
 import '../../components/glass_button.dart';
+import '../../components/glass_dialog.dart';
 import '../../components/glass_field.dart';
 import '../../components/glass_panel.dart';
 import '../../components/glass_snackbar.dart';
@@ -38,11 +39,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final AuthController _auth = AppServices.instance.auth;
   final CatalogRepository _catalog = AppServices.instance.catalog;
   final DownloadController _downloads = AppServices.instance.downloads;
+  late final _autoUpdates = AppServices.instance.autoUpdates;
 
   List<Application> _saved = [];
   bool _loadingSaved = false;
   bool _signingOut = false;
-  String _versionName = '0.6.7';
+  String _versionName = '0.6.8';
   String _downloadsSummary = '';
 
   @override
@@ -110,6 +112,58 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted || !_auth.isSignedIn) return;
     }
     await Navigator.of(context).push(MeowPackPageRoute(builder: (_) => const WebToApkScreen()));
+  }
+
+  Future<void> _enableAutoUpdate() async {
+    final allow = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => GlassDialog(
+        title: 'Allow automatic app updates?',
+        actions: [
+          GlassButton(
+            text: 'Not now',
+            style: GlassButtonStyle.secondary,
+            height: 40,
+            width: 96,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+          ),
+          GlassButton(
+            text: 'Allow',
+            height: 40,
+            width: 96,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+          ),
+        ],
+        child: Text(
+          'MeowPack will check the apps you installed from MeowPack for newer versions. Each update is downloaded only from its verified release link, checked against its SHA-256 checksum, and then installed through Android\'s installer. You can turn this off anytime in Profile.',
+          style: AppText.sans(13, color: AppColors.textSecondary, height: 1.45),
+        ),
+      ),
+    );
+    if (allow != true || !mounted) return;
+    await _autoUpdates.setEnabled(true);
+    if (!mounted) return;
+    final canInstall = await AppServices.instance.nativeBridge.canInstallPackages();
+    if (!canInstall) {
+      await AppServices.instance.nativeBridge.requestInstallPermission();
+      if (!mounted) return;
+      _toast('Turn on “Allow from this source” so updates can install automatically.');
+      return;
+    }
+    _toast('Auto-update is on. New releases install automatically after verification.');
+  }
+
+  Future<void> _disableAutoUpdate() async {
+    await _autoUpdates.setEnabled(false);
+    if (!mounted) return;
+    _toast('Auto-update turned off.');
+  }
+
+  Future<void> _checkUpdatesNow() async {
+    _toast('Checking installed apps for updates…');
+    await _autoUpdates.checkForUpdates(force: true);
+    if (!mounted) return;
+    _toast('Update check finished. New releases download automatically.');
   }
 
   Future<void> _editProfile() async {
@@ -374,6 +428,70 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ],
                     ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  AnimatedBuilder(
+                    animation: _autoUpdates,
+                    builder: (context, _) {
+                      final enabled = _autoUpdates.enabled;
+                      return GlassPanel(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 46,
+                                  height: 46,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.brandSurface,
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Icon(AppIcons.install, color: AppColors.brand, size: 23),
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Auto-update installed apps',
+                                        style: AppText.serif(17, weight: FontWeight.w600),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        enabled
+                                            ? 'On · New MeowPack releases download, verify and install automatically.'
+                                            : 'Off · Let MeowPack update apps you installed from it automatically.',
+                                        style: AppText.caption(11.5, color: AppColors.textMuted),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            ResponsiveActions(
+                              leading: GlassButton(
+                                text: enabled ? 'Turn off' : 'Enable auto-update',
+                                icon: Icon(enabled ? AppIcons.close : AppIcons.install),
+                                style: GlassButtonStyle.secondary,
+                                height: 44,
+                                onPressed: enabled ? _disableAutoUpdate : _enableAutoUpdate,
+                              ),
+                              trailing: GlassButton(
+                                text: 'Check now',
+                                style: GlassButtonStyle.secondary,
+                                height: 44,
+                                onPressed: enabled ? _checkUpdatesNow : null,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   SectionHeader(

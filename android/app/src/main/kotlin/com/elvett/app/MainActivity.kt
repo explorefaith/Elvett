@@ -1,5 +1,6 @@
 package com.elvett.app
 
+import android.Manifest
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.ClipData
@@ -13,6 +14,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
@@ -22,6 +24,10 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 class MainActivity : FlutterActivity() {
+    companion object {
+        private const val NOTIFICATION_PERMISSION_REQUEST = 4101
+    }
+
     private val channelName = "com.elvett.app/native"
     private val installResultAction get() = "$packageName.INSTALL_RESULT"
 
@@ -32,6 +38,7 @@ class MainActivity : FlutterActivity() {
     private var currentInstallPath: String? = null
     private var currentInstallSessionId = -1
     private var receiverRegistered = false
+    private val pendingNotificationTaps = mutableListOf<Map<String, Any?>>()
 
     private val installResultReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -70,6 +77,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        MeowPackNotifications.ensureChannels(this)
         if (!receiverRegistered) {
             ContextCompat.registerReceiver(
                 this,
@@ -79,6 +87,44 @@ class MainActivity : FlutterActivity() {
             )
             receiverRegistered = true
         }
+        if (savedInstanceState == null) captureNotificationTap(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureNotificationTap(intent)
+    }
+
+    private fun captureNotificationTap(intent: Intent?) {
+        val type = intent?.getStringExtra(MeowPackNotifications.EXTRA_TAP_TYPE) ?: return
+        val appId = intent.getStringExtra(MeowPackNotifications.EXTRA_APP_ID).orEmpty()
+        intent.removeExtra(MeowPackNotifications.EXTRA_TAP_TYPE)
+        intent.removeExtra(MeowPackNotifications.EXTRA_APP_ID)
+        val payload = mapOf<String, Any?>("type" to type, "appId" to appId)
+        val methodChannel = channel
+        if (methodChannel != null) {
+            methodChannel.invokeMethod("notificationTap", payload)
+        } else {
+            pendingNotificationTaps.add(payload)
+        }
+    }
+
+    private fun requestNotificationPermission(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return MeowPackNotifications.areEnabled(this)
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return true
+        }
+        ActivityCompat.requestPermissions(
+            this,
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+            NOTIFICATION_PERMISSION_REQUEST,
+        )
+        return true
     }
 
     override fun onDestroy() {
@@ -195,6 +241,31 @@ class MainActivity : FlutterActivity() {
                         }
                         startActivity(Intent.createChooser(intent, "Share with"))
                         result.success(true)
+                    }
+                    "notificationsEnabled" -> result.success(MeowPackNotifications.areEnabled(this))
+                    "requestNotificationPermission" -> result.success(requestNotificationPermission())
+                    "showDownloadNotification" -> {
+                        @Suppress("UNCHECKED_CAST")
+                        val args = (call.arguments as? Map<String, Any?>) ?: emptyMap()
+                        MeowPackNotifications.showDownload(this, args)
+                        result.success(true)
+                    }
+                    "cancelDownloadNotification" -> {
+                        val id = call.argument<String>("id").orEmpty()
+                        MeowPackNotifications.cancelDownload(this, id)
+                        result.success(true)
+                    }
+                    "scheduleTrendingNotifications" -> {
+                        @Suppress("UNCHECKED_CAST")
+                        val args = (call.arguments as? Map<String, Any?>) ?: emptyMap()
+                        MeowPackNotifications.scheduleTrending(this, args)
+                        result.success(true)
+                    }
+                    "trendingNotificationStatus" -> result.success(MeowPackNotifications.trendingStatus(this))
+                    "consumePendingNotificationTaps" -> {
+                        val taps = pendingNotificationTaps.toList()
+                        pendingNotificationTaps.clear()
+                        result.success(taps)
                     }
                     else -> result.notImplemented()
                 }

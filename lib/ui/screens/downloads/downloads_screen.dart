@@ -131,7 +131,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   Widget _buildRecord(DownloadRecord record) {
     final name = record.appName.isNotEmpty ? record.appName : record.packageName;
     final installedCode = _installed[record.packageName];
-    final upToDate = installedCode != null && installedCode >= record.versionCode;
+    final isSelfUpdate = record.applicationId == DownloadController.selfUpdateApplicationId;
+    final upToDate = !isSelfUpdate && installedCode != null && installedCode >= record.versionCode;
     final isRunning = record.status == DownloadRecord.running || record.status == DownloadRecord.queued;
     final isPaused = record.status == DownloadRecord.paused;
 
@@ -165,7 +166,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                   ],
                 ),
               ),
-              if (record.applicationId.isNotEmpty) ...[
+              if (record.applicationId.isNotEmpty && !isSelfUpdate) ...[
                 const SizedBox(width: 8),
                 GlassIconButton(
                   icon: AppIcons.next,

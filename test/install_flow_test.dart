@@ -100,6 +100,35 @@ void main() {
     controller.dispose();
   });
 
+  test('download progress notifications mirror status, progress and installer events', () async {
+    canInstall = true;
+    final controller = await controllerWithCompletedRecord();
+    await controller.install('dl-1');
+    await Future<void>.delayed(Duration.zero);
+    final progressCalls = calls.where((c) => c.method == 'showDownloadNotification').toList();
+    expect(progressCalls, isNotEmpty);
+    final last = Map<String, dynamic>.from(progressCalls.last.arguments as Map);
+    expect(last['id'], 'dl-1');
+    expect(last['title'], 'Demo App ready to install');
+    expect(last['text'], 'Installer opened');
+    expect(last['progress'], 100);
+    expect(last['ongoing'], false);
+
+    await controller.pause('dl-1');
+    await Future<void>.delayed(Duration.zero);
+    final paused = calls.where((c) => c.method == 'showDownloadNotification').last.arguments as Map;
+    expect(paused['title'], 'Download paused');
+    expect(paused['text'], 'Demo App · 100%');
+
+    await controller.remove('dl-1');
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      calls.any((c) => c.method == 'cancelDownloadNotification' && (c.arguments as Map)['id'] == 'dl-1'),
+      isTrue,
+    );
+    controller.dispose();
+  });
+
   test('native install events update the download record', () async {
     final controller = await controllerWithCompletedRecord();
     const codec = StandardMethodCodec();

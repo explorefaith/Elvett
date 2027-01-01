@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -24,7 +26,8 @@ class ShellScreen extends StatefulWidget {
   State<ShellScreen> createState() => _ShellScreenState();
 }
 
-class _ShellScreenState extends State<ShellScreen> with SingleTickerProviderStateMixin {
+class _ShellScreenState extends State<ShellScreen>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   int _selectedIndex = 0;
   final Set<int> _visited = {0};
   late final AnimationController _tabAnimation;
@@ -37,7 +40,11 @@ class _ShellScreenState extends State<ShellScreen> with SingleTickerProviderStat
   bool _reduced = false;
   bool _initialized = false;
   bool _installDialogOpen = false;
+  Timer? _updateTimer;
   late final _downloads = AppServices.instance.downloads;
+  late final _updates = AppServices.instance.updates;
+  late final _autoUpdates = AppServices.instance.autoUpdates;
+  late final _systemNotifications = AppServices.instance.systemNotifications;
 
   static const _pages = [
     HomeScreen(),
@@ -58,9 +65,35 @@ class _ShellScreenState extends State<ShellScreen> with SingleTickerProviderStat
     _tabFade = Tween<double>(begin: 0.6, end: 1).animate(_tabCurve);
     _tabSlide = Tween<Offset>(begin: Offset.zero, end: Offset.zero).animate(_tabCurve);
     _downloads.installPermissionRequest.addListener(_onInstallPermissionRequest);
+    WidgetsBinding.instance.addObserver(this);
+    // Check right away on entering the shell and periodically while it stays
+    // open, so a release published mid-session is picked up automatically.
+    _updateTimer = Timer.periodic(
+      const Duration(hours: 6),
+      (_) {
+        unawaited(_updates.checkForUpdate());
+        unawaited(_autoUpdates.checkForUpdates());
+        unawaited(_systemNotifications.refreshTrending());
+      },
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _onInstallPermissionRequest();
+      if (!mounted) return;
+      _onInstallPermissionRequest();
+      unawaited(_updates.checkForUpdate());
+      unawaited(_autoUpdates.checkForUpdates());
+      _systemNotifications.markShellReady();
+      unawaited(_systemNotifications.ensurePermission());
+      unawaited(_systemNotifications.refreshTrending());
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_updates.checkForUpdate());
+      unawaited(_autoUpdates.checkForUpdates());
+      unawaited(_systemNotifications.onAppResumed());
+    }
   }
 
   @override
@@ -75,6 +108,8 @@ class _ShellScreenState extends State<ShellScreen> with SingleTickerProviderStat
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _updateTimer?.cancel();
     _downloads.installPermissionRequest.removeListener(_onInstallPermissionRequest);
     _tabAnimation.dispose();
     _tabCurve.dispose();

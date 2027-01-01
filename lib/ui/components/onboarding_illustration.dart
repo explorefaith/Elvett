@@ -2,94 +2,63 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
-
 /// The three first-run scenes, one per onboarding slide.
 enum OnboardingScene { picks, verified, keep }
 
-/// A line-art scene drawn in the mascot's palette (ink outlines, sky and pink
-/// fills) so the onboarding slides can sit straight on the page without a
-/// card behind them.
-///
-/// Every scene is authored in a 240x200 design space and scaled uniformly to
-/// the box it is given.
+/// Hand-drawn marker-style scenes, drawn entirely in code (no icon fonts or
+/// bitmaps). Thick ink strokes with white paper fills and one accent colour
+/// per scene, sitting inside the pastel onboarding cards.
 class OnboardingIllustration extends StatelessWidget {
   const OnboardingIllustration({
     super.key,
     required this.scene,
-    required this.height,
-    this.maxWidth = double.infinity,
   });
 
   final OnboardingScene scene;
 
-  /// Requested height; narrowed to [maxWidth] while keeping the aspect ratio.
-  final double height;
-  final double maxWidth;
-
-  /// Design-space aspect ratio (width / height).
-  static const double aspect = _w / _h;
-
-  /// The height range that keeps the scenes legible on the smallest phones
-  /// without crowding the text on the largest.
-  static const double minHeight = 96;
-  static const double maxHeight = 280;
-
   @override
   Widget build(BuildContext context) {
-    final width = math.min(maxWidth, height * aspect);
     return ExcludeSemantics(
-      child: SizedBox(
-        width: width,
-        height: width / aspect,
-        child: CustomPaint(painter: _painterFor(scene)),
+      child: CustomPaint(
+        painter: _painterFor(scene),
+        size: Size.infinite,
       ),
     );
   }
 
   static CustomPainter _painterFor(OnboardingScene scene) => switch (scene) {
-    OnboardingScene.picks => const _PicksPainter(),
-    OnboardingScene.verified => const _VerifiedPainter(),
-    OnboardingScene.keep => const _KeepPainter(),
-  };
+        OnboardingScene.picks => const _PicksPainter(),
+        OnboardingScene.verified => const _VerifiedPainter(),
+        OnboardingScene.keep => const _KeepPainter(),
+      };
 }
 
-const double _w = 240;
-const double _h = 200;
+// Design space is 300 x 250; painters scale uniformly and centre inside the
+// box they are given, so the artwork keeps its proportions everywhere.
+const double _w = 300;
+const double _h = 250;
 
-const double _line = 2.4;
+const Color _ink = Color(0xFF141414);
+const Color _paper = Color(0xFFFFFCF7);
+const Color _pinkAccent = Color(0xFFEBA7AE);
+const Color _limeAccent = Color(0xFFC9DD8B);
+const Color _peachAccent = Color(0xFFF1B58B);
 
-Paint _stroke([double width = _line]) => Paint()
+Paint _stroke([double width = 7, Color color = _ink]) => Paint()
   ..style = PaintingStyle.stroke
   ..strokeWidth = width
   ..strokeCap = StrokeCap.round
   ..strokeJoin = StrokeJoin.round
-  ..color = AppColors.ink;
+  ..color = color;
 
-Paint _fill(Color color) => Paint()..color = color;
+Paint _fill([Color color = _ink]) => Paint()..color = color;
 
-RRect _rrect(double left, double top, double width, double height, double radius) =>
-    RRect.fromRectAndRadius(Rect.fromLTWH(left, top, width, height), Radius.circular(radius));
-
-/// A four-point sparkle with concave sides.
-Path _sparkle(Offset center, double radius) {
-  final r = radius * 0.3;
-  return Path()
-    ..moveTo(center.dx, center.dy - radius)
-    ..cubicTo(center.dx, center.dy - r, center.dx + r, center.dy, center.dx + radius, center.dy)
-    ..cubicTo(center.dx + r, center.dy, center.dx, center.dy + r, center.dx, center.dy + radius)
-    ..cubicTo(center.dx, center.dy + r, center.dx - r, center.dy, center.dx - radius, center.dy)
-    ..cubicTo(center.dx - r, center.dy, center.dx, center.dy - r, center.dx, center.dy - radius)
-    ..close();
-}
-
-Path _heart(Offset c, double size) {
-  final s = size / 2;
-  return Path()
-    ..moveTo(c.dx, c.dy + s * 0.85)
-    ..cubicTo(c.dx - s * 1.3, c.dy - s * 0.1, c.dx - s * 0.6, c.dy - s * 0.95, c.dx, c.dy - s * 0.35)
-    ..cubicTo(c.dx + s * 0.6, c.dy - s * 0.95, c.dx + s * 1.3, c.dy - s * 0.1, c.dx, c.dy + s * 0.85)
-    ..close();
+void _fit(Canvas canvas, Size size) {
+  final scale = math.min(size.width / _w, size.height / _h);
+  final dx = (size.width - _w * scale) / 2;
+  final dy = (size.height - _h * scale) / 2;
+  canvas.translate(dx, dy);
+  canvas.scale(scale);
 }
 
 void _rotated(Canvas canvas, Offset center, double angle, void Function() draw) {
@@ -101,50 +70,134 @@ void _rotated(Canvas canvas, Offset center, double angle, void Function() draw) 
   canvas.restore();
 }
 
-/// Scales the canvas from the design space to the painted box.
-void _scale(Canvas canvas, Size size) {
-  final scale = size.width / _w;
-  canvas.scale(scale, scale);
+void _ticks(Canvas canvas, Offset origin, double startAngle, double endAngle, int count, double inner, double outer, [double width = 5]) {
+  for (var i = 0; i < count; i++) {
+    final t = count == 1 ? 0.5 : i / (count - 1);
+    final angle = startAngle + (endAngle - startAngle) * t;
+    final dir = Offset(math.cos(angle), math.sin(angle));
+    canvas.drawLine(origin + dir * inner, origin + dir * outer, _stroke(width));
+  }
 }
 
-/// Draws a card-like app tile centred at [center].
-void _drawCard(Canvas canvas, Offset center, {required Color fill}) {
-  const w = 92.0;
-  const h = 124.0;
-  final rect = Rect.fromCenter(center: center, width: w, height: h);
-  final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(18));
-  canvas.drawRRect(rrect, _fill(fill));
-  canvas.drawRRect(rrect, _stroke());
+Path _star(Offset center, double outer, double inner, {int points = 4}) {
+  final path = Path();
+  final step = math.pi / points;
+  final r = outer * inner;
+  path.moveTo(center.dx + outer, center.dy);
+  for (var i = 1; i <= points * 2; i++) {
+    final angle = step * i;
+    final radius = i.isEven ? outer : r;
+    path.lineTo(center.dx + math.cos(angle) * radius, center.dy + math.sin(angle) * radius);
+  }
+  path.close();
+  return path;
 }
 
-/// A fanned hand of app cards: the thoughtful picks.
+void _dot(Canvas canvas, Offset center, double radius, {Color color = _ink}) {
+  canvas.drawCircle(center, radius, _fill(color));
+}
+
+void _squiggle(Canvas canvas, List<Offset> points, [double width = 5]) {
+  if (points.length < 2) return;
+  final path = Path()..moveTo(points.first.dx, points.first.dy);
+  for (var i = 0; i < points.length - 1; i++) {
+    final a = points[i];
+    final b = points[i + 1];
+    final mid = Offset((a.dx + b.dx) / 2, (a.dy + b.dy) / 2);
+    path.quadraticBezierTo(a.dx, a.dy, mid.dx, mid.dy);
+  }
+  final last = points.last;
+  path.lineTo(last.dx, last.dy);
+  canvas.drawPath(path, _stroke(width));
+}
+
+/// Slide one — two fanned app cards, a sweeping pick arrow and a striped
+/// marker capsule. "Pick Brave".
 class _PicksPainter extends CustomPainter {
   const _PicksPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
-    _scale(canvas, size);
+    _fit(canvas, size);
 
-    canvas.drawPath(_sparkle(const Offset(44, 46), 12), _fill(AppColors.ink));
-    canvas.drawCircle(const Offset(38, 148), 4.5, _fill(AppColors.pink));
+    // Burst ticks above the cards.
+    _ticks(canvas, const Offset(146, 44), -2.55, -0.6, 5, 14, 27, 5.5);
+    _dot(canvas, const Offset(62, 78), 4.5);
+    _dot(canvas, const Offset(258, 58), 3.5);
 
-    _rotated(canvas, const Offset(88, 100), -16 * math.pi / 180, () => _drawCard(canvas, const Offset(88, 100), fill: AppColors.pink));
-    _rotated(canvas, const Offset(152, 100), 16 * math.pi / 180, () => _drawCard(canvas, const Offset(152, 100), fill: AppColors.sky));
-    _drawCard(canvas, const Offset(120, 106), fill: AppColors.white);
+    // Back card, tilted the other way, in the card's accent colour.
+    _rotated(canvas, const Offset(168, 122), 0.20, () {
+      final rect = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: const Offset(168, 126), width: 150, height: 108),
+        const Radius.circular(24),
+      );
+      canvas.drawRRect(rect.shift(const Offset(6, 7)), _fill(_ink));
+      canvas.drawRRect(rect, _fill(_pinkAccent));
+      canvas.drawRRect(rect, _stroke(7));
+    });
 
-    // The front card carries a tiny listing: icon tile, two text lines and a
-    // favourite.
-    canvas.drawRRect(_rrect(86, 58, 30, 30, 9), _fill(AppColors.sky));
-    canvas.drawRRect(_rrect(86, 100, 52, 7, 3.5), _fill(AppColors.skeletonBase));
-    canvas.drawRRect(_rrect(86, 113, 38, 7, 3.5), _fill(AppColors.skeletonBase));
-    canvas.drawPath(_heart(const Offset(144, 140), 20), _fill(AppColors.pink));
-    canvas.drawPath(_heart(const Offset(144, 140), 20), _stroke(2));
+    // Front card with a round app-icon cut-out.
+    _rotated(canvas, const Offset(138, 128), -0.22, () {
+      final card = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: const Offset(138, 128), width: 162, height: 112),
+        const Radius.circular(26),
+      );
+      canvas.drawRRect(card, _fill(_paper));
+      canvas.drawRRect(card, _stroke(7.5));
 
-    canvas.drawCircle(const Offset(214, 122), 3.5, _fill(AppColors.sky));
-    final small = _sparkle(const Offset(206, 36), 9);
-    canvas.drawPath(small, _fill(AppColors.sky));
-    canvas.drawPath(small, _stroke(2));
+      final hole = Rect.fromCircle(center: const Offset(112, 112), radius: 23);
+      canvas.drawOval(hole, _fill(_pinkAccent));
+      canvas.drawOval(hole, _stroke(6.5));
+
+      // Small label marks.
+      canvas.drawLine(const Offset(148, 132), const Offset(192, 132), _stroke(6.5));
+      canvas.drawLine(const Offset(148, 148), const Offset(176, 148), _stroke(6.5));
+      _dot(canvas, const Offset(190, 160), 4.5);
+    });
+
+    // Sweeping pick arrow out of the lower-left corner.
+    final arrow = Path()
+      ..moveTo(44, 202)
+      ..cubicTo(82, 212, 118, 182, 132, 138)
+      ..cubicTo(140, 112, 160, 92, 188, 78);
+    canvas.drawPath(arrow, _stroke(8));
+    canvas.drawLine(const Offset(188, 78), const Offset(164, 76), _stroke(8));
+    canvas.drawLine(const Offset(188, 78), const Offset(180, 101), _stroke(8));
+    _dot(canvas, const Offset(44, 202), 6.5);
+
+    // Striped ink capsule bottom-right.
+    _rotated(canvas, const Offset(222, 176), -0.38, () {
+      final capsule = Path()
+        ..addRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: const Offset(222, 176), width: 86, height: 40),
+            const Radius.circular(20),
+          ),
+        );
+      canvas.drawPath(capsule, _fill(_ink));
+      canvas.save();
+      canvas.clipPath(capsule);
+      for (var i = 0; i < 4; i++) {
+        final x = 190.0 + i * 23;
+        canvas.drawLine(Offset(x, 150), Offset(x + 22, 204), _stroke(6, _paper));
+      }
+      canvas.restore();
+      canvas.drawPath(capsule, _stroke(6.5));
+    });
+
+    // Loose orbit squiggles around the composition.
+    _squiggle(canvas, const [
+      Offset(34, 152),
+      Offset(24, 166),
+      Offset(38, 178),
+      Offset(26, 190),
+    ], 5);
+    _squiggle(canvas, const [
+      Offset(58, 58),
+      Offset(76, 46),
+      Offset(96, 52),
+    ], 5);
 
     canvas.restore();
   }
@@ -153,58 +206,106 @@ class _PicksPainter extends CustomPainter {
   bool shouldRepaint(covariant _PicksPainter oldDelegate) => false;
 }
 
-/// A shield with a check and a download badge: verified releases.
+/// Slide two — an isometric box with a bold gear cut-out and burst ticks.
+/// "Wise Steps".
 class _VerifiedPainter extends CustomPainter {
   const _VerifiedPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
-    _scale(canvas, size);
+    _fit(canvas, size);
 
-    final sparkle = _sparkle(const Offset(42, 64), 12);
-    canvas.drawPath(sparkle, _fill(AppColors.pink));
-    canvas.drawPath(sparkle, _stroke(2));
-    canvas.drawCircle(const Offset(44, 150), 4, _fill(AppColors.ink));
-    canvas.drawCircle(const Offset(208, 112), 3.5, _fill(AppColors.pink));
-    final small = _sparkle(const Offset(206, 150), 9);
-    canvas.drawPath(small, _fill(AppColors.sky));
-    canvas.drawPath(small, _stroke(2));
+    // Burst ticks over the top face.
+    _ticks(canvas, const Offset(162, 44), -2.4, -0.75, 5, 12, 25, 5.5);
+    _dot(canvas, const Offset(74, 62), 4.5);
+    _dot(canvas, const Offset(258, 92), 4);
 
-    final shield = Path()
-      ..moveTo(118, 34)
-      ..cubicTo(140, 46, 162, 50, 180, 50)
-      ..lineTo(180, 108)
-      ..cubicTo(180, 146, 152, 168, 118, 178)
-      ..cubicTo(84, 168, 56, 146, 56, 108)
-      ..lineTo(56, 50)
-      ..cubicTo(74, 50, 96, 46, 118, 34)
+    const left = 84.0;
+    const right = 204.0;
+    const topFront = 98.0;
+    const bottom = 200.0;
+    const depthX = 34.0;
+    const depthY = 36.0;
+
+    // Top face.
+    final top = Path()
+      ..moveTo(left, topFront)
+      ..lineTo(left + depthX, topFront - depthY)
+      ..lineTo(right + depthX, topFront - depthY)
+      ..lineTo(right, topFront)
       ..close();
-    canvas.drawPath(shield, _fill(AppColors.sky));
-    canvas.drawPath(shield, _stroke());
+    canvas.drawPath(top, _fill(_paper));
+    canvas.drawPath(top, _stroke(7.5));
 
-    canvas.drawPath(
-      Path()
-        ..moveTo(92, 108)
-        ..lineTo(112, 128)
-        ..lineTo(150, 86),
-      _stroke(10),
-    );
+    // Right face in solid ink.
+    final side = Path()
+      ..moveTo(right, topFront)
+      ..lineTo(right + depthX, topFront - depthY)
+      ..lineTo(right + depthX, bottom - depthY)
+      ..lineTo(right, bottom)
+      ..close();
+    canvas.drawPath(side, _fill(_ink));
+    canvas.drawPath(side, _stroke(7.5));
+    _dot(canvas, const Offset(right + 17, topFront + 12), 3.2, color: _paper);
+    _dot(canvas, const Offset(right + 17, topFront + 32), 3.2, color: _paper);
+    _dot(canvas, const Offset(right + 17, topFront + 52), 3.2, color: _paper);
 
-    // Download badge over the shield's shoulder.
-    canvas.drawCircle(const Offset(186, 50), 25, _fill(AppColors.white));
-    canvas.drawCircle(const Offset(186, 50), 25, _stroke());
-    canvas.drawPath(
-      Path()
-        ..moveTo(186, 40)
-        ..lineTo(186, 59)
-        ..moveTo(178, 52)
-        ..lineTo(186, 60)
-        ..lineTo(194, 52)
-        ..moveTo(176, 67)
-        ..lineTo(196, 67),
-      _stroke(2.6),
+    // Front face.
+    final front = RRect.fromRectAndRadius(
+      Rect.fromLTRB(left, topFront, right, bottom),
+      const Radius.circular(4),
     );
+    canvas.drawRRect(front, _fill(_paper));
+    canvas.drawRRect(front, _stroke(7.5));
+
+    // Sketch marks on the top face.
+    canvas.drawLine(const Offset(left + 28, topFront - 15), const Offset(right - 12, topFront - 15), _stroke(4.5));
+    canvas.drawLine(const Offset(left + 19, topFront - 25), const Offset(right - 36, topFront - 25), _stroke(4.5));
+
+    // Big ink gear on the front face.
+    const gearCenter = Offset(144, 150);
+    for (var i = 0; i < 8; i++) {
+      final angle = i * math.pi / 4;
+      _rotated(canvas, gearCenter, angle, () {
+        final tooth = RRect.fromRectAndRadius(
+          Rect.fromCenter(center: const Offset(144, 108), width: 17, height: 26),
+          const Radius.circular(5),
+        );
+        canvas.drawRRect(tooth, _fill(_ink));
+      });
+    }
+    canvas.drawCircle(gearCenter, 34, _fill(_ink));
+    canvas.drawCircle(gearCenter, 34, _stroke(6));
+    canvas.drawCircle(gearCenter, 15, _fill(_paper));
+    canvas.drawCircle(gearCenter, 15, _stroke(6));
+    canvas.drawCircle(gearCenter, 5, _fill(_ink));
+
+    // Small bolts in the corners of the front face.
+    _dot(canvas, const Offset(left + 15, topFront + 16), 3.5);
+    _dot(canvas, const Offset(right - 15, bottom - 15), 3.5);
+
+    // Wavy bracket on the right and a little swirl on the left.
+    _squiggle(canvas, const [
+      Offset(260, 78),
+      Offset(268, 98),
+      Offset(258, 118),
+      Offset(268, 138),
+      Offset(258, 158),
+    ], 5);
+    _squiggle(canvas, const [
+      Offset(52, 118),
+      Offset(38, 130),
+      Offset(50, 144),
+      Offset(36, 158),
+    ], 5);
+    _dot(canvas, const Offset(48, 210), 5);
+    _dot(canvas, const Offset(254, 210), 4);
+
+    // A tiny accent spark on the paper front.
+    final spark = _star(const Offset(96, 132), 12, 0.36);
+    canvas.drawPath(spark, _fill(_limeAccent));
+    canvas.drawPath(spark, _stroke(4.5));
 
     canvas.restore();
   }
@@ -213,68 +314,97 @@ class _VerifiedPainter extends CustomPainter {
   bool shouldRepaint(covariant _VerifiedPainter oldDelegate) => false;
 }
 
-/// A phone running a download queue, with a bookmark tucked on its corner:
-/// yours to keep.
+/// Slide three — a tilted safe card with a keyhole, a star and a pull tab.
+/// "Stay Safe".
 class _KeepPainter extends CustomPainter {
   const _KeepPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
-    _scale(canvas, size);
+    _fit(canvas, size);
 
-    final sparkle = _sparkle(const Offset(40, 50), 12);
-    canvas.drawPath(sparkle, _fill(AppColors.sky));
-    canvas.drawPath(sparkle, _stroke(2));
-    canvas.drawCircle(const Offset(42, 150), 4.5, _fill(AppColors.pink));
-    canvas.drawCircle(const Offset(210, 84), 3.5, _fill(AppColors.sky));
-    canvas.drawPath(_sparkle(const Offset(206, 120), 9), _fill(AppColors.ink));
+    _ticks(canvas, const Offset(84, 42), -2.8, -0.9, 4, 12, 24, 5.5);
+    _dot(canvas, const Offset(236, 48), 4);
+    _dot(canvas, const Offset(56, 196), 5);
 
-    final phone = _rrect(56, 16, 112, 172, 24);
-    canvas.drawRRect(phone, _fill(AppColors.white));
-    canvas.drawRRect(phone, _stroke());
-    canvas.drawLine(const Offset(102, 29), const Offset(122, 29), _stroke(3));
+    _rotated(canvas, const Offset(152, 138), -0.20, () {
+      final card = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: const Offset(152, 138), width: 180, height: 114),
+        const Radius.circular(24),
+      );
 
-    // Download in progress.
-    final ring = Rect.fromCircle(center: const Offset(112, 86), radius: 26);
-    canvas.drawArc(ring, 0, 2 * math.pi, false, Paint()..style = PaintingStyle.stroke..strokeWidth = 6..color = AppColors.skeletonBase);
-    canvas.drawArc(
-      ring,
-      -math.pi / 2,
-      2 * math.pi * 0.72,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 6
-        ..strokeCap = StrokeCap.round
-        ..color = AppColors.ink,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(112, 76)
-        ..lineTo(112, 96)
-        ..moveTo(104, 89)
-        ..lineTo(112, 97)
-        ..lineTo(120, 89),
-      _stroke(3),
-    );
+      // Marker drop shadow.
+      canvas.drawRRect(card.shift(const Offset(8, 9)), _fill(_ink));
+      canvas.drawRRect(card, _fill(_paper));
 
-    // The queue below it.
-    canvas.drawRRect(_rrect(82, 130, 60, 8, 4), _fill(AppColors.skeletonBase));
-    canvas.drawRRect(_rrect(82, 146, 44, 8, 4), _fill(AppColors.skeletonBase));
-    canvas.drawRRect(_rrect(82, 162, 52, 8, 4), _fill(AppColors.skeletonBase));
+      // Keep everything inside the card silhouette.
+      canvas.save();
+      canvas.clipRRect(card);
 
-    final bookmark = Path()
-      ..moveTo(152, 22)
-      ..quadraticBezierTo(152, 14, 160, 14)
-      ..lineTo(178, 14)
-      ..quadraticBezierTo(186, 14, 186, 22)
-      ..lineTo(186, 62)
-      ..lineTo(169, 47)
-      ..lineTo(152, 62)
-      ..close();
-    canvas.drawPath(bookmark, _fill(AppColors.pink));
-    canvas.drawPath(bookmark, _stroke());
+      // Dark lower band with a diagonal cut.
+      final band = Path()
+        ..moveTo(56, 152)
+        ..lineTo(260, 122)
+        ..lineTo(260, 230)
+        ..lineTo(56, 230)
+        ..close();
+      canvas.drawPath(band, _fill(_ink));
+      canvas.drawLine(const Offset(56, 152), const Offset(260, 122), _stroke(7));
+
+      // White keyhole in the dark band.
+      const key = Offset(128, 176);
+      canvas.drawCircle(key, 13, _fill(_paper));
+      final stem = Path()
+        ..moveTo(122, 183)
+        ..lineTo(118, 202)
+        ..lineTo(138, 202)
+        ..lineTo(134, 183)
+        ..close();
+      canvas.drawPath(stem, _fill(_paper));
+
+      // White four-point star on the dark band.
+      final star = _star(const Offset(196, 170), 19, 0.34);
+      canvas.drawPath(star, _fill(_paper));
+
+      // Top half details: chip, tape lines and a spark.
+      final chip = RRect.fromRectAndRadius(
+        const Rect.fromLTWH(186, 96, 30, 22),
+        const Radius.circular(5),
+      );
+      canvas.drawRRect(chip, _stroke(5.5));
+      canvas.drawLine(const Offset(88, 106), const Offset(140, 106), _stroke(5.5));
+      canvas.drawLine(const Offset(88, 120), const Offset(122, 120), _stroke(5.5));
+      canvas.drawPath(_star(const Offset(160, 112), 13, 0.36), _stroke(5));
+      _dot(canvas, const Offset(234, 128), 3.5);
+      _dot(canvas, const Offset(246, 114), 3.5);
+
+      canvas.restore();
+      canvas.drawRRect(card, _stroke(7.5));
+
+      // Pull tab sticking out of the card edge.
+      final tab = Path()
+        ..moveTo(242, 116)
+        ..lineTo(262, 112)
+        ..lineTo(262, 148)
+        ..lineTo(242, 150)
+        ..close();
+      canvas.drawPath(tab, _fill(_peachAccent));
+      canvas.drawPath(tab, _stroke(6.5));
+    });
+
+    // Motion arcs beside the card.
+    _squiggle(canvas, const [
+      Offset(34, 96),
+      Offset(22, 118),
+      Offset(34, 142),
+      Offset(22, 166),
+    ], 5);
+    _squiggle(canvas, const [
+      Offset(232, 210),
+      Offset(248, 204),
+      Offset(264, 210),
+    ], 5);
 
     canvas.restore();
   }

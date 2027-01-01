@@ -1,6 +1,10 @@
 class AppConfig {
   const AppConfig._();
 
+  /// Android application ID of MeowPack itself. Kept from before the rebrand
+  /// so installed users keep receiving updates.
+  static const androidPackageId = 'com.elvett.app';
+
   // Public Android client values: the anon key is protected by Supabase RLS and
   // safe to ship in the APK. Override at build time with --dart-define when
   // pointing the app at another project.
