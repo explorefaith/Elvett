@@ -13,6 +13,7 @@ import { Link } from '../../lib/router';
 import { RatingLine, AppIconImage } from './AppBits';
 import { ChevronLeft, ChevronRight, StarIcon } from './Icons';
 import { SiteReveal } from './SiteReveal';
+import { VerifiedSeal } from './VerifiedSeal';
 
 export function SectionHead({
   title,
@@ -52,8 +53,23 @@ export function AppRow({ app, showCategory = true }: { app: CatalogApp; showCate
       <span className="as-app-row__body">
         <span className="as-app-row__title">{app.name}</span>
         <span className="as-app-row__sub">
-          {showCategory ? app.category?.name || (app.app_type === 'game' ? 'Game' : 'App') : app.developer?.name}
-          {showCategory && app.developer?.name ? ` · ${app.developer.name}` : ''}
+          {showCategory ? (
+            <>
+              {app.category?.name || (app.app_type === 'game' ? 'Game' : 'App')}
+              {app.developer?.name ? (
+                <>
+                  {' · '}
+                  {app.developer.name}
+                  {app.developer.verified && <VerifiedSeal size={12} className="as-seal--inline" />}
+                </>
+              ) : null}
+            </>
+          ) : (
+            <>
+              {app.developer?.name}
+              {app.developer?.verified && <VerifiedSeal size={12} className="as-seal--inline" />}
+            </>
+          )}
         </span>
       </span>
       <span className="as-app-row__meta">
@@ -206,6 +222,7 @@ export function FeaturedStory({
         <h3 className="as-feature__title">{app.name}</h3>
         <p className="as-feature__dev">
           {app.developer?.name || 'Independent developer'}
+          {app.developer?.verified && <VerifiedSeal size={14} className="as-seal--after" />}
           {app.category?.name ? ` · ${app.category.name}` : ''}
         </p>
         <p className="as-feature__desc">{app.featured_description || app.short_description}</p>

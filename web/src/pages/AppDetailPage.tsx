@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AppIconImage } from '../components/site/AppBits';
 import { AppRowGrid, SectionHead } from '../components/site/collections';
+import { SiteDialog } from '../components/site/SiteDialog';
 import { SiteReveal } from '../components/site/SiteReveal';
+import { VerifiedSeal } from '../components/site/VerifiedSeal';
 import { CheckIcon, ChevronRight, CopyIcon, DownloadIcon, ExternalIcon, StarIcon } from '../components/site/Icons';
 import {
   androidVersion,
@@ -19,6 +21,7 @@ import {
   formatSize,
   isDirectApk,
   ratingOf,
+  recordAppView,
   usesSampleStats,
   type CatalogApp,
   type CatalogReview,
@@ -48,6 +51,7 @@ export function AppDetailPage({ slug }: { slug: string }) {
   const [state, setState] = useState<DetailState | null>(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -60,6 +64,8 @@ export function AppDetailPage({ slug }: { slug: string }) {
         setLoading(false);
         return;
       }
+      // One view per app page load; analytics only, never blocks rendering.
+      void recordAppView(app.id);
       const [screenshotsMap, reviews, versions, related] = await Promise.all([
         fetchScreenshots([app.id]),
         fetchReviews(app.id),
@@ -214,6 +220,9 @@ export function AppDetailPage({ slug }: { slug: string }) {
                 <ExternalIcon size={14} />
               </a>
             )}
+            <button type="button" className="as-link as-linkbtn" onClick={() => setReportOpen(true)}>
+              Report app
+            </button>
           </div>
           <p className="as-detail-hero__note">
             {formatSize(app.download_size)} · {androidVersion(app.min_sdk)} and newer
@@ -368,6 +377,7 @@ export function AppDetailPage({ slug }: { slug: string }) {
                     ) : (
                       app.developer?.name || 'Independent developer'
                     )}
+                    {app.developer?.verified && <VerifiedSeal size={14} className="as-seal--after" />}
                   </dd>
                 </div>
                 <div>
@@ -466,6 +476,9 @@ export function AppDetailPage({ slug }: { slug: string }) {
           <a href={GITHUB_REPO_URL} target="_blank" rel="noreferrer">GitHub</a>.
         </p>
       </div>
+      {reportOpen && (
+        <SiteDialog mode="report" app={{ id: app.id, name: app.name }} onClose={() => setReportOpen(false)} />
+      )}
     </div>
   );
 }

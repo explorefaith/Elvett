@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createClient } from '@supabase/supabase-js';
-import { createAdminClient, optionalEnv, supabaseCredentials } from '../server/config.js';
+import { createAdminClient, optionalEnv } from '../server/config.js';
+import { authenticateAdmin } from '../server/admin.js';
 import { ApiError, fail } from '../server/errors.js';
 import { finalizeSubmission, revokeReportToken } from '../server/finalize.js';
 import {
@@ -56,26 +56,6 @@ function defaultSecret(): string {
     fail('VERIFICATION_INTERNAL_SECRET must be set to a random value of at least 32 characters.', 500);
   }
   return secret;
-}
-
-async function authenticateAdmin(authorization: string | undefined): Promise<{ email: string; userId: string }> {
-  if (!authorization?.startsWith('Bearer ')) fail('Sign in as an administrator.', 401);
-  const token = authorization.slice(7).trim();
-  if (!token) fail('Sign in as an administrator.', 401);
-  const allowlist = (process.env.ADMIN_EMAILS || '')
-    .split(',')
-    .map((entry) => entry.trim().toLowerCase())
-    .filter(Boolean);
-  if (!allowlist.length) fail('Administrator access is not configured (ADMIN_EMAILS is empty).', 403);
-  const { url, anonKey } = supabaseCredentials();
-  const authClient = createClient(url, anonKey, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  });
-  const { data, error } = await authClient.auth.getUser(token);
-  if (error || !data.user?.email) fail('Your administrator session is invalid or expired.', 401);
-  const email = data.user.email.toLowerCase();
-  if (!allowlist.includes(email)) fail('This account is not an administrator.', 403);
-  return { email, userId: data.user.id };
 }
 
 function aiEncryptionSecret(): string {

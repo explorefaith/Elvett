@@ -1,9 +1,10 @@
 # MeowPack Automated APK Security Verification
 
-Backend-only verification and publishing pipeline. The existing website UI,
-routes, components and Flutter app are unchanged (the only frontend additions
-are the OTP sign-up / forgot-password flows in the developer portal); the
-existing `POST /api/developer` contract is preserved (publish/sync/publish-build
+Backend-only verification and publishing pipeline with an admin panel at `/admin`.
+The existing website routes, components and Flutter app are preserved (frontend
+additions are the OTP sign-up / forgot-password flows, the admin panel, the
+verified seal next to verified developers and the report / feedback dialogs);
+the existing `POST /api/developer` contract is preserved (publish/sync/publish-build
 still return the same response keys, now with `status: "processing"` because the
 listing is verified before publication).
 
@@ -13,11 +14,15 @@ listing is verified before publication).
 | --- | --- |
 | `supabase/migrations/20261231000100_meowpack_security_verification.sql` | Verification tables, RPCs, RLS, policy seed, private storage bucket |
 | `supabase/migrations/20270101000100_meowpack_ai_providers_otp.sql` | `email_otps`, `ai_provider_config` (pgcrypto-encrypted keys) + RPCs, nullable artifact `storage_path` |
-| `web/server/` | SSRF-safe GitHub release fetch, artifact bookkeeping, risk/decision engine, SMTP/Resend email + OTP templates, report renderer, finalize/publish |
+| `supabase/migrations/20270102000100_meowpack_admin.sql` | `feedback`, `app_reports`, `app_view_events` + `applications.view_count`, `developers.verified_at`, `admin_audit_log`, `record_app_view` and the admin overview / attention / ranking / user-activity RPCs |
+| `web/server/` | SSRF-safe GitHub release fetch, artifact bookkeeping, risk/decision engine, SMTP/Resend email + OTP templates, report renderer, finalize/publish, shared admin auth/audit and publish rules |
 | `web/api/verification.ts` | Signed internal finalize callback + admin list/decision/revoke actions + AI provider management |
+| `web/api/admin.ts` | Admin panel API: overview, listings, users, threats, reports, feedback, app reports, analytics, developer ranking, verified badge, audit log |
+| `web/api/public.ts` | Public `report-app` and `feedback` submissions (anonymous or signed in, rate-limited per IP) |
 | `web/api/auth.ts` | OTP flows: sign-up, resend, password reset, passwordless sign-in, sensitive-action and email-change confirmation |
 | `web/api/report.ts` | Server-rendered tokenised security report page |
 | `web/api/developer.ts` | Existing developer studio API, now queues verification instead of publishing immediately |
+| `web/src/admin/` | Admin panel (`/admin`): own shell, hand-rolled SVG charts, overview, apps, users, developers, security, inbox, attention, AI providers and activity log |
 | `scanner/` | Isolated Python scanning engine (stdlib APK/AXML/DEX parsing), GitHub asset downloader, AI review, dynamic analysis driver/agent, queue worker |
 | `.github/workflows/security-scanner.yml` | Static scanning worker + artifact cleanup on GitHub Actions |
 
@@ -172,6 +177,46 @@ and the connection test is DNS-pinned and never follows redirects).
 `X-MeowPack-Signature: sha256=<hex hmac of "${timestamp}.${rawBody}">` and is
 used only by the scanner worker.
 
+## Admin panel
+
+The browser UI lives at `/admin` (its own shell, outside the storefront) and is
+served by `POST /api/admin` with `Authorization: Bearer <supabase-access-token>`.
+`ADMIN_EMAILS` is still the only admin gate; a signed-in account that is not on
+the list gets a plain "This account isn't an administrator." screen, and the
+storefront header only shows the Admin link when the session probe succeeds for
+an allow-listed account.
+
+Sign-in uses Supabase email + password (`signInWithPassword`). Sessions are
+checked on every request server-side, so the client gate is convenience only.
+
+| Area | Actions / routes |
+| --- | --- |
+| Overview | `/admin` — ruled stat strip, 14-day attention chart against the previous 14 days, manual-review queue and open app reports |
+| Apps | `/admin/apps` — search, status/demo filters, sorting, drawer with versions, screenshots, latest security report and publish blocker; `app-status` (publish/unpublish/suspend/reject), `app-flags` (featured, editor's pick), `app-delete` (type the slug) |
+| Users | `/admin/users` — accounts joined with profile, developer profile and real activity counters; `user-get`, `user-ban` (24h / 7d / 30d / permanent / none via GoTrue), `user-delete` (type the email), `user-send-reset` |
+| Developers | `/admin/developers` — ranking with real/everyone toggle, eligibility (2 published apps + 50 engagements by default), Verify / Revoke writing `verified` + `verified_at` |
+| Security | `/admin/security` — Threat findings, security reports (`report-get`, revoke via `/api/verification`) and the manual review queue (approve / reject via `/api/verification`) |
+| Inbox | `/admin/feedback` — visitor feedback and app reports with status, notes and deletion |
+| Attention | `/admin/analytics` — this week / this month (and previous periods) with deltas, daily series and top apps / categories / developers |
+| AI providers | `/admin/ai` — list / add / edit / test / delete OpenAI-compatible providers via `/api/verification` |
+| Activity log | `/admin/activity` — `admin_audit_log`, written by every mutating action |
+
+Publishing from the admin panel goes through the same `publishBlocker` rule as
+the developer studio (`web/server/listings.ts`): the listing needs a verified
+release and an approved verification submission matching the current APK hash.
+Demo listings are excluded from developer-ranking metrics when the "real only"
+scope is active. The verified badge is always granted explicitly by an admin;
+nothing is auto-verified.
+
+Public forms use `POST /api/public` (same-origin JSON): `report-app` (reasons
+`malware | broken | inappropriate | policy | other`, optional details) and
+`feedback` (`bug | idea | question | other`, body 3–4000 chars, optional email).
+Both attach the signed-in reporter when a valid bearer token is present, are
+rate-limited per IP through `consume_rate_limit`, and store an email snapshot
+for anonymous submissions. Signed-in visitors cannot report the same app twice
+(partial unique index). Page views are recorded once per app page load through
+the public `record_app_view` RPC, which only accepts published listings.
+
 ## Report access
 
 Reports are never public. `GET /api/report?token=<raw>` validates a SHA-256
@@ -182,8 +227,10 @@ rendered fields. Raw tokens exist only in the developer email.
 
 ## Deployment
 
-1. Apply both migrations in order (`supabase db push` or run each SQL file
-   once; they are idempotent and transactional).
+1. Apply all migrations in order (`supabase db push` or run each SQL file
+   once; they are idempotent and transactional). The admin panel needs
+   `20270102000100_meowpack_admin.sql` as well as the two verification
+   migrations.
 2. Deploy the website (`web/`) to Vercel with the required environment
    variables.
 3. Deploy/run the scanner worker (Docker image in `scanner/`, or GitHub Actions

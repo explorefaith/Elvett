@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { AdminPage } from './admin/AdminPage';
 import { DeveloperAccess } from './components/DeveloperAccess';
 import { PortalPage } from './components/PortalPage';
 import { SiteFooter } from './components/site/SiteFooter';
@@ -17,11 +18,12 @@ function App() {
     path === '/portal/signup' ||
     path === '/portal/web-to-apk' ||
     path === '/portal';
+  const isAdmin = path === '/admin' || path.startsWith('/admin/');
 
   let page: ReactNode = null;
   let title = '';
 
-  if (!isPortal) {
+  if (!isPortal && !isAdmin) {
     title = 'MeowPack — a quieter place for Android';
     const appMatch = path.match(/^\/app\/(.+)$/);
     if (appMatch) {
@@ -48,6 +50,9 @@ function App() {
   }
 
   useDocumentTitle(title);
+
+  // The admin panel brings its own shell (rail + top bar) and session gate.
+  if (isAdmin) return <AdminPage />;
 
   // Portal and studio keep their existing, fully functional screens.
   if (path === '/portal/signin') return <PortalPage mode="signin" />;

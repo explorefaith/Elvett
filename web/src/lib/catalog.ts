@@ -543,3 +543,58 @@ export function cleanReleaseNotes(text?: string | null, limit = 900): string {
   if (trimmed.length <= limit) return trimmed;
   return `${trimmed.slice(0, limit).trimEnd()}…`;
 }
+
+// Attention + moderation -------------------------------------------------------
+// Page views and user reports are best-effort side channels: a failure here
+// must never break the page or a form the visitor is filling in.
+
+const viewedThisSession = new Set<string>();
+
+/** Records one view per app path per page load (StrictMode-safe). */
+export async function recordAppView(appId: string): Promise<void> {
+  if (!backendConfigured || !appId || typeof window === 'undefined') return;
+  const key = `${appId}:${window.location.pathname}`;
+  if (viewedThisSession.has(key)) return;
+  viewedThisSession.add(key);
+  try {
+    const { error } = await supabase.rpc('record_app_view', { p_application_id: appId });
+    if (error) viewedThisSession.delete(key);
+  } catch {
+    viewedThisSession.delete(key);
+  }
+}
+
+async function publicApi<T>(payload: Record<string, unknown>): Promise<T> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (token) headers.Authorization = `Bearer ${token}`;
+  } catch {
+    // Anonymous submissions still work.
+  }
+  let response: Response;
+  try {
+    response = await fetch('/api/public', { method: 'POST', headers, body: JSON.stringify(payload) });
+  } catch {
+    throw new Error('Could not reach the server. Check your connection and try again.');
+  }
+  let body: Record<string, unknown> = {};
+  try {
+    body = (await response.json()) as Record<string, unknown>;
+  } catch {
+    body = {};
+  }
+  if (!response.ok) {
+    throw new Error(typeof body.error === 'string' ? body.error : 'That did not go through. Try again in a moment.');
+  }
+  return body as T;
+}
+
+export function reportApp(input: { applicationId: string; reason: string; details?: string }) {
+  return publicApi<{ ok: boolean; message: string }>({ action: 'report-app', ...input });
+}
+
+export function submitFeedback(input: { category: string; body: string; email?: string; page?: string }) {
+  return publicApi<{ ok: boolean; message: string }>({ action: 'feedback', ...input });
+}

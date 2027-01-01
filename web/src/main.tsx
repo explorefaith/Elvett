@@ -4,6 +4,7 @@ import '@fontsource-variable/manrope';
 import '@fontsource-variable/newsreader';
 import './styles.css';
 import './appstore.css';
+import './admin/admin.css';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(

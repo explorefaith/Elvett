@@ -9,6 +9,7 @@ import { ApiError, fail } from '../server/errors.js';
 import { extractFromZip, iconFromDataUrl, inspectRelease, sniffImage, type IconData } from '../server/github.js';
 import { notifySubmissionReceived } from '../server/email.js';
 import { BUILD_ARTIFACT_BUCKET, queueVerification } from '../server/submissions.js';
+import { publishBlocker } from '../server/listings.js';
 
 const MAX_APK_BYTES = 80 * 1024 * 1024;
 const MAX_SCREENSHOTS = 8;
@@ -1290,31 +1291,8 @@ async function setListingStatus(ctx: Context, body: ApiBody): Promise<Record<str
     if (!['draft', 'published'].includes(app.status)) {
       fail('Only a draft can be published. Contact the MeowPack team about a suspended or rejected listing.');
     }
-    let hasVerifiedRelease = Boolean(app.github_release_url);
-    if (!hasVerifiedRelease) {
-      const { data: currentVersion } = await ctx.admin
-        .from('application_versions')
-        .select('apk_download_url')
-        .eq('application_id', app.id)
-        .eq('is_current', true)
-        .maybeSingle();
-      hasVerifiedRelease = Boolean(currentVersion?.apk_download_url);
-    }
-    if (!hasVerifiedRelease || app.sha256.length !== 64 || !app.version_name) {
-      fail('This listing has no verified release yet. Sync a GitHub release before publishing.');
-    }
-    const { data: approval } = await ctx.admin
-      .from('verification_submissions')
-      .select('id, status')
-      .eq('application_id', app.id)
-      .eq('status', 'approved')
-      .eq('apk_sha256', app.sha256)
-      .order('completed_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (!approval) {
-      fail('This listing has not passed automated security verification yet. Submit the release for verification before publishing.', 409);
-    }
+    const blocker = await publishBlocker(ctx.admin, app);
+    if (blocker) fail(blocker.message, blocker.status);
     const result = await ctx.admin
       .from('applications')
       .update({ status: 'published', published_at: app.published_at ?? new Date().toISOString() })

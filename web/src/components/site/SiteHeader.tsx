@@ -3,8 +3,11 @@ import { Mark } from '../Mark';
 import { Link, navigate, usePathname } from '../../lib/router';
 import { searchApps, type CatalogApp, appHref, ratingOf } from '../../lib/catalog';
 import { usePreviewRelease } from '../../lib/release';
+import { supabase } from '../../lib/supabase';
+import { forgetAdminProbe, isSignedInAdmin } from '../../admin/api';
 import { AppIconImage, RatingLine } from './AppBits';
 import { CloseIcon, DownloadIcon, MenuIcon, SearchIcon } from './Icons';
+import { VerifiedSeal } from './VerifiedSeal';
 
 const NAV_LINKS = [
   { label: 'Discover', to: '/#discover' },
@@ -19,6 +22,25 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const refresh = () => {
+      isSignedInAdmin().then((value) => {
+        if (active) setIsAdmin(value);
+      });
+    };
+    refresh();
+    const { data } = supabase.auth.onAuthStateChange(() => {
+      forgetAdminProbe();
+      refresh();
+    });
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -60,6 +82,11 @@ export function SiteHeader() {
             <button type="button" className="as-icon-btn" aria-label="Search apps and games" onClick={() => setSearchOpen(true)}>
               <SearchIcon size={19} />
             </button>
+            {isAdmin && (
+              <Link to="/admin" className="as-nav__admin">
+                Admin
+              </Link>
+            )}
             <Link to="/portal/signin" className="as-nav__signin">
               Developer Sign In
             </Link>
@@ -100,6 +127,11 @@ export function SiteHeader() {
             <Link to="/portal" className="as-mobile-menu__link" onClick={() => setMenuOpen(false)}>
               Developer Studio
             </Link>
+            {isAdmin && (
+              <Link to="/admin" className="as-mobile-menu__link" onClick={() => setMenuOpen(false)}>
+                Admin panel
+              </Link>
+            )}
           </nav>
           <a
             className="as-btn as-btn--primary as-btn--full"
@@ -200,7 +232,13 @@ function SearchOverlay({ onClose }: { onClose: () => void }) {
                     <strong>{app.name}</strong>
                     <span>
                       {app.category?.name || (app.app_type === 'game' ? 'Game' : 'App')}
-                      {app.developer?.name ? ` · ${app.developer.name}` : ''}
+                      {app.developer?.name ? (
+                        <>
+                          {' · '}
+                          {app.developer.name}
+                          {app.developer.verified && <VerifiedSeal size={12} className="as-seal--inline" />}
+                        </>
+                      ) : null}
                     </span>
                   </span>
                   {ratingOf(app) && <RatingLine app={app} compact />}

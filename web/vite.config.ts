@@ -27,6 +27,17 @@ export default defineConfig(({ mode }) => {
       __SUPABASE_ANON_KEY__: JSON.stringify(supabaseAnonKey),
       __SITE_URL__: JSON.stringify(siteUrl),
     },
+    // `vite` alone has no serverless functions. Point /api at a second terminal
+    // running `vercel dev --listen 3000` (or set API_PROXY_TARGET) and the admin
+    // panel, OTP flows and studio APIs all work locally.
+    server: {
+      proxy: {
+        '/api': {
+          target: process.env.API_PROXY_TARGET || 'http://localhost:3000',
+          changeOrigin: false,
+        },
+      },
+    },
     build: {
       target: 'es2022',
       sourcemap: false,

@@ -46,6 +46,7 @@ captures/
 
 # Local tooling
 .freebuff/
+.zcode/
 
 # Environment and secrets
 .env
